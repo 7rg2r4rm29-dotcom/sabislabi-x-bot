@@ -2159,3 +2159,39 @@ class TestTrendFlag:
         bot._mark_trend(draft)
         assert draft.trend == ""
         bot._mark_trend(None)
+
+
+# ---------------------------------------------------------------------------
+# Corrections du 01/12/2026
+# ---------------------------------------------------------------------------
+class TestDecemberFixes:
+    def test_a_thread_is_never_a_test_post(self, settings, state, budget, works_parts, clock):
+        """Les essais (1 post prévu sur 4) ne tombent plus sur nos deux meilleurs formats."""
+        bot = works_bot(settings, state, budget, works_parts, draw=0.0)       # le tirage dit « essai »
+        now = clock(13, 45, day=13)                                             # mardi
+        occ = now.replace(hour=15, minute=0)
+        bot._draft_slot(Slot("thread", occ.time(), occ.weekday()), occ, occ.strftime("%Y-%m-%d"))
+        w = works_parts["writer"]
+        assert w.calls[0][0] == "draft_thread"
+        assert "TEST" not in w.contexts[0] and "OUR BEST RECENT POSTS" in w.calls[0][4]
+        assert w.drafts[0].style_test is False
+        assert sched.NEVER_A_TEST == ("thread", "explainer")
+
+    def test_a_single_post_can_still_be_a_test(self, settings, state, budget, works_parts, clock):
+        bot = works_bot(settings, state, budget, works_parts, draw=0.0)
+        now = clock(17, 0)
+        occ = now.replace(hour=18, minute=0)
+        bot._draft_slot(Slot("news", occ.time()), occ, occ.strftime("%Y-%m-%d"))
+        assert "THIS PICK IS A TEST" in works_parts["writer"].contexts[0]
+
+    def test_no_more_breaking_posts_once_too_many_stories_were_dropped(self, settings, state, budget, works_parts,
+                                                                       clock):
+        w = works_parts["writer"]
+        w.default_reactive = True
+        w.reactive_spent = lambda: True
+        bot = works_bot(settings, state, budget, works_parts)
+        clock(16, 0)
+        assert bot.maybe_reactive() == 0
+        assert w.calls == [] and state.count("reactive_checks") == 0       # ni Claude, ni vérification comptée
+        w.reactive_spent = lambda: False
+        assert bot.maybe_reactive() == 1

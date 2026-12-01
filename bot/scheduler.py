@@ -45,6 +45,10 @@ GC_EVERY_MIN = 24 * 60
 REACTIVE_EXPIRES_MIN = 180
 REACTIVE_MAX_CHECKS_PER_DAY = 6    # appels à Claude pour l'actu chaude, au plus par jour (défaut du réglage)
 STYLE_TEST_SHARE = 0.25            # posts prévus qui essaient autre chose que ce qui marche (1 sur 4)
+# Seuls les posts simples servent d'essai. Un thread ou une vidéo coûte trois à quatre fois plus et ce
+# sont nos deux meilleurs formats : ils vont toujours aux histoires qui marchent (la semaine du
+# 25/11/2026, le hasard avait mis les 3 essais sur des threads, aucun sur les 9 posts d'actu).
+NEVER_A_TEST = ("thread", "explainer")
 FORMAT_PLAN_KEEP_DAYS = 12         # plans de formats gardés (le créneau d'hier se relit après minuit)
 FORMAT_DECIDE_MARGIN_MIN = 5       # le plan d'un jour se décide au moins 5 min avant sa première rédaction
 BREAKING_MIN_ENGAGEMENT = 150      # likes sur X ou points Hacker News pour qu'une actu non officielle compte
@@ -711,7 +715,7 @@ class Bot:
         try:
             news = self._news(kind)
             notes = self._notes()
-            perf, style_test = self._context(kind)
+            perf, style_test = self._context(kind, test_ok=kind not in NEVER_A_TEST)
             draft = None
             for attempt in (1, 2):
                 draft = self._write(kind, news, notes, perf)
@@ -1071,6 +1075,9 @@ class Bot:
                 return 0
         if self._claude_down():
             return 0                 # ni vérification comptée, ni actu marquée « déjà vue »
+        spent = getattr(self.writer, "reactive_spent", None)
+        if callable(spent) and spent() and not force:
+            return 0                 # trop d'histoires abandonnées aujourd'hui : on arrête les frais
         self.state.set_last_run("reactive")
         news = self._news("reactive")
         if not news:

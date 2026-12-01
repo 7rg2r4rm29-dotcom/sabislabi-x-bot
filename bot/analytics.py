@@ -836,6 +836,8 @@ class Analytics:
 
         # Les réponses pèsent bien plus que les likes dans le classement X.
         rep_over, _ = self._compare(perf["by_kind"], ov, "avg_replies")
+        # Sur 5 posts au moins : deux vieux posts ne font pas « le type qui fait le plus répondre ».
+        rep_over = [row for row in rep_over if row[2].get("count", 0) >= MIN_POSTS_FOR_NOTES]
         if rep_over and ov["avg_replies"] > 0:
             r, name, st = rep_over[0]
             lines.append(f"{name.capitalize()} posts get the most replies ({st['avg_replies']:.1f} per post vs "

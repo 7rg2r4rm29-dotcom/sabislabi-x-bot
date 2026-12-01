@@ -213,14 +213,15 @@ def _audience_lines(data: dict, published: list[dict]) -> list[str]:
     """Ce que les posts ont vraiment donné : moyenne sur 30 jours et courbe des abonnés."""
     out: list[str] = []
     limit = utils.now_local() - timedelta(days=30)
+    from .analytics import _m          # les réponses sans le 2e post d'un thread, qui n'est pas un lecteur
     measured = []
     for p in published:
         when = utils.parse_iso(p.get("created_at"))
         if isinstance(p.get("metrics"), dict) and when is not None and when >= limit:
-            measured.append(p["metrics"])
+            measured.append(p)
     if measured:
-        views = sum(_num(m, "impressions") for m in measured)
-        eng = sum(_num(m, k) for m in measured for k in ("likes", "replies", "reposts", "quotes", "bookmarks"))
+        views = sum(_m(p, "impressions") for p in measured)
+        eng = sum(_m(p, k) for p in measured for k in ("likes", "replies", "reposts", "quotes", "bookmarks"))
         out.append(f"=== 30 derniers jours : {len(measured)} posts mesurés, {views // len(measured)} vues en "
                    f"moyenne, {eng} interactions au total (j'aime + réponses + repartages + signets)")
     else:

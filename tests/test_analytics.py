@@ -824,3 +824,17 @@ def test_figures_sheet_says_whether_following_trends_pays(an, state):
     sheet, _n = an.figures_sheet()
     line = next(l for l in sheet.splitlines() if l.startswith("- Linked to something people were looking up that day"))
     assert "linked to a trend" in line and "(6), not linked" in line and line.index("linked to a trend") < line.index("not linked")
+
+
+def test_two_old_posts_are_not_the_kind_that_gets_most_replies(an, state):
+    """Les réponses d'un thread à lui-même ne comptant plus, la ligne « … get the most replies »
+    ne doit pas retomber sur un groupe de deux posts."""
+    for i in range(2):
+        pub(state, f"g{i}", "gm", f"gm {i}", days=20 + i, metrics=m(60, replies=1))
+    for i in range(6):
+        pub(state, f"t{i}", "thread", f"Thread {i}", days=2 + i, metrics=m(60, replies=2 if i < 3 else 1))
+    for i in range(8):
+        pub(state, f"n{i}", "news", f"Post {i}", days=2 + i, metrics=m(60))
+    notes = an.performance_notes()
+    assert "Gm posts get the most replies" not in notes
+    assert "Thread posts get the most replies (0.5 per post" in notes     # 3 vraies réponses sur 6 threads
