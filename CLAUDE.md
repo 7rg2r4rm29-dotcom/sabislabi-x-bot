@@ -509,7 +509,9 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     abonnés : 2 934 (−6 en une semaine). Le compte reste petit : le frein est toujours le public.
   - **Installé le 01/12/2026 à 18 h 10** (`9129580`, puis la doc) : 1810 tests verts sur le serveur,
     1779 sur le Mac, `--check` au vert (voix comprise), aucun avertissement après le redémarrage ; la
-    rédaction en chef reçoit bien « Stories that fall flat with them » dès le post suivant.
+    rédaction en chef reçoit bien « Stories that fall flat with them » dès le post suivant. Premier post
+    publié par la nouvelle version : le thread de 19 h 01 (6 posts, sans erreur) ; la veille de l'actu
+    chaude tourne normalement (trois relevés, rien d'assez fort).
   - **Cinq défauts trouvés et corrigés** (`3d28902`, `9129580`) :
     1. **Fuite d'argent le 25/11 : 10,52 $ en un jour** au lieu de 3 $. La même histoire « à chaud »
        (la voix d'un commentateur de foot décédé, refaite par IA dans un jeu) a été retenue, écrite et
