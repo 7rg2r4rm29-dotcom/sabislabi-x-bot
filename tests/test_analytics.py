@@ -488,10 +488,67 @@ def test_topics_that_work_and_topics_that_fall_flat(an, state):
     _mixed_month(state)
     ww = an.what_works()
     assert ww["baseline"] == 40
-    assert ww["topics"]["games"]["lift"] > 2.0 and ww["topics"]["games"]["count"] == 3
+    assert ww["topics"]["games"]["lift"] > 1.5 and ww["topics"]["games"]["count"] == 3
     assert ww["topics"]["business"]["lift"] < amod.FLOPS
-    assert 0.9 <= ww["topics"]["ai-apps"]["lift"] <= 1.1
+    # « 1,00x » est notre post MOYEN : les applis d'IA (un post habituel) sont en dessous, tirées
+    # vers le bas par les jeux vidéo ; elles restent au-dessus du business.
+    assert ww["topics"]["business"]["lift"] < ww["topics"]["ai-apps"]["lift"] < 1.0
     assert ww["best"][0]["text"].startswith("GTA VI is finally out")
+
+
+def test_our_average_post_reads_one(an, state):
+    """« 1,00x » est notre post moyen. Avant le 01/12/2026 c'était la médiane : un like valant 30
+    vues, la moyenne la dépasse toujours, et un compte entier affichait 1,43x — plus aucun sujet
+    ne « tombait à plat » aux yeux de la rédaction en chef."""
+    for i in range(12):                             # un seul sujet, quelques posts aimés
+        topic_pub(state, f"p{i}", "ai-apps", 40, days=2 + i, likes=1 if i % 4 == 0 else 0)
+    ww = an.what_works()
+    assert ww["baseline"] == 40                     # la médiane reste « un post habituel »
+    assert ww["topics"]["ai-apps"]["lift"] == 1.0   # … et le compte entier vaut 1,00x
+    assert ww["kinds"]["news"]["lift"] == 1.0
+
+
+def test_a_weak_topic_shows_even_when_a_few_posts_are_liked(an, state):
+    """Le cas réel du 01/12/2026 : des jeux vidéo qui marchent, des annonces d'applis qui
+    marchent moins, quelques likes un peu partout. Rapporté à la médiane, rien n'était sous
+    0,85x ; rapporté à notre post moyen, la rédaction en chef voit ce qui tombe à plat."""
+    for i in range(6):
+        topic_pub(state, f"g{i}", "games", 90, days=2 + i, likes=1 if i % 2 == 0 else 0)
+    for i in range(10):
+        topic_pub(state, f"a{i}", "ai-apps", 40, days=2 + i, likes=1 if i == 0 else 0)
+    ww = an.what_works()
+    assert ww["topics"]["games"]["lift"] >= amod.WORKS
+    assert ww["topics"]["ai-apps"]["lift"] <= amod.FLOPS
+    notes = an.editor_notes()
+    assert "Stories our readers react to: video games & play" in notes
+    assert "Stories that fall flat with them: new features in AI apps" in notes
+    assert "1.0x = our average post" in notes
+
+
+def test_a_thread_does_not_count_its_own_second_post_as_a_reply(an, state):
+    """X compte le 2e post d'un thread comme une « réponse » au 1er : ce n'est pas un lecteur."""
+    thread = pub(state, "t", "thread", "A thread", metrics=m(50, replies=1))
+    answered = pub(state, "t2", "thread", "A thread people answer", metrics=m(50, replies=3))
+    post = pub(state, "n", "news", "A post", metrics=m(50, replies=1))
+    assert amod.post_score(thread) == 50            # aucune vraie réponse
+    assert amod.post_score(answered) == 50 + 30 * 2
+    assert amod.post_score(post) == 50 + 30         # un post : la réponse vient bien d'un lecteur
+    assert amod.stats([thread, answered])["avg_replies"] == 1.0
+    assert thread["metrics"]["replies"] == 1        # le relevé de X n'est pas modifié
+    single = pub(state, "t3", "thread", "Cut short", metrics=m(50, replies=1))
+    single["fmt"] = {"tweets": 1}                   # un seul post publié : pas d'auto-réponse
+    assert amod.post_score(single) == 50 + 30
+
+
+def test_threads_are_not_ahead_just_for_answering_themselves(an, state):
+    for i in range(4):
+        pub(state, f"t{i}", "thread", f"Thread {i}", days=2 + i, metrics=m(40, replies=1))
+    for i in range(6):
+        pub(state, f"n{i}", "news", f"Post {i}", days=2 + i, metrics=m(40))
+    kinds = an.what_works()["kinds"]
+    assert kinds["thread"]["lift"] == kinds["news"]["lift"] == 1.0
+    sheet, _n = an.figures_sheet()
+    assert "0 replies" in sheet and "left out" in sheet
 
 
 def test_one_lucky_post_is_not_a_rule(an, state):
@@ -499,7 +556,7 @@ def test_one_lucky_post_is_not_a_rule(an, state):
     for i in range(6):
         topic_pub(state, f"n{i}", "ai-apps", 40, days=2 + i)
     lift = an.what_works()["topics"]["robots"]["lift"]
-    assert 1.5 < lift < 2.5                       # 10 fois la normale → compté 4 fois, puis tempéré
+    assert 1.2 < lift < 2.0                       # 10 fois la normale → compté 4 fois, puis tempéré
     assert "Stories our readers react to" not in an.editor_notes()   # un seul post : pas encore une règle
 
 
@@ -589,7 +646,7 @@ def test_developer_stories_are_never_pushed_even_when_they_work(an, state):
         topic_pub(state, f"d{i}", "insider", 200, days=2 + i, text=f"A new SDK for agents, take {i}.")
     for i in range(4):
         topic_pub(state, f"a{i}", "ai-apps", 40, days=2 + i)
-    assert an.what_works()["topics"]["insider"]["lift"] > 2.0
+    assert an.what_works()["topics"]["insider"]["lift"] > amod.WORKS
     notes = an.editor_notes()
     assert "developers" not in notes and "SDK" not in notes
     assert "SDK" not in an.style_notes()

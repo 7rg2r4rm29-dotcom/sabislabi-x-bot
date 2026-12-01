@@ -95,6 +95,13 @@ PHOTO_FLOP_RATIO = 0.70    # photos coupées quand elles font au plus 70 % du te
 #                            le 24/11/2026, 0,85 — rien de clair, et les vieux posts en texte seul venaient
 #                            d'une autre ligne éditoriale)…
 PHOTO_BACK_RATIO = 0.85    # … et remises dès qu'elles remontent à 85 % : pas de va-et-vient d'un jour à l'autre
+# Ce que veut dire chaque forme de première ligne (writer.PLAYBOOK), pour l'agent d'analyse : sans
+# cela, il lisait « IT CAN DO WHAT? » comme une question posée au lecteur (analyse du 25/11/2026).
+HOOK_LEGEND = ("(What the names mean — IT CAN DO WHAT?: line 1 states a new ability plainly, it is not a question; "
+               "THE NUMBER: opens on one figure; NO X, NO Y: what it does without the usual tool; SOMEBODY SAID "
+               "IT: opens on who says what; THE MACHINE FAILED: a machine that failed at its job; THE FUTURE "
+               "SCENE: a scene from the reader's life; SCIENCE FICTION, FOR REAL: \"this sounds like science "
+               "fiction\".)")
 
 
 # ---------------------------------------------------------------------------
@@ -116,9 +123,26 @@ def metrics_of(tweet: dict) -> dict:
 def _m(p: dict, key: str) -> int:
     m = p.get("metrics") if isinstance(p.get("metrics"), dict) else {}
     try:
-        return int(m.get(key) or 0)
+        value = int(m.get(key) or 0)
     except (TypeError, ValueError):
         return 0
+    if key == "replies" and value > 0 and _self_reply(p):
+        value -= 1
+    return value
+
+
+def _self_reply(p: dict) -> bool:
+    """Un thread se répond à lui-même : X compte son 2e post comme une « réponse » au 1er, le
+    seul que nous mesurons. Ce n'est pas un lecteur. Tant qu'elle était comptée, chaque thread
+    gagnait d'office une interaction (30 « vues ») : le 01/12/2026, les 11 threads du mois
+    affichaient tous au moins une réponse, et leur portée 2,14x au lieu de 1,70x."""
+    if p.get("kind") != "thread":
+        return False
+    fmt = p.get("fmt") if isinstance(p.get("fmt"), dict) else {}
+    try:
+        return int(fmt.get("tweets") or 2) >= 2
+    except (TypeError, ValueError):
+        return True
 
 
 def stats(posts: list[dict]) -> dict:
@@ -160,6 +184,11 @@ def _ratio(value: float, ref: float) -> float | None:
     if not ref:
         return None
     return value / ref
+
+
+def _age_days(p: dict, now) -> float:
+    dt = parse_iso(p.get("created_at"))
+    return max(0.0, (now - dt).total_seconds() / 86400.0) if dt is not None else float(AGG_DAYS)
 
 
 def _local(p: dict):
@@ -369,46 +398,65 @@ class Analytics:
             log.warning("Stats : classement des posts par sujet impossible (%s)", e)
             return 0
 
+    @staticmethod
+    def _measure(posts: list[dict]) -> tuple[float, list[float], list[float]] | None:
+        """(portée d'un post habituel, poids de chaque post, portée de chaque post comparée à
+        notre post MOYEN). Un post récent pèse plus (moitié moins tous les 7 jours) ; un post
+        viral compte au plus `LIFT_CAP` fois un post habituel (la médiane). « 1,00x » est la
+        moyenne de ces portées, pas la médiane : un seul like vaut 30 vues, donc la moyenne
+        dépasse toujours la médiane, et rapportés à celle-ci tous les groupes « marchaient »
+        (le 01/12/2026, le moins bon sujet affichait 0,99x et le compte entier 1,43x : la
+        rédaction en chef ne voyait plus jamais un sujet « tomber à plat »). None sans chiffres."""
+        scores = [post_score(p) for p in posts]
+        base = statistics.median(scores) if scores else 0.0
+        if base <= 0:
+            return None
+        now = now_local()
+        weights = [0.5 ** (_age_days(p, now) / HALF_LIFE_DAYS) for p in posts]
+        capped = [min(LIFT_CAP, s / base) for s in scores]
+        total = sum(weights)
+        mean = sum(w * c for w, c in zip(weights, capped)) / total if total > 0 else 0.0
+        if mean <= 0:
+            return None
+        return base, weights, [c / mean for c in capped]
+
+    @staticmethod
+    def _groups(posts: list[dict], weights: list[float], lifts: list[float], key) -> dict[str, tuple[float, int]]:
+        """{groupe: (portée comparée à notre post moyen, nombre de posts)}. Deux posts « moyens »
+        imaginaires par groupe (`PRIOR_POSTS`) : un seul succès ne fait pas une règle."""
+        acc: dict[str, list] = {}
+        for p, w, lift in zip(posts, weights, lifts):
+            k = key(p)
+            if not k:
+                continue
+            a = acc.setdefault(str(k), [0.0, 0.0, 0])
+            a[0] += w * lift
+            a[1] += w
+            a[2] += 1
+        return {k: (round((sl + PRIOR_POSTS) / (sw + PRIOR_POSTS), 2), n) for k, (sl, sw, n) in acc.items()}
+
     def what_works(self) -> dict:
         """Ce qui marche sur CE compte, sur 30 jours : pour chaque sujet, forme d'accroche,
-        type de post et format, la portée moyenne comparée à un post habituel (1.0), vues et
-        interactions comprises (`post_score`). Les posts récents pèsent plus (moitié moins
-        tous les 7 jours : « tant que ça marche ») ; un groupe d'un ou deux posts reste
-        proche de 1.0 (deux posts « habituels » imaginaires) ; un post viral compte au plus
-        4 fois la normale. `best` : nos meilleurs posts des 14 derniers jours, s'ils ont
-        fait mieux que d'habitude. {} tant qu'il y a moins de 5 posts mesurés."""
+        type de post et format, la portée comparée à notre post MOYEN (1.0), vues et
+        interactions comprises (`post_score`, `_measure`). Les posts récents pèsent plus
+        (moitié moins tous les 7 jours : « tant que ça marche ») ; un groupe d'un ou deux
+        posts reste proche de 1.0 (deux posts moyens imaginaires) ; un post viral compte au
+        plus 4 fois un post habituel. `best` : nos meilleurs posts des 14 derniers jours, s'ils
+        ont fait mieux que d'habitude. {} tant qu'il y a moins de 5 posts mesurés."""
         posts = self._posts(AGG_DAYS)
         if len(posts) < MIN_POSTS_FOR_NOTES:
             return {}
-        scores = [post_score(p) for p in posts]
-        base = statistics.median(scores)
-        if base <= 0:
+        measured = self._measure(posts)
+        if measured is None:
             return {}
-        now = now_local()
-
-        def weight(p: dict) -> float:
-            dt = parse_iso(p.get("created_at"))
-            age = max(0.0, (now - dt).total_seconds() / 86400.0) if dt is not None else float(AGG_DAYS)
-            return 0.5 ** (age / HALF_LIFE_DAYS)
-
-        weights = [weight(p) for p in posts]
+        base, weights, lifts = measured
 
         def fmt_of(p: dict) -> dict:
             f = p.get("fmt")
             return f if isinstance(f, dict) else {}
 
         def table(key) -> dict:
-            acc: dict[str, list] = {}
-            for p, s, w in zip(posts, scores, weights):
-                k = key(p)
-                if not k:
-                    continue
-                a = acc.setdefault(str(k), [0.0, 0.0, 0])
-                a[0] += w * min(LIFT_CAP, s / base)
-                a[1] += w
-                a[2] += 1
-            return {k: {"lift": round((sl + PRIOR_POSTS) / (sw + PRIOR_POSTS), 2), "count": n}
-                    for k, (sl, sw, n) in acc.items()}
+            return {k: {"lift": lift, "count": n} for k, (lift, n) in self._groups(posts, weights, lifts, key).items()}
 
         recent = [p for p in self._posts(BEST_DAYS) if (p.get("text") or "").strip()
                   and post_score(p) >= base * WORKS and p.get("topic") not in OFF_LINE_TOPICS]
@@ -445,29 +493,17 @@ class Analytics:
         posts = self._posts(AGG_DAYS)
         if len(posts) < MIN_POSTS_FOR_NOTES:
             return "", 0
-        scores = [post_score(p) for p in posts]
-        base = statistics.median(scores)
-        if base <= 0:
+        measured = self._measure(posts)
+        if measured is None:
             return "", 0
+        _base, weights, lifts = measured
         now = now_local()
 
         def age_days(p: dict) -> float:
-            dt = parse_iso(p.get("created_at"))
-            return max(0.0, (now - dt).total_seconds() / 86400.0) if dt is not None else float(AGG_DAYS)
-
-        weights = [0.5 ** (age_days(p) / HALF_LIFE_DAYS) for p in posts]
+            return _age_days(p, now)
 
         def table(key) -> str:
-            acc: dict[str, list] = {}
-            for p, sc, w in zip(posts, scores, weights):
-                k = key(p)
-                if not k:
-                    continue
-                a = acc.setdefault(str(k), [0.0, 0.0, 0])
-                a[0] += w * min(LIFT_CAP, sc / base)
-                a[1] += w
-                a[2] += 1
-            rows = sorted(((round((sl + PRIOR_POSTS) / (sw + PRIOR_POSTS), 2), k, n) for k, (sl, sw, n) in acc.items()),
+            rows = sorted(((lift, k, n) for k, (lift, n) in self._groups(posts, weights, lifts, key).items()),
                           reverse=True)
             return ", ".join(f"{k} {lift:.2f}x ({n})" for lift, k, n in rows) or "no data"
 
@@ -510,9 +546,10 @@ class Analytics:
         total = {k: sum(_m(p, k) for p in posts) for k in METRIC_KEYS}
         out = [
             f"OUR NUMBERS — the {len(posts)} posts of the last {AGG_DAYS} days that are at least {SETTLE_HOURS} hours "
-            "old. \"1.00x\" is our usual post: views plus 30 per like, reply, repost, quote or bookmark; recent posts "
-            "weigh more (half as much every 7 days); a group of one or two posts stays close to 1.00x. In "
-            "brackets: how many posts the figure rests on.",
+            "old. \"1.00x\" is our AVERAGE post: views plus 30 per like, reply, repost, quote or bookmark (the second "
+            "post of a thread, which X counts as a reply to the first, is left out); recent posts weigh more "
+            "(half as much every 7 days); a group of one or two posts stays close to 1.00x. Above 1.00x a "
+            "group beats our average, below it does worse. In brackets: how many posts the figure rests on.",
             f"- Totals: {total['impressions']} views, {total['likes']} likes, {total['replies']} replies, "
             f"{total['reposts'] + total['quotes']} reposts and quotes, {total['bookmarks']} bookmarks. Usual post: "
             f"{statistics.median(_m(p, 'impressions') for p in posts):.0f} views.",
@@ -521,7 +558,7 @@ class Analytics:
             "- By kind of post (tip = \"the future is coming\", news = story of the day, reactive = breaking, "
             "explainer = animated video): " + table(lambda p: p.get("kind")) + ".",
             "- By media: " + table(lambda p: fmt_of(p).get("media")) + ".",
-            "- By shape of the first line: " + table(lambda p: fmt_of(p).get("hook")) + ".",
+            "- By shape of the first line: " + table(lambda p: fmt_of(p).get("hook")) + ". " + HOOK_LEGEND,
             "- By time of day (Paris time; New York is 6 hours earlier): " + table(hour_bucket) + ".",
             "- By day: " + table(lambda p: ("weekend" if _local(p).weekday() >= 5 else "weekday")
                                  if _local(p) is not None else None) + ".",
@@ -689,7 +726,7 @@ class Analytics:
         if not (wins or flops or best):
             return ""
         lines = [f"WHAT WORKS ON THIS ACCOUNT (our own numbers over the last {AGG_DAYS} days: views, plus "
-                 "likes, replies, reposts and bookmarks; 1.0x = our usual post):"]
+                 "likes, replies, reposts and bookmarks; 1.0x = our average post):"]
         if wins:
             lines.append("- Stories our readers react to: " + ", ".join(
                 f"{TOPICS[t][0]} ({lift:.1f}x, {n} posts)" for lift, t, n in wins) + ".")
