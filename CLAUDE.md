@@ -138,7 +138,19 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
   - rédaction en chef (`_pick`, 120 titres au plus), puis lecture des articles retenus ;
   - rédaction (`post-<kind>`, `thread-<genre>`, `hook_options` puis `hook`) ;
   - garde-fous : `filters.publish_problem` (avec `blocked_topic`), `ungrounded_number`, `_echoes_recent` ;
-  - relecture par affirmation (`_factcheck`, `_review_post`) ;
+  - relecture par affirmation (`_factcheck`, `_review_post`) ; depuis le 01/12/2026 le relecteur reçoit
+    la date du jour, comme le rédacteur (sans elle, « tomorrow » pour « on 26 November » était refusé
+    à chaque fois) ;
+  - un thread a trois essais (`THREAD_ATTEMPTS` : le texte, puis deux réécritures guidées ; « un peu
+    technique » n'est toléré qu'au dernier) ; ses posts se lisent dans l'ordre : un nom est présenté
+    une fois, pas dans chaque post ;
+  - une histoire « à chaud » retenue puis refusée deux fois n'est plus retentée de la journée
+    (`reactive_dropped` dans l'état, dite à la rédaction en chef : « ALREADY TRIED TODAY ») ; à 5
+    histoires abandonnées dans la journée, plus de post à chaud avant le lendemain
+    (`REACTIVE_MAX_DROPPED_PER_DAY`, `Writer.reactive_spent`) ;
+  - la rédaction en chef ne retient jamais une histoire qu'on ne peut pas raconter sans dire que
+    quelqu'un est mort (la voix d'un disparu refaite par IA, un hommage) ; la vidéo explicative va
+    d'abord au genre d'histoire qui marche (`PICK_BRIEFS["explainer"]`) ;
   - plusieurs versions d'un même post (`POST_VERSIONS`, `_best_version`) : chaque version est écrite
     en voyant les précédentes, avec la consigne de s'en écarter (`_other_versions`) ; les contrôles du
     code écartent les fautives, un second avis classe les autres (`_rank_versions`, appel
@@ -164,14 +176,21 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
 - **Ce qui marche** (`bot/analytics.py`, 23/11/2026) :
   - sujet de chaque post (`TOPICS`, `published[*].topic`), classé par Claude en un appel court
     (`Writer.label_topics`, `label-topics`) toutes les 6 h au plus (`ensure_topics`, optionnel) ;
-  - `what_works()` : portée par sujet, accroche, type et format, comparée à un post habituel ;
-    `post_score` = vues + 30 par interaction, poids divisé par deux tous les 7 jours, deux posts
-    « habituels » imaginaires par groupe, un post viral compté 4 fois la normale au plus ;
+  - `what_works()` : portée par sujet, accroche, type et format, comparée à **notre post moyen**
+    (`_measure` ; avant le 01/12/2026 : à la médiane, que la moyenne dépasse toujours puisqu'un like
+    vaut 30 vues — tout « marchait », rien ne « tombait à plat ») ; `post_score` = vues + 30 par
+    interaction, poids divisé par deux tous les 7 jours, deux posts moyens imaginaires par groupe, un
+    post viral compté 4 fois un post habituel au plus ;
+  - **la suite d'un thread n'est pas une réponse** (`analytics._self_reply`, 01/12/2026) : X compte le
+    2e post d'un thread comme une réponse au 1er ; elle est retirée partout (`_m`), sinon chaque thread
+    gagnait 30 points d'office ;
   - `editor_notes()` pour la rédaction en chef (sujets qui marchent ≥ 1,15x sur 2 posts, qui tombent à
     plat ≤ 0,85x sur 3 posts, meilleurs posts), `style_notes()` pour le rédacteur (nos 3 meilleurs posts
     en entier, accroches qui marchent) ; jamais les sujets pour initiés (`OFF_LINE_TOPICS`) ;
   - `Bot._context` avant chaque rédaction : 3 posts prévus sur 4 suivent ce qui marche, le 4e essaie
-    autre chose (`STYLE_TEST_SHARE`, noté `meta.style_test`) ; « à chaud » et 🔄 suivent toujours.
+    autre chose (`STYLE_TEST_SHARE`, noté `meta.style_test`) ; « à chaud » et 🔄 suivent toujours, et
+    depuis le 01/12/2026 les threads et les vidéos aussi (`NEVER_A_TEST` : ce sont nos deux meilleurs
+    formats et les plus chers ; seuls les posts simples servent d'essai).
 - **Le format suit les résultats** (`FORMAT_AUTO`, vrai sur le serveur, faux par défaut ; consigne du
   propriétaire, 24/11/2026 : « en fonction des résultats des posts et des trends tu analyses tout le
   temps pour ajuster […] visuel ou textuel, peu importe, choisis la meilleure option à chaque fois […]
@@ -401,7 +420,7 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
 - **Tests** : `python -m pytest -q -p no:cacheprovider`. Ils ne touchent jamais le réseau ; Claude, X et
   Telegram sont simulés (pages, photos et vidéos aussi ; les tests de découpage lancent le vrai ffmpeg sur
   une vidéo fabriquée sur place ; Wikimedia aussi ; les vidéos explicatives sont fabriquées en petit avec
-  le vrai ffmpeg) ; 1752 tests sur le Mac au 24/11/2026 (sans ceux de l'installateur). Sur le Mac, les tests
+  le vrai ffmpeg) ; 1779 tests sur le Mac au 01/12/2026 (sans ceux de l'installateur). Sur le Mac, les tests
   de l'installateur (`tests/test_deploy_scripts.py`) sont sautés, faute de `flock` : pour les voir avant
   d'installer, envoyer une copie du code dans un dossier temporaire du serveur et y lancer pytest avec
   le `.venv` du bot (4 min 30), ou lancer ceux de `migrate` sur le Mac avec un faux `flock` dans le PATH.
@@ -468,7 +487,62 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     commits : `Claude <noreply@anthropic.com>` (config locale du clone). Un clone neuf doit reprendre ces
     trois réglages.
 
-## 8. État au 24/11/2026, limites connues, pistes
+## 8. État au 01/12/2026, limites connues, pistes
+
+- **Bilan de la première semaine d'auto-régulation et corrections, 01/12/2026** (demande du
+  propriétaire : « vérifie les instructions et les agents, regarde les posts qui marchent, le bot doit
+  s'auto-réguler et continuer sur les posts qui marchent ») :
+  - **Le bot tourne sans panne** depuis le 24/11 : aucun créneau perdu. Le redémarrage du 26/11 à
+    7 h 40 venait des mises à jour de sécurité automatiques du serveur (arrêt propre, reprise en 2 s).
+    Les agents ont fait leurs analyses seuls les 25/11, 28/11 et 01/12 ; l'agent spécialiste a lu le
+    code de X le 25/11 (10 fichiers, 39 points) ; X n'a rien changé à ses réglages depuis.
+  - **Ce qui marche (133 posts mesurés, portée comparée à notre post moyen)** : par format, thread
+    1,28x et vidéo explicative 1,28x, post « à chaud » 0,99x, post d'actu 0,83x, « le futur arrive »
+    0,79x ; par sujet, jeux vidéo 1,29x, robots 1,20x, IA qui étonne 1,15x ; à plat : voitures 0,75x,
+    nouvelles fonctions d'applis d'IA 0,84x (26 posts), business 0,84x. Meilleur post du mois : la
+    vidéo « GTA 6 reconstruit pour PC par des fans » (28/11, 445 vues, dix fois un post habituel),
+    puis la vidéo des 45 robots de la poste chinoise (27/11, 135 vues, 4 réactions dont un partage).
+    Les quatre autres vidéos (bracelet radar, essai Neuralink, capteur en teinture, maths cassées par
+    une IA) ont fait 20 à 49 vues : c'est le sujet qui fait le succès, la vidéo l'amplifie. Le post
+    d'actu de 19 h est le créneau le plus faible (médiane 25 vues sur 9 posts, contre 42 à 23 h).
+    Vues habituelles : 44 (39 la semaine d'avant) ; vraies réactions : 15 en 7 jours (9 avant) ;
+    abonnés : 2 934 (−6 en une semaine). Le compte reste petit : le frein est toujours le public.
+  - **Cinq défauts trouvés et corrigés** (`3d28902`, `9129580` et suivants) :
+    1. **Fuite d'argent le 25/11 : 10,52 $ en un jour** au lieu de 3 $. La même histoire « à chaud »
+       (la voix d'un commentateur de foot décédé, refaite par IA dans un jeu) a été retenue, écrite et
+       refusée une vingtaine de fois, toutes les 15 minutes (le code refuse « died », le relecteur
+       refusait les versions qui ne le disaient pas). Désormais : une histoire refusée deux fois n'est
+       plus retentée de la journée, au plus 5 histoires abandonnées par jour, et la rédaction en chef
+       ne retient plus ce genre d'histoire.
+    2. **Les threads se comptaient une réponse à eux-mêmes** : 2,14x affiché, 1,70x en vrai sur la
+       même échelle. Le classement des formats et le bilan des agents reposaient dessus.
+    3. **« 1,00x » était la médiane** : avec un like à 30 vues, la moyenne la dépasse toujours ; le
+       compte entier valait 1,43x, le moins bon sujet 0,99x, donc la rédaction en chef ne voyait
+       jamais « ce qui tombe à plat ». Maintenant 1,00x = notre post moyen.
+    4. **Le relecteur ne connaissait pas la date du jour** : « tomorrow » pour « on 26 November »
+       refusé à chaque fois (une soixantaine de refus en une semaine).
+    5. **Threads perdus pour un détail** : 13 candidats sur 21 abandonnés après deux essais (4
+       caractères de trop, un décompte faux, un nom à représenter dans chaque post) ; trois soirs sur
+       six, le thread de 19 h a été remplacé par un simple post (19 à 35 vues). Désormais trois essais,
+       et un nom se présente une fois par thread.
+    Aussi : les posts d'essai ne tombent plus sur les threads ni les vidéos (le hasard y avait mis les
+    3 essais de la semaine) ; l'agent d'analyse reçoit le sens de chaque forme de première ligne (il
+    lisait « IT CAN DO WHAT? » comme une question posée au lecteur) ; la vidéo va d'abord aux sujets
+    qui marchent.
+  - **Essai réel avant installation** (`--preview thread` sur le serveur, 0,76 $) : deux candidats sur
+    deux valables (l'un sauvé au 3e essai) ; le relecteur, qui connaît maintenant la date, a refusé
+    « last year » pour une démonstration de début 2026 ; thread retenu : le robot de maison de LG qui
+    marchera sur deux jambes, 6 posts, « 5 more below » exact.
+  - **Coût Claude** : 59,18 $ en novembre. Depuis le 26/11 : 2,3 à 3,8 $ par jour (un thread et une
+    vidéo chaque jour), soit environ 100 $ par mois, sous le plafond de 195 $. Le plus gros poste : la
+    veille de l'actu chaude (`pick-reactive`, 13 à 30 appels par jour, 0,45 à 1,40 $).
+  - **À regarder ensuite** : « Formats du … » dans le journal (vidéo et thread à égalité : 42 % chacun
+    au grand créneau, l'autre à 19 h) ; « Réactif : N histoires abandonnées » ; le nombre de threads
+    publiés à 19 h ; la prochaine analyse des agents (vers le 04/12), la première sur les chiffres
+    corrigés. Pistes non faites, à décider sur chiffres : déplacer le créneau de 19 h ; espacer les
+    posts d'au moins 2 heures (l'agent spécialiste le conseille d'après le code de X ; nos chiffres ne
+    tranchent pas : 32 vues en médiane pour 10 posts à moins d'une heure d'un autre, 42 pour les
+    autres) ; le flux Euronews échoue une fois sur cinq (406), gardé.
 
 - **Ce que le propriétaire a délégué le 24/11/2026 au soir** : « il peut régler même les limites de
   post si nécessaire […] juste pour l'argent fais attention, pour le reste analyse les situations et

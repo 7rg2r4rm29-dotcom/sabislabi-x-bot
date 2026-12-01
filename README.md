@@ -105,7 +105,11 @@ marchent, dans le même style, tant que ça marche, et regarde les tendances à 
 - **Le rédacteur en chef le sait** quand il choisit l'histoire, et **le rédacteur voit nos trois meilleurs
   posts récents en entier**, pour écrire dans le même style.
 - **Un post prévu sur quatre essaie autre chose** : sinon le compte ne découvrirait jamais ce qui pourrait
-  marcher encore mieux.
+  marcher encore mieux. Depuis le 01/12/2026, seuls les posts simples servent d'essai : les threads et
+  les vidéos, nos deux meilleurs formats, vont toujours aux histoires qui marchent.
+- **Comment lire les chiffres** : « 1,00x », c'est notre post moyen. Au-dessus, ça marche mieux que
+  d'habitude ; en dessous, moins bien. La suite d'un thread n'est pas comptée comme une réponse de
+  lecteur (X la compte, à tort pour nous).
 - **Jamais les sujets pour initiés**, même quand ils marchent (1,3x le 23/11, sans doute l'ancien public
   tech du compte) : la ligne reste le grand public, sans jargon.
 - **Le format aussi suit les résultats** (ta consigne du 24 novembre 2026 : « visuel ou textuel, peu
