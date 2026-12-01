@@ -507,7 +507,10 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     d'actu de 19 h est le créneau le plus faible (médiane 25 vues sur 9 posts, contre 42 à 23 h).
     Vues habituelles : 44 (39 la semaine d'avant) ; vraies réactions : 15 en 7 jours (9 avant) ;
     abonnés : 2 934 (−6 en une semaine). Le compte reste petit : le frein est toujours le public.
-  - **Cinq défauts trouvés et corrigés** (`3d28902`, `9129580` et suivants) :
+  - **Installé le 01/12/2026 à 18 h 10** (`9129580`, puis la doc) : 1810 tests verts sur le serveur,
+    1779 sur le Mac, `--check` au vert (voix comprise), aucun avertissement après le redémarrage ; la
+    rédaction en chef reçoit bien « Stories that fall flat with them » dès le post suivant.
+  - **Cinq défauts trouvés et corrigés** (`3d28902`, `9129580`) :
     1. **Fuite d'argent le 25/11 : 10,52 $ en un jour** au lieu de 3 $. La même histoire « à chaud »
        (la voix d'un commentateur de foot décédé, refaite par IA dans un jeu) a été retenue, écrite et
        refusée une vingtaine de fois, toutes les 15 minutes (le code refuse « died », le relecteur
@@ -529,7 +532,7 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     3 essais de la semaine) ; l'agent d'analyse reçoit le sens de chaque forme de première ligne (il
     lisait « IT CAN DO WHAT? » comme une question posée au lecteur) ; la vidéo va d'abord aux sujets
     qui marchent.
-  - **Essai réel avant installation** (`--preview thread` sur le serveur, 0,76 $) : deux candidats sur
+  - **Essai réel avant installation** (`--preview thread` sur le serveur, 0,75 $) : deux candidats sur
     deux valables (l'un sauvé au 3e essai) ; le relecteur, qui connaît maintenant la date, a refusé
     « last year » pour une démonstration de début 2026 ; thread retenu : le robot de maison de LG qui
     marchera sur deux jambes, 6 posts, « 5 more below » exact.
