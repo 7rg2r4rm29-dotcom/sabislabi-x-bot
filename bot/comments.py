@@ -175,7 +175,7 @@ class CommentDesk:
             return "vide"
         if filters.is_noise(text):
             return "bruit"
-        blocked = filters.hard_blocked(text) or filters.off_limits_term(text)
+        blocked = filters.hard_blocked(text, strict=True) or filters.off_limits_term(text, strict=True)
         if blocked:
             return f"sujet bloqué ({blocked})"
         low = text.lower()

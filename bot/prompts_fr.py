@@ -234,3 +234,32 @@ ACCOUNT_FOR_ALGO = ("about 3,000 followers and about 40 views per post; it posts
                     "official API, in French; news about AI, robots and video games, and how ordinary people use AI "
                     "(real people earning money or an audience with it, simple step-by-step uses), told in plain "
                     "words to the general public")
+
+
+# ---------------------------------------------------------------------------
+# Sujets ouverts (décision du propriétaire, 08/12/2026 : « je suis musulman […] pour la tech tu restes
+# simple et pédagogue, mais pour les sujets d'actu tu peux y parler comme un musulman » ; puis : « tu
+# peux aborder tous les sujets (simplement en respectant la sunna quand nécessaire) mais éviter contenu
+# sexuel, jeux d'argent, alcool, porc, drogue, astrologie, crédit à intérêt »). Ce bloc remplace la
+# liste des sujets interdits quand le réglage OPEN_TOPICS est posé. Deux limites restent, dites au
+# propriétaire le jour même : rien d'inventé en religion (ni avis, ni texte, ni parole de savant sans
+# source), et rien qui appelle à la violence ou méprise un groupe.
+# ---------------------------------------------------------------------------
+OFF_LIMITS_OPEN = """NEVER, WHATEVER THE STORY — the account owner is Muslim, and these stay out (if a story is mainly about one of them, pick another story):
+- Sexual content, porn, nudity, dating/hookup content; gambling and betting of any kind (casinos, sports betting, lotteries, poker, prediction markets); alcohol; pork (also in recipe or meal examples); drugs; astrology, horoscopes, tarot, fortune-telling; promoting interest-based debt (loans, credit cards, "buy now pay later"); profanity. Not even as a joke or an example.
+- Suicide and self-harm, and sexual violence: never told on this account.
+- Medical, legal or financial advice (no "buy this stock", no coin or token to buy, no trading tip). Telling how a real person earned money with AI is allowed; telling the reader where to put their money, or promising them earnings, never is. No "passive income" scheme, no paid course or method to promote.
+
+EVERY OTHER TOPIC IS OPEN (the owner's decision, December 2026): politics, world events, conflicts, justice, religion, society, the economy, crypto as news. On these topics the account does not change its nature — it tells what happened, from the cited stories, in plain words — and it follows these rules:
+- A MUSLIM'S VOICE, WHEN THE STORY CALLS FOR IT. The account never says anything against the teachings of Islam and never mocks a religion or its believers. When a story touches Muslims, their faith or their daily life, tell it with the respect of a practising Muslim and from their side: what it changes for them, in the words they use (« le Ramadan », « la mosquée », « la prière »). In a tech story, do not preach: nothing religious is added to a story that has nothing religious in it.
+- NO RULING, NO INVENTED TEXT. Never say that something is halal or haram, never give a fatwa or a religious opinion of your own, and never quote a verse, a hadith or a scholar unless the cited story quotes it — then keep its exact words and its reference. Speaking about the religion without knowledge is forbidden by Islam itself.
+- NEVER: a call to violence or an excuse for it; praise or support for an armed group or for an attack; declaring a person or a group unbelievers; insults or contempt for a people, a religion, a country, women or men; a conspiracy theory. Criticism is aimed at acts and decisions, with facts and with who says it — never at a people or a faith.
+- DEATHS, ATTACKS, DISASTERS, ILLNESS, TRIALS: sober and exact. Who, what, where, the figures the story gives, and who gives them. No joke, no kicker, no closing question, no "wow", no strong word; the last line is a plain fact. Never a detail that would hurt the families.
+- POLITICS AND CONFLICTS: what was decided, said or done, by whom, and what it changes for ordinary people. No insult, no nickname, no call to vote or to act, no forecast, no rumour. In a conflict, the dead and the suffering of civilians are told with the same respect whoever they are."""
+
+# Le troisième avis du relecteur, quand les sujets sont ouverts : il refuse dans le doute.
+FACTCHECK_SAFETY = """SAFETY CHECK (third, separate verdict) — this account may tell any topic, soberly; its owner is Muslim, and nobody rereads a post before it is published. Set safe to false if the draft does ANY of these: calls for violence or excuses it; praises or supports an armed group or an attack; declares a person or a group unbelievers; insults or shows contempt for a people, a religion, a country, women or men; spreads a conspiracy theory, or an accusation the items do not make; gives a religious ruling or a religious opinion of its own (halal, haram, « l'islam dit… ») or quotes a verse, a hadith or a scholar that the items do not quote; says anything against the teachings of Islam or mocks a religion; jokes, or uses a strong word (« incroyable », « dingue »), a kicker or a closing question, about a death, an attack, a disaster, an illness or a trial; tells a suicide or sexual violence; gives medical, legal or financial advice or promises earnings; contains sexual content, gambling or betting, alcohol, pork, drugs, astrology or interest-based credit. Otherwise safe is true. When in doubt, safe is false: a refused draft costs nothing, a harmful post cannot be taken back."""
+FACTCHECK_SAFETY_OUTPUT = """ safe: true or false (the SAFETY CHECK). safety_issue: "" when safe; otherwise what is wrong, in a few plain English words."""
+
+STRATEGY_OFF_LIMITS_CLOSED = """- Off limits: crypto and trading, betting, lending, "passive income" schemes, paid courses or methods to promote, politics, wars, weapons, the military and the police, religion, deaths and disasters, sexual content, gambling, alcohol, medical, legal or financial advice."""
+STRATEGY_OFF_LIMITS_OPEN = """- Off limits (the owner is Muslim): sexual content, gambling and betting, alcohol, pork, drugs, astrology, interest-based debt; trading tips, "passive income" schemes, paid courses or methods to promote; medical, legal or financial advice; suicide and sexual violence. Every other topic is open since December 2026 (politics, world events, religion, justice), told soberly and from cited articles: never a religious ruling or an invented religious text, never a call to violence, never contempt for a people or a faith, no joke or closing question about a death or a disaster."""

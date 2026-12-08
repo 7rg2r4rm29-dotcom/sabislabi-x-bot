@@ -25,7 +25,7 @@ from datetime import datetime, timedelta
 from typing import Any, Callable
 
 from . import utils
-from . import french
+from . import filters, french
 from .config import Slot
 from .costs import Budget
 from .state import StateStore
@@ -213,6 +213,7 @@ class Bot:
         # n'en a pas décidé autrement, dans ses bornes et dans le budget.
         from .limits import PostLimits
         self.limits = PostLimits(settings, self.state, self.llm, self.budget)
+        filters.configure(settings)          # sujets ouverts ou non (OPEN_TOPICS) : les garde-fous le savent
         # L'agent d'analyse (bot/strategy.py) : chiffres, tendances et algorithme de X → consignes.
         if strategist is None and getattr(settings, "strategy_enabled", False):
             from .algo import AlgoWatch

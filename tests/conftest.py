@@ -95,3 +95,13 @@ def fake_x():
 @pytest.fixture
 def fake_tg():
     return FakeTelegram()
+
+
+@pytest.fixture(autouse=True)
+def _closed_topics():
+    """Les sujets ouverts (OPEN_TOPICS) sont un interrupteur du module filters : chaque test repart
+    des anciens interdits, et n'en laisse pas d'autre derrière lui."""
+    from bot import filters
+    filters.configure(None)
+    yield
+    filters.configure(None)

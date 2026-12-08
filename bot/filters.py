@@ -218,12 +218,56 @@ NOISE_PATTERNS = (
 )
 
 
-def mentions_crypto(text: str) -> str | None:
+# ---------------------------------------------------------------------------
+# Sujets ouverts (décision du propriétaire, 08/12/2026)
+# ---------------------------------------------------------------------------
+# « Tu peux aborder tous les sujets (simplement en respectant la sunna quand nécessaire) mais éviter
+# contenu sexuel, jeux d'argent, alcool, porc, drogue, astrologie, crédit à intérêt. » Avec le réglage
+# OPEN_TOPICS (compte en français seulement), les contrôles ci-dessous ne refusent plus la politique,
+# l'actualité du monde, la religion, la justice, les morts et les drames. Restent refusés par le code :
+# la liste du propriétaire (`mentions_haram`, paris compris) et, par prudence pour un compte
+# automatique, le suicide et les violences sexuelles (`_ALWAYS_RE`). Le reste — sobriété, aucun appel
+# à la violence, aucun mépris d'un groupe, aucun avis religieux inventé — est demandé au rédacteur et
+# vérifié par le relecteur (`writer.FACTCHECK_SAFETY`), qui refuse dans le doute.
+# Les réponses aux commentaires et le radar gardent les anciens interdits (`strict=True`) : on ne
+# débat pas de politique ni de religion dans les réponses.
+_OPEN_TOPICS = False
+_BETTING_RE = re.compile(r"\bpolymarket\b|\bkalshi\b|\bprediction markets?\b|\bsports ?betting\b|\bsportsbooks?\b", re.I)
+_ALWAYS_RE = re.compile("|".join([
+    r"\bsuicid\w*", r"\bself[- ]harm\w*", r"\bkill(?:ed|s|ing)? (?:him|her|them|my|your)sel(?:f|ves)\b",
+    r"\btook (?:his|her|their) own li(?:fe|ves)\b", r"\brap(?:e|ed|es|ist|ists)\b",
+    r"\bsexual(?:ly)? (?:assault\w*|abus\w*|violence|exploit\w*)\b", r"\bchild abuse\b", r"\bpa?edophil\w+",
+    r"\bincest\w*", r"\bmolest\w+",
+]), re.I)
+
+
+def configure(settings) -> None:
+    """À appeler au démarrage (bot/main.py, Bot) : ouvre les sujets si le réglage OPEN_TOPICS est
+    posé ET que le compte est en français. Sans réglages (None) : les anciens interdits."""
+    global _OPEN_TOPICS
+    _OPEN_TOPICS = bool(getattr(settings, "open_topics", False)) and french.is_french(settings)
+
+
+def open_topics() -> bool:
+    return _OPEN_TOPICS
+
+
+def _always(text: str) -> str | None:
+    m = _ALWAYS_RE.search(text or "") or french.ALWAYS_RE.search(text or "")
+    return m.group(0) if m else None
+
+
+def mentions_crypto(text: str, strict: bool = False) -> str | None:
+    if _OPEN_TOPICS and not strict:          # la crypto se raconte comme une actu ; les paris, jamais
+        m = _BETTING_RE.search(text or "") or french.BETTING_RE.search(text or "")
+        return m.group(0) if m else None
     m = _CRYPTO_RE.search(text or "") or french.CRYPTO_RE.search(text or "")
     return m.group(0) if m else None
 
 
-def mentions_sensitive(text: str) -> str | None:
+def mentions_sensitive(text: str, strict: bool = False) -> str | None:
+    if _OPEN_TOPICS and not strict:
+        return _always(text)
     m = _SENSITIVE_RE.search(text or "") or french.SENSITIVE_RE.search(text or "")
     return m.group(0) if m else None
 
@@ -233,8 +277,8 @@ def mentions_haram(text: str) -> str | None:
     return m.group(0) if m else None
 
 
-def off_limits_term(text: str) -> str | None:
-    return mentions_crypto(text) or mentions_sensitive(text) or mentions_haram(text)
+def off_limits_term(text: str, strict: bool = False) -> str | None:
+    return mentions_crypto(text, strict) or mentions_sensitive(text, strict) or mentions_haram(text)
 
 
 def _hard_block_regex(term: str) -> re.Pattern:
@@ -248,7 +292,9 @@ def _hard_block_regex(term: str) -> re.Pattern:
 _HARD_BLOCK_RES = tuple((t.strip(), _hard_block_regex(t)) for t in HARD_BLOCK if t.strip())
 
 
-def hard_blocked(text: str) -> str | None:
+def hard_blocked(text: str, strict: bool = False) -> str | None:
+    if _OPEN_TOPICS and not strict:
+        return _always(text)
     for term, rx in _HARD_BLOCK_RES:
         if rx.search(text or ""):
             return term
@@ -283,7 +329,9 @@ MILITARY_RE = re.compile(r"\b(?:" + "|".join([
 ]) + r")\b", re.I)
 
 
-def military_term(text: str) -> str | None:
+def military_term(text: str, strict: bool = False) -> str | None:
+    if _OPEN_TOPICS and not strict:
+        return None
     m = MILITARY_RE.search(text or "") or french.MILITARY_RE.search(text or "")
     return m.group(0) if m else None
 
@@ -296,6 +344,8 @@ def blocked_topic(text: str) -> str | None:
     """Sujet hors ligne éditoriale dans un texte du compte (mort, guerre, armée, police,
     maladie, procès…), même quand l'actu choisie n'en parlait pas dans son titre : le
     texte de l'article, lu en entier, peut en parler au détour d'une phrase."""
+    if _OPEN_TOPICS:
+        return _always(text)
     for term, rx in _HARD_BLOCK_RES:
         if term not in _OWN_TEXT_OK and rx.search(text or ""):
             return term

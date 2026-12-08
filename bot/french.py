@@ -93,6 +93,21 @@ CRYPTO_RE = _any([
     r"équipes?)\b", r"\bparis? hippiques?\b", r"\bpronostics?\b",
 ])
 
+# Les paris : des jeux d'argent, interdits même quand les sujets sont ouverts (filters.BETTING).
+BETTING_RE = _any([
+    r"\bparis? (?:sportifs?|en ligne|hippiques?)\b", r"\bcotes? (?:sportives?|des paris)\b",
+    r"\bmarchés? de prédictions?\b", r"\bpronostics?\b", r"\bparieurs?\b", r"\bbookmakers?\b",
+    r"\bpari(?:e|es|ent|er|ez|ons|ait)? sur (?:les |des |le |un |une )?(?:matchs?|courses?|chevaux|résultats?|scores?|"
+    r"équipes?)\b",
+])
+# Jamais racontés sur ce compte, quels que soient les réglages : le suicide et les violences sexuelles
+# (un compte automatique, sans personne pour relire, ne s'y risque pas).
+ALWAYS_RE = _any([
+    r"\bsuicid\w+", r"\bautomutil\w+", r"\bse donner la mort\b", r"\bmis fin à ses jours\b", r"\bviols?\b",
+    r"\bvioleurs?\b", r"\bagress\w+ sexuel\w+", r"\bviolences? sexuelles?\b", r"\babus sexuels?\b",
+    r"\bpédocrimin\w+", r"\bpédophil\w+", r"\binceste\w*",
+])
+
 SENSITIVE_RE = _any([
     r"\bélections?\b", r"\bélectora\w+", r"\bprésidentielles?\b", r"\blégislatives\b", r"\bmunicipales\b",
     r"\bréférendums?\b", r"\ble pen\b", r"\bmélenchon\b", r"\bbardella\b", r"\bzemmour\b", r"\bsarkozy\b",

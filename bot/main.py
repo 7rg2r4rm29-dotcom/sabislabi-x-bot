@@ -33,7 +33,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Callable
 
-from . import utils
+from . import filters, utils
 
 log = logging.getLogger("xbot.main")
 
@@ -861,6 +861,7 @@ def main(argv: list[str] | None = None) -> int:
     from .config import load_settings
     try:
         settings = load_settings()
+        filters.configure(settings)          # sujets ouverts ou non (OPEN_TOPICS)
     except ValueError as e:  # ConfigError en hérite
         print(f"❌ Configuration invalide : {e}")
         if not (args.check or args.once or args.preview):

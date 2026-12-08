@@ -279,6 +279,13 @@ class Settings:
     # Paris) : « ce qui marche », le choix des formats et l'agent d'analyse ne regardent que les
     # posts publiés depuis. Vide : tout l'historique.
     stats_since: str = ""
+    # Sujets ouverts (OPEN_TOPICS ; décision du propriétaire, 08/12/2026 : « tu peux aborder tous les
+    # sujets (simplement en respectant la sunna quand nécessaire) mais éviter contenu sexuel, jeux
+    # d'argent, alcool, porc, drogue, astrologie, crédit à intérêt »). Vrai : politique, actualité du
+    # monde, religion, justice, morts et drames ne sont plus écartés ; ils sont racontés sobrement, et
+    # un relecteur refuse tout appel à la violence, tout mépris d'un groupe et tout avis religieux
+    # inventé. Ne vaut que pour le compte en français. Faux : les anciens interdits s'appliquent.
+    open_topics: bool = False
 
     # --- Budget API X (dollars) ---
     x_budget_daily_usd: float = 1.50
@@ -462,6 +469,7 @@ def load_settings() -> Settings:
         strategy_enabled=_env_bool("STRATEGY_ENABLED", False),
         post_language=("fr" if _env("POST_LANGUAGE", "en").strip().lower().startswith("fr") else "en"),
         stats_since=_env("STATS_SINCE", "").strip(),
+        open_topics=_env_bool("OPEN_TOPICS", False),
         x_budget_daily_usd=_env_float("X_BUDGET_DAILY_USD", 1.50),
         x_budget_monthly_usd=_env_float("X_BUDGET_MONTHLY_USD", 30.0),
         claude_budget_monthly_usd=max(0.0, _env_float("CLAUDE_BUDGET_MONTHLY_USD", 35.0)),

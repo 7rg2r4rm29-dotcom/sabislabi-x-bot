@@ -1245,9 +1245,9 @@ class NewsHub:
         hb = hard_block_hit(text)
         if hb:
             return f"sujet bloqué : {hb}"
-        mil = _MILITARY_RE.search(text)
+        mil = filters.military_term(text)
         if mil:
-            return f"sujet militaire : {mil.group(0)}"
+            return f"sujet militaire : {mil}"
         if filters.is_noise(text):
             return "bruit"
         # Codes promo, soldes, guides d'achat (dans le TITRE) : jamais une histoire à raconter.

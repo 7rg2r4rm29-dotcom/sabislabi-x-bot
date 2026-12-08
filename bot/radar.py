@@ -181,7 +181,7 @@ class Radar:
             return "trop court", age, rate
         if filters.is_noise(text):
             return "bruit", age, rate
-        blocked = filters.hard_blocked(text) or filters.off_limits_term(text)
+        blocked = filters.hard_blocked(text, strict=True) or filters.off_limits_term(text, strict=True)
         if blocked:
             return f"sujet bloqué ({blocked})", age, rate
         low = text.lower()

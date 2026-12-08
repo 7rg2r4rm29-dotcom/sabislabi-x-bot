@@ -957,6 +957,31 @@ _FRENCH_SET = {
     "ALGO_BRIEF_PROMPT": ALGO_BRIEF_PROMPT_FR, "COMMENT_REPLY_PROMPT": COMMENT_REPLY_PROMPT_FR,
 }
 
+# Sujets ouverts (OPEN_TOPICS, compte en français ; décision du propriétaire du 08/12/2026) : la liste
+# des interdits est remplacée par celle du propriétaire et par les règles de sobriété, la rédaction en
+# chef n'écarte plus une histoire parce que quelqu'un y est mort, le relecteur donne un troisième
+# avis (« safe »), et l'agent d'analyse connaît la nouvelle liste.
+_DEATH_RULE = ("- A story that cannot be told without saying that somebody died is off limits like any death, "
+               "whatever technology it shows: a dead person's voice or face rebuilt by AI, a tribute, a memorial. "
+               "The post would have to say it, and this account never does.\n")
+
+
+def _open_topics(prompt: str) -> str:
+    return prompt.replace(OFF_LIMITS_FR, FR.OFF_LIMITS_OPEN).replace(_DEATH_RULE, "") \
+        .replace(FR.STRATEGY_OFF_LIMITS_CLOSED, FR.STRATEGY_OFF_LIMITS_OPEN)
+
+
+for _name in ("SYSTEM_PROMPT", "THREAD_SYSTEM_PROMPT", "EDITOR_PROMPT", "EXPLAINER_PROMPT"):
+    if OFF_LIMITS_FR not in _FRENCH_SET[_name]:
+        raise ValueError(f"liste des sujets interdits introuvable dans {_name}")
+if _DEATH_RULE not in EDITOR_PROMPT_FR or FR.STRATEGY_OFF_LIMITS_CLOSED not in STRATEGY_PROMPT_FR:
+    raise ValueError("consigne à adapter introuvable (sujets ouverts)")
+_FRENCH_OPEN_SET = {name: (_open_topics(text) if isinstance(text, str) else text) for name, text in _FRENCH_SET.items()}
+_FRENCH_OPEN_SET["FACTCHECK_PROMPT"] = _swap(
+    _swap(FACTCHECK_PROMPT_FR, "OUTPUT — claims: fill this FIRST", FR.FACTCHECK_SAFETY + "\n\nOUTPUT — claims: fill this FIRST"),
+    "hard_words: \"\" when plain; otherwise the words or sentences to simplify.",
+    "hard_words: \"\" when plain; otherwise the words or sentences to simplify." + FR.FACTCHECK_SAFETY_OUTPUT)
+
 # ---------------------------------------------------------------------------
 # Textes de secours codés en dur (si content.json est vide)
 # ---------------------------------------------------------------------------
@@ -1022,6 +1047,9 @@ _FEEDBACK_EN = (
     (r"^scène (\d+) : une comparaison", "scene {0} is a comparison: fill both left and right"),
     (r"^scène (\d+) : une citation", "scene {0} is a quote: give the exact words and who said them"),
     (r"^scène (\d+) : genre inconnu", "scene {0} has an unknown kind: use fact, steps, compare or quote"),
+    (r"^contenu sensible : (.*)", "the safety reviewer refused it: {0}. Tell the facts soberly, from the cited "
+                                  "stories only: no religious ruling, no excuse for violence, no contempt for anyone, "
+                                  "and no kicker or question under a death or a disaster"),
     (r"^vérification factuelle : (.*)", "a fact-checker found unsupported claims: {0}. Remove them or "
                                         "say only what the cited stories say — and rebuild the text around "
                                         "it: the correction goes in the middle, never pasted on as the "
@@ -1258,11 +1286,16 @@ class Writer:
         self.editor_context = ""
         self.last_problem = ""      # pourquoi le dernier post n'a pas pu être publié (_write_post)
         self.fr = french.is_french(settings)      # compte en français (POST_LANGUAGE=fr)
+        # Sujets ouverts (OPEN_TOPICS) : seulement pour le compte en français.
+        self.open_topics = self.fr and bool(getattr(settings, "open_topics", False))
 
     def _p(self, name: str):
         """La consigne `name` dans la langue du compte : sa version française quand le compte est
-        en français et qu'elle en a une, sinon la consigne commune."""
-        return _FRENCH_SET.get(name, globals()[name]) if self.fr else globals()[name]
+        en français et qu'elle en a une (celle des sujets ouverts quand ils le sont), sinon la
+        consigne commune."""
+        if not self.fr:
+            return globals()[name]
+        return (_FRENCH_OPEN_SET if self.open_topics else _FRENCH_SET).get(name, globals()[name])
 
     def set_editor_context(self, text: str) -> None:
         self.editor_context = (text or "").strip()
@@ -1716,12 +1749,19 @@ class Writer:
         )
         # Le relecteur montre son travail : chaque affirmation, en face de la phrase de la source.
         claim = schema({"claim": STR, "quote": STR, "supported": BOOL})
-        obj = self._ask("factcheck", self._p("FACTCHECK_PROMPT"), user,
-                        schema({"claims": {"type": "array", "items": claim}, "ok": BOOL, "issues": STR,
-                                "plain": BOOL, "hard_words": STR}))
+        fields = {"claims": {"type": "array", "items": claim}, "ok": BOOL, "issues": STR, "plain": BOOL,
+                  "hard_words": STR}
+        if self.open_topics:
+            fields.update({"safe": BOOL, "safety_issue": STR})
+        obj = self._ask("factcheck", self._p("FACTCHECK_PROMPT"), user, schema(fields))
         if obj is None:
             return None, "vérification factuelle indisponible"
         problems: list[str] = []
+        # Sujets ouverts : le relecteur dit aussi si le texte peut partir sans personne pour le relire
+        # (violence, mépris d'un groupe, avis religieux inventé, légèreté devant un drame…). Sans un
+        # « oui » net, c'est non : jamais toléré, même au dernier essai.
+        if self.open_topics and obj.get("safe") is not True:
+            problems.append("contenu sensible : " + (_s(obj, "safety_issue") or "the safety check did not say yes"))
         raw_claims = obj.get("claims")
         unsupported = [c for c in (raw_claims if isinstance(raw_claims, list) else [])
                        if isinstance(c, dict) and c.get("supported") is False]
@@ -2618,7 +2658,7 @@ class Writer:
         if len(re.sub(r"\W", "", meaningful)) < 2:
             log.info("Commentaire @%s : vide, emoji ou lien seul, ignoré", handle)
             return None
-        if is_noise(comment) or off_limits_term(comment) or self._blacklisted(handle, comment):
+        if is_noise(comment) or off_limits_term(comment, strict=True) or self._blacklisted(handle, comment):
             log.info("Commentaire @%s : bruit / hors ligne / blacklist, ignoré", handle)
             return None
         recent = self.state.recent_texts("comment_reply")
@@ -2666,7 +2706,7 @@ class Writer:
         if len(meaningful) < 15:
             log.info("Radar @%s : post trop court ou lien seul, ignoré", handle)
             return None
-        blocked = hard_blocked(post) or off_limits_term(post)
+        blocked = hard_blocked(post, strict=True) or off_limits_term(post, strict=True)
         if blocked or is_noise(post) or self._blacklisted(handle, post):
             log.info("Radar @%s : sujet bloqué / bruit / blacklist (%s), ignoré", handle, blocked or "-")
             return None
