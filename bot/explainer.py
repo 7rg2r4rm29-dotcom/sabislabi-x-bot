@@ -36,6 +36,7 @@ W, H = 1080, 1350
 FPS = 24
 SCENE_KINDS = ("fact", "steps", "compare", "quote")
 LABEL = "EXPLAINED"
+LABEL_FR = "ON VOUS EXPLIQUE"        # l'étiquette jaune en haut de la vidéo, compte en français
 SIGNATURE = "@sabislabi"
 FOLLOW = "Follow for the future, explained."
 FOLLOW_FR = "Abonnez-vous : le futur, expliqué simplement."
@@ -43,6 +44,10 @@ FOLLOW_FR = "Abonnez-vous : le futur, expliqué simplement."
 
 def follow_line(lang: str = "en") -> str:
     return FOLLOW_FR if lang == "fr" else FOLLOW
+
+
+def label_text(lang: str = "en") -> str:
+    return LABEL_FR if lang == "fr" else LABEL
 
 BG = (10, 14, 28)            # bleu nuit
 BG2 = (28, 40, 78)
@@ -383,16 +388,17 @@ class Layout:
         return max(1, int(round(v * self.k)))
 
     # --- éléments fixes ---------------------------------------------------
-    def chip(self):
+    def chip(self, lang: str = "en"):
         from PIL import Image, ImageDraw
+        label = label_text(lang)
         fnt = font(self.s(30))
-        tw = int(fnt.getlength(LABEL))
+        tw = int(fnt.getlength(label))
         pad_x, pad_y = self.s(18), self.s(10)
         asc, desc = fnt.getmetrics()
         img = Image.new("RGBA", (tw + 2 * pad_x, asc + desc + 2 * pad_y), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
         d.rounded_rectangle((0, 0, img.width - 1, img.height - 1), radius=self.s(10), fill=ACCENT + (255,))
-        d.text((pad_x, pad_y), LABEL, font=fnt, fill=INK)
+        d.text((pad_x, pad_y), label, font=fnt, fill=INK)
         return img
 
     # --- scènes --------------------------------------------------------------
@@ -629,7 +635,7 @@ def frames(scenes: list[Scene], photo: Path | None = None, *, size: tuple[int, i
     w, h = size
     lay = Layout(w, h)
     bg = Background(w, h, photo)
-    chip = lay.chip()
+    chip = lay.chip(scenes[0].lang if scenes else "en")
     laid = [(sc, lay.elements(sc)) for sc in scenes]       # LayoutError AVANT la 1re image
     total = total_seconds(scenes)
     n_frames = max(1, int(round(total * fps)))

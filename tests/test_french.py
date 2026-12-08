@@ -454,3 +454,14 @@ def test_lessons_look_back_a_whole_week():
     assert news_hours("thread", False, True) == news_hours("explainer", False, True) == 168
     assert news_hours("thread", False, False) == news_hours("tip", False, True) == 96
     assert news_hours("news", False, True) is None and news_hours("thread", True, False) == 168
+
+
+def test_nothing_on_a_french_video_stays_in_english():
+    """Essai réel du 08/12/2026 : tout était en français, sauf l'étiquette « EXPLAINED » en haut."""
+    assert explainer.label_text("fr") == "ON VOUS EXPLIQUE" and explainer.label_text("en") == explainer.LABEL
+    lay = explainer.Layout(540, 675)
+    assert lay.chip("fr").width > lay.chip("en").width > 0
+    plan = {"title": "Comment ça marche ?", "scenes": [{"kind": "fact", "text": "Un boîtier se fixe dehors."}],
+            "ending": "Vous l'essaieriez ?", "lang": "fr"}
+    first = next(iter(explainer.frames(explainer.scenes_of(plan), size=(270, 338), fps=2)))
+    assert first.size == (270, 338)
