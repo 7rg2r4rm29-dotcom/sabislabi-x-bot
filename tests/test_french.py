@@ -465,3 +465,41 @@ def test_nothing_on_a_french_video_stays_in_english():
             "ending": "Vous l'essaieriez ?", "lang": "fr"}
     first = next(iter(explainer.frames(explainer.scenes_of(plan), size=(270, 338), fps=2)))
     assert first.size == (270, 338)
+
+
+# Vérification du 08/12/2026 avant l'installation : ces phrases passaient encore le filtre du code.
+@pytest.mark.parametrize("text", [
+    "Il a gagné 10 000 € en bourse grâce à une IA.", "Il investit en actions avec ChatGPT.",
+    "Ce bot parie sur les matchs de foot.", "La police utilise une IA pour filmer la rue.",
+    "Les gendarmes testent un drone.", "Une IA écrit des prières.", "Le pape parle de l'IA.", "Un imam virtuel.",
+    "Un accident mortel avec une Tesla.", "Un adolescent s'est suicidé après avoir parlé à un chatbot.",
+    "Un incendie causé par une batterie.", "Une petite amie virtuelle pour adultes.",
+    "Un homme arrêté à cause d'une IA.", "Il risque la prison pour un deepfake.",
+    "Un tueur à gages recruté sur ChatGPT.", "Une arme imprimée en 3D.", "Un robot barman sert des cocktails.",
+])
+def test_no_off_limits_topic_slips_through_in_french(text):
+    assert filters.off_limits_term(text) or filters.blocked_topic(text), text
+    assert filters.publish_problem(text, plain=True, french_text=True).startswith("hors ligne éditoriale")
+
+
+@pytest.mark.parametrize("text", [
+    "Vous pouvez gagner 3 000 € par mois avec ChatGPT.", "Gagner de l'argent facilement avec l'IA, c'est possible.",
+    "Devenir millionnaire grâce à Claude.", "Un complément de revenu garanti.",
+    "N'importe qui peut gagner 5 000 € avec cette méthode.", "Cette astuce rapporte 500 € par jour à tout le monde.",
+    "Vous aussi, gagnez votre vie avec l'IA.", "Gagnez de l'argent avec Claude.",
+])
+def test_no_promise_of_money_gets_through(text):
+    assert filters.publish_problem(text, plain=True, french_text=True).startswith("formule toute faite"), text
+
+
+@pytest.mark.parametrize("text", [
+    "Un lycéen de 17 ans a créé une appli avec ChatGPT. Elle lui rapporte 3 000 dollars par mois, d'après lui.",
+    "Elle a gagné 250 000 $ en vendant des modèles créés avec Claude, selon ses chiffres.",
+    "Vous gagnez du temps : ChatGPT lit la facture à votre place.", "Gagnez du temps avec cette astuce.",
+    "Changez la police d'écriture en deux gestes.", "Son arme secrète : une IA qui répond aux clients.",
+    "Il a divisé ses factures par deux.", "Le marché des applis explose.", "Il travaille seul, depuis sa chambre.",
+    "Free accroche un boîtier 5G sur votre façade.", "Voici comment il a fait, étape par étape.",
+    "Le pari de Google : une IA dans chaque paire de lunettes.", "Elle vend ses dessins faits avec l'IA.",
+])
+def test_the_new_pillar_can_still_be_told(text):
+    assert filters.publish_problem(text, plain=True, french_text=True) is None, text

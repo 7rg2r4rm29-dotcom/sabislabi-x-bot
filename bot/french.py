@@ -85,6 +85,12 @@ CRYPTO_RE = _any([
     r"\btraders?\b", r"\btradeurs?\b", r"\bboursicot\w*", r"\bspécul\w+", r"\bparis? (?:sportifs?|en ligne)\b",
     r"\bcotes? (?:sportives?|des paris)\b", r"\bmarchés? de prédictions?\b", r"\bopérations? de bourse\b",
     r"\b(?:actions?|titres?) à acheter\b", r"\binvestir en bourse\b", r"\bplacements? financiers?\b",
+    r"\ben bourse\b", r"\bà la bourse\b", r"\bbourse de (?:paris|new york|tokyo|londres|shanghai)\b",
+    r"\bboursi(?:er|ère|ers|ères)\b",
+    r"\binvest\w+ (?:en|dans|sur) (?:des |les |la |le )?(?:actions?|bourse|marchés?|crypto\w*|immobilier)\b",
+    r"\bactions? (?:en bourse|cotées?|à acheter)\b", r"\bportefeuilles? (?:d['’]actions|boursiers?)\b",
+    r"\bpari(?:e|es|ent|er|ez|ons|ait)? sur (?:les |des |le |un |une )?(?:matchs?|courses?|chevaux|résultats?|scores?|"
+    r"équipes?)\b", r"\bparis? hippiques?\b", r"\bpronostics?\b",
 ])
 
 SENSITIVE_RE = _any([
@@ -93,7 +99,9 @@ SENSITIVE_RE = _any([
     r"\bpoutine\b", r"\bnétanyahou\b", r"\bisraël\w*", r"\bpalestin\w*", r"\bukrain\w*", r"\battentats?\b",
     r"\bterroris\w*", r"\bfusillades?\b", r"\bgénocides?\b", r"\bavortements?\b", r"\bIVG\b", r"\bimmigr\w+",
     r"\bexpulsions? (?:de|des) (?:migrants?|étrangers?|sans-papiers)\b", r"\bsuicides?\b", r"\bmassacres?\b",
-    r"\bcrimes? de guerre\b",
+    r"\bcrimes? de guerre\b", r"\bsuicid\w+", r"\breligi\w+", r"\bpapes?\b", r"\bprêtres?\b", r"\bimams?\b",
+    r"\brabbins?\b", r"\bévêques?\b", r"\bprières?\b", r"\bprier\b", r"\bsynagogues?\b", r"\bcatholiques?\b",
+    r"\bramadan\b", r"\bmesses?\b",
 ])
 
 # Convictions du propriétaire : mêmes interdits qu'en anglais (filters._FAITH_RE).
@@ -105,6 +113,9 @@ FAITH_RE = _any([
     r"\bsaucisson\b", r"\bcharcuterie\b", r"\bcocaïne\b", r"\bdrogues?\b", r"\bzodiaque\b", r"\bvoyance\b",
     r"\bvoyantes?\b", r"\bcrédits? (?:à la consommation|conso|renouvelables?|revolving)\b",
     r"\bpaiements? (?:fractionnés?|en plusieurs fois)\b", r"\bpayer en plusieurs fois\b", r"\bprêts? sur salaire\b",
+    r"\bpour adultes\b", r"\bpetites? amies? (?:virtuelles?|IA|artificielles?)\b", r"\bpetits? amis? (?:virtuels?|IA)\b",
+    r"\bérotiques?\b", r"\bsensuel\w*", r"\bwhisky\b", r"\bvodka\b", r"\bcocktails?\b", r"\bbarman\b",
+    r"\bcannabis\b", r"\bcrédits? (?:immobiliers?|auto)\b",
 ])
 
 # Sujets où le compte ne va JAMAIS (morts, drames, guerre, justice, religion, santé grave).
@@ -120,13 +131,21 @@ HARD_BLOCK_RE = _any([
     r"\béglises?\b", r"\bmosquées?\b", r"\bcoran\b", r"\bviolences? policières?\b", r"\bémeutes?\b",
     r"\bmanifestants?\b", r"\binterpellée?s?\b", r"\binculpée?s?\b", r"\bmise?s? en examen\b", r"\bgarde à vue\b",
     r"\bprocès\b", r"\bporte(?:nt)? plainte\b", r"\bpoursuivie?s? en justice\b",
+    # Police, justice, prison (« police d'écriture » reste permis : c'est une typographie).
+    r"\bpolic(?:e|ier|ière|iers|ières)\b(?! (?:d['’]écriture|de caractères?|d['’]assurance))", r"\bgendarm\w+",
+    r"\bprisons?\b", r"\bemprisonn\w+", r"\bincarcér\w+",
+    r"\b(?:hommes?|femmes?|adolescente?s?|suspecte?s?|individus?|conducteurs?|conductrices?|étudiante?s?|jeunes?) "
+    r"(?:a été |ont été |est |sont )?arrêtée?s?\b",
+    # Morts et drames, sous toutes leurs formes.
+    r"\bmortel(?:le)?s?\b", r"\bmeur(?:t|ent)\b", r"\bmourir\b", r"\btueu(?:r|rs|se|ses)\b", r"\bblessée?s?\b",
+    r"\bincendies?\b", r"\bcatastrophes?\b", r"\bnaufrages?\b",
 ])
 
 MILITARY_RE = _any([
     r"\bmilitaires?\b", r"\bnavires? de guerre\b", r"\bavions? de chasse\b", r"\b(?:l['’]armée|les armées)\b(?! de\b)",
     r"\barmée (?:américaine|russe|chinoise|ukrainienne|israélienne|française|de terre|de l['’]air)\b",
     r"\bsoldats?\b", r"\bchamps? de bataille\b", r"\bartillerie\b", r"\bogives?\b", r"\btorpilles?\b",
-    r"\bpentagone\b", r"\botan\b", r"\bministère de la défense\b", r"\barmes\b", r"\barmement\w*",
+    r"\bpentagone\b", r"\botan\b", r"\bministère de la défense\b", r"\barmes?\b(?! secrètes?\b)", r"\barmement\w*",
     r"\barme (?:nucléaire|à feu|autonome|chimique|biologique|de guerre)\b", r"\bfusils?\b", r"\bmitrailleuses?\b",
     r"\bchars? d['’]assaut\b", r"\bfrappes? (?:aériennes?|de drones?)\b", r"\bbombardiers?\b", r"\bbombard\w+",
     r"\b(?:drones?|robots?) (?:armés?|kamikazes?|de combat)\b",
@@ -147,6 +166,14 @@ HYPE_RE = _any([
     r"\bplongeons\b", r"\bdans le monde d['’]aujourd['’]hui\b", r"\bargent facile\b", r"\brevenus? passifs?\b",
     r"\bdevenez riches?\b", r"\bdevenir riche\b", r"\bsans (?:aucun )?effort\b", r"\bméthodes? secrètes?\b",
     r"\b(?:liberté|indépendance) financière\b", r"\bgagnez (?:jusqu['’]à )?\d", r"\bvous aussi,? (?:gagnez|pouvez gagner)\b",
+    # Toute promesse faite au lecteur : le compte raconte ce que quelqu'un a gagné, il ne promet rien.
+    r"\bvous (?:pouvez|pourrez|pourriez|allez) (?:aussi |vous aussi |facilement |tous )?gagner\b",
+    r"\bgagnez (?:de l['’]argent|votre vie|des (?:euros|dollars)|plus d['’]argent)\b",
+    r"\bgagner (?:de l['’]argent|sa vie|plus) (?:facilement|rapidement|sans rien faire)\b",
+    r"\bfacilement (?:de l['’]argent|\d[\d \u00a0\u202f.,]*(?:€|\$|euros?|dollars?))", r"\bdeven(?:ir|ez) (?:millionnaires?|rentiers?|riches?)\b",
+    r"\b(?:revenus?|gains?|résultats?|compléments? de revenus?) (?:garantis?|assurés?|automatiques?)\b",
+    r"\bn['’]importe qui peut (?:gagner|le faire|en vivre)\b", r"\btout le monde peut (?:gagner|en vivre)\b",
+    r"\b(?:rapporte|gagne)[^.?!\n]{0,40}à (?:tout le monde|n['’]importe qui)\b", r"\bgarantie? (?:de gains?|de revenus?)\b",
 ])
 HYPE_CAPS_RE = re.compile(r"\b(?:ALERTE(?: INFO)?|URGENT|FLASH|DERNIÈRE MINUTE)\b")
 
