@@ -25,6 +25,7 @@ from datetime import datetime, timedelta
 from typing import Any, Callable
 
 from . import utils
+from . import french
 from .config import Slot
 from .costs import Budget
 from .state import StateStore
@@ -57,6 +58,19 @@ DAILY_REPORT_LATE_MAX_H = 12      # récap du matin envoyé au plus tard 12 h ap
 WEEKLY_REPORT_LATE_MAX_H = 24
 STARTUP_NOTICE_EVERY_MIN = 360    # pas de rafale de « démarré » si systemd relance en boucle
 FUTURE_NEWS_HOURS = 96            # actus lues pour « le futur arrive » et les threads
+# Compte en français : la méthode de quelqu'un ou un mode d'emploi ne périme pas en quatre jours, et les
+# histoires solides de ce genre sont rares (essai du 03/12/2026 : aucune sur 4 jours). Les threads et
+# les vidéos puisent donc dans la semaine.
+LESSON_NEWS_HOURS = 168
+
+
+def news_hours(kind: str, weekly: bool, french_account: bool) -> int | None:
+    """Jusqu'où remonter dans l'actu pour ce type de post (None : le frais du jour)."""
+    if weekly:
+        return 168
+    if french_account and kind in ("thread", "explainer"):
+        return LESSON_NEWS_HOURS
+    return FUTURE_NEWS_HOURS if kind in ("tip", "thread", "explainer") else None
 NEWS_PER_POST = 120               # titres proposés à la rédaction en chef (writer.MAX_ITEMS_PICK)
 NEWS_PER_THREAD = 120
 
@@ -831,7 +845,7 @@ class Bot:
         # autres threads et le post « le futur arrive » puisent dans les 4 derniers
         # jours (une belle histoire ne périme pas en 36 h) ; l'actu, dans le frais.
         weekly = kind == "thread" and now_local().weekday() in WEEKLY_RECAP_WEEKDAYS
-        hours = 168 if weekly else (FUTURE_NEWS_HOURS if kind in ("tip", "thread", "explainer") else None)
+        hours = news_hours(kind, weekly, french.is_french(self.settings))
         try:
             items = (self.news.collect(max_age_hours=hours, use_x=use_x) if hours
                      else self.news.collect(use_x=use_x)) or []

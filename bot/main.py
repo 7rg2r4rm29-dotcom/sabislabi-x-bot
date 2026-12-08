@@ -750,12 +750,13 @@ def run_preview(settings, raw_kinds: str = PREVIEW_DEFAULT, state_path=None, *, 
         if callable(setter):
             setter("\n\n".join(b for b in (editor, trends_b) if b))
         done = 0
-        from .scheduler import FUTURE_NEWS_HOURS, NEWS_PER_POST, NEWS_PER_THREAD, WEEKLY_RECAP_WEEKDAYS, Bot
+        from . import french
+        from .scheduler import NEWS_PER_POST, NEWS_PER_THREAD, WEEKLY_RECAP_WEEKDAYS, Bot, news_hours
         for kind in kinds:
             # Les mêmes actus que le bot en service : 4 jours pour « le futur arrive » et les
             # threads, 7 jours pour la semaine en revue (fin de semaine), le frais sinon.
             weekly = kind == "thread" and utils.now_local().weekday() in WEEKLY_RECAP_WEEKDAYS
-            hours = 168 if weekly else (FUTURE_NEWS_HOURS if kind in ("tip", "thread", "explainer") else None)
+            hours = news_hours(kind, weekly, french.is_french(settings))
             picked = items
             if hours:
                 try:

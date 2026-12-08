@@ -117,6 +117,13 @@ setkey_default FORMAT_AUTO true
 # d'algorithme ») : tous les trois jours, les chiffres du compte, les tendances et le code public de
 # l'algorithme de X deviennent des consignes pour le choix des histoires et l'écriture.
 setkey_default STRATEGY_ENABLED true
+# Le compte en français (décision du propriétaire, 03/12/2026 : « on va faire le compte en français »),
+# avec son second pilier : de vraies personnes qui gagnent de l'argent ou une audience avec l'IA, et
+# l'IA expliquée pas à pas. La voix des vidéos passe en français toute seule (bot/voice.py).
+setkey_default POST_LANGUAGE fr
+# « Ce qui marche », le choix des formats et l'agent d'analyse repartent de cette date : les posts
+# d'avant étaient en anglais, pour un autre public.
+setkey_default STATS_SINCE "$(TZ=Europe/Paris date +%Y-%m-%dT%H:%M)"
 setkey_default HEALTH_REPORT_AT "08:30"
 setkey_default WEEKLY_REPORT_AT "sun@20:30"
 setkey_default SCREENSHOTS_ENABLED true
@@ -129,5 +136,5 @@ chmod 600 "$ENV_FILE"
 
 echo "REGLAGES_OK${ADDED:+ (ajouté :$ADDED)}${UPGRADED:+ (mis à jour :$UPGRADED)}"
 # Uniquement des réglages NON secrets (liste explicite).
-grep -E '^(DRY_RUN|APPROVAL_MODE|POST_SLOTS|THREAD_SLOTS|DRAFT_LEAD_MINUTES|APPROVAL_GRACE_MINUTES|QUIET_HOURS|REACTIVE_ENABLED|REACTIVE_MAX_PER_DAY|REACTIVE_CHECK_EVERY_MINUTES|REACTIVE_MAX_CHECKS_PER_DAY|REACTIVE_SLOT_GAP_MINUTES|EXPLAINER_SLOTS|TRENDS_ENABLED|MARKET_WATCH_ENABLED|EXPLAINER_VOICE_ENABLED|EXPLAINER_VOICE|FORMAT_AUTO|STRATEGY_ENABLED|COMMENTS_ENABLED|RADAR_ENABLED|RADAR_MAX_PER_DAY|X_BUDGET_DAILY_USD|X_BUDGET_MONTHLY_USD|CLAUDE_BUDGET_MONTHLY_USD|LLM_MODEL|LLM_EFFORT_POST|POST_VERSIONS|X_HANDLE|TIMEZONE)=' "$ENV_FILE" | tr '\n' ' '
+grep -E '^(DRY_RUN|APPROVAL_MODE|POST_SLOTS|THREAD_SLOTS|DRAFT_LEAD_MINUTES|APPROVAL_GRACE_MINUTES|QUIET_HOURS|REACTIVE_ENABLED|REACTIVE_MAX_PER_DAY|REACTIVE_CHECK_EVERY_MINUTES|REACTIVE_MAX_CHECKS_PER_DAY|REACTIVE_SLOT_GAP_MINUTES|EXPLAINER_SLOTS|TRENDS_ENABLED|MARKET_WATCH_ENABLED|EXPLAINER_VOICE_ENABLED|EXPLAINER_VOICE|FORMAT_AUTO|STRATEGY_ENABLED|POST_LANGUAGE|STATS_SINCE|COMMENTS_ENABLED|RADAR_ENABLED|RADAR_MAX_PER_DAY|X_BUDGET_DAILY_USD|X_BUDGET_MONTHLY_USD|CLAUDE_BUDGET_MONTHLY_USD|LLM_MODEL|LLM_EFFORT_POST|POST_VERSIONS|X_HANDLE|TIMEZONE)=' "$ENV_FILE" | tr '\n' ' '
 echo

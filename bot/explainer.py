@@ -38,6 +38,11 @@ SCENE_KINDS = ("fact", "steps", "compare", "quote")
 LABEL = "EXPLAINED"
 SIGNATURE = "@sabislabi"
 FOLLOW = "Follow for the future, explained."
+FOLLOW_FR = "Abonnez-vous : le futur, expliqué simplement."
+
+
+def follow_line(lang: str = "en") -> str:
+    return FOLLOW_FR if lang == "fr" else FOLLOW
 
 BG = (10, 14, 28)            # bleu nuit
 BG2 = (28, 40, 78)
@@ -80,6 +85,7 @@ class Scene:
     left: str = ""                  # compare : les deux côtés
     right: str = ""
     who: str = ""                   # quote : qui l'a dit
+    lang: str = "en"                # langue de la vidéo : ce que dit la voix en plus de l'écran
     seconds: float = 0.0
     # Avec la voix off : quand apparaissent les étapes, les deux côtés comparés ou la signature
     # (au moment où la voix les dit). Vide : les départs habituels.
@@ -134,7 +140,9 @@ def scenes_of(plan: dict) -> list[Scene]:
             raise LayoutError("une scène sans texte")
         out.append(sc)
     out.append(Scene("end", text=ending))
+    lang = "fr" if str(plan.get("lang") or "").lower().startswith("fr") else "en"
     for sc in out:
+        sc.lang = lang
         sc.seconds = _duration(sc)
     total = sum(sc.seconds for sc in out)
     if total > TOTAL_MAX_S:
@@ -168,9 +176,9 @@ def narration(sc: Scene) -> list[str]:
     if sc.kind == "compare":
         return ([sc.text] if sc.text else []) + [sc.left, sc.right]
     if sc.kind == "quote":
-        return [f"As {sc.who} put it: {sc.text}"]
+        return [f"Comme le dit {sc.who} : {sc.text}" if sc.lang == "fr" else f"As {sc.who} put it: {sc.text}"]
     if sc.kind == "end":
-        return [sc.text, FOLLOW]
+        return [sc.text, follow_line(sc.lang)]
     return []
 
 
@@ -502,7 +510,7 @@ class Layout:
         main = text_block(tl, tf, WHITE + (255,), align="center", width=self.inner)
         sig_f = font(self.s(46))
         sig = text_block([SIGNATURE], sig_f, ACCENT + (255,), align="center", width=self.inner)
-        fol_f, fol_l = fit(FOLLOW, self.inner, 2, self.s(34), self.s(26), bold=False)
+        fol_f, fol_l = fit(follow_line(sc.lang), self.inner, 2, self.s(34), self.s(26), bold=False)
         fol = text_block(fol_l, fol_f, SOFT + (255,), align="center", width=self.inner)
         els = self._centered([(main, self.margin, 0.1, self.s(30), False)], self.s(170), self.h - self.s(330),
                              0)

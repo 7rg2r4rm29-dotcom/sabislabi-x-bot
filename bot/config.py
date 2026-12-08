@@ -271,6 +271,14 @@ class Settings:
     # tendances et l'algorithme de X (bot/algo.py) deviennent des consignes pour la rédaction en chef
     # et le rédacteur, relues par un second agent. Coupé par défaut.
     strategy_enabled: bool = False
+    # Langue des posts (POST_LANGUAGE) : « en » ou « fr ». En français (décision du propriétaire,
+    # 03/12/2026), le compte ajoute aussi son second pilier : de vraies personnes qui gagnent de
+    # l'argent ou une audience avec l'IA et comment elles font, et l'IA expliquée pas à pas.
+    post_language: str = "en"
+    # Début de la ligne éditoriale en cours (STATS_SINCE, AAAA-MM-JJ ou AAAA-MM-JJTHH:MM, heure de
+    # Paris) : « ce qui marche », le choix des formats et l'agent d'analyse ne regardent que les
+    # posts publiés depuis. Vide : tout l'historique.
+    stats_since: str = ""
 
     # --- Budget API X (dollars) ---
     x_budget_daily_usd: float = 1.50
@@ -452,6 +460,8 @@ def load_settings() -> Settings:
         voice_model_dir=_env("VOICE_MODEL_DIR", "").strip(),
         format_auto=_env_bool("FORMAT_AUTO", False),
         strategy_enabled=_env_bool("STRATEGY_ENABLED", False),
+        post_language=("fr" if _env("POST_LANGUAGE", "en").strip().lower().startswith("fr") else "en"),
+        stats_since=_env("STATS_SINCE", "").strip(),
         x_budget_daily_usd=_env_float("X_BUDGET_DAILY_USD", 1.50),
         x_budget_monthly_usd=_env_float("X_BUDGET_MONTHLY_USD", 30.0),
         claude_budget_monthly_usd=max(0.0, _env_float("CLAUDE_BUDGET_MONTHLY_USD", 35.0)),

@@ -16,6 +16,8 @@ import logging
 import re
 import unicodedata
 
+from . import french
+
 log = logging.getLogger("xbot.filters")
 
 MAX_WEIGHTED = 280
@@ -24,7 +26,8 @@ MAX_WEIGHTED = 280
 # Similarité (anti-plagiat / anti-répétition)
 # ---------------------------------------------------------------------------
 def _normalize_words(s: str) -> set[str]:
-    return set(re.findall(r"[a-z0-9]+", (s or "").lower()))
+    # Lettres accentuées comprises : « généré » est un mot, pas trois morceaux.
+    return set(re.findall(r"[a-z0-9à-öø-ÿœ]+", (s or "").lower()))
 
 
 def is_too_similar(candidate: str, sources: list[str], threshold: float = 0.7) -> bool:
@@ -126,7 +129,8 @@ _TECH_WORDS_RE = re.compile("|".join([
 
 def find_tech_jargon(text: str) -> str | None:
     """Premier mot de jargon tech trouvé dans un texte destiné au grand public."""
-    m = _TECH_ACRONYMS_RE.search(text or "") or _TECH_WORDS_RE.search(text or "")
+    m = (_TECH_ACRONYMS_RE.search(text or "") or _TECH_WORDS_RE.search(text or "")
+         or french.TECH_JARGON_RE.search(text or ""))
     return m.group(0) if m else None
 
 
@@ -144,7 +148,8 @@ _HYPE_CAPS_RE = re.compile(r"\b(?:BREAKING|JUST IN|RIP)\b")     # en capitales s
 
 def find_hype(text: str) -> str | None:
     """Première formule toute faite trouvée (« game changer », « BREAKING »…)."""
-    m = _HYPE_RE.search(text or "") or _HYPE_CAPS_RE.search(text or "")
+    m = (_HYPE_RE.search(text or "") or _HYPE_CAPS_RE.search(text or "")
+         or french.HYPE_RE.search(text or "") or french.HYPE_CAPS_RE.search(text or ""))
     return m.group(0) if m else None
 
 
@@ -214,17 +219,17 @@ NOISE_PATTERNS = (
 
 
 def mentions_crypto(text: str) -> str | None:
-    m = _CRYPTO_RE.search(text or "")
+    m = _CRYPTO_RE.search(text or "") or french.CRYPTO_RE.search(text or "")
     return m.group(0) if m else None
 
 
 def mentions_sensitive(text: str) -> str | None:
-    m = _SENSITIVE_RE.search(text or "")
+    m = _SENSITIVE_RE.search(text or "") or french.SENSITIVE_RE.search(text or "")
     return m.group(0) if m else None
 
 
 def mentions_haram(text: str) -> str | None:
-    m = _FAITH_RE.search(text or "")
+    m = _FAITH_RE.search(text or "") or french.FAITH_RE.search(text or "")
     return m.group(0) if m else None
 
 
@@ -247,7 +252,8 @@ def hard_blocked(text: str) -> str | None:
     for term, rx in _HARD_BLOCK_RES:
         if rx.search(text or ""):
             return term
-    return None
+    m = french.HARD_BLOCK_RE.search(text or "")          # les mêmes sujets, dits en français
+    return m.group(0) if m else None
 
 
 # Guerres et armement : jamais (actus écartées par sources, et posts refusés).
@@ -278,7 +284,7 @@ MILITARY_RE = re.compile(r"\b(?:" + "|".join([
 
 
 def military_term(text: str) -> str | None:
-    m = MILITARY_RE.search(text or "")
+    m = MILITARY_RE.search(text or "") or french.MILITARY_RE.search(text or "")
     return m.group(0) if m else None
 
 
@@ -293,7 +299,8 @@ def blocked_topic(text: str) -> str | None:
     for term, rx in _HARD_BLOCK_RES:
         if term not in _OWN_TEXT_OK and rx.search(text or ""):
             return term
-    return military_term(text)
+    m = french.HARD_BLOCK_RE.search(text or "")
+    return m.group(0) if m else military_term(text)
 
 
 def is_noise(text: str) -> bool:
@@ -378,8 +385,9 @@ NEWS_OUTLETS = (
     "GamesRadar", "UploadVR", "Humanoids Daily", "DroneDJ", "Science News", "Kotaku", "Polygon",
     "Eurogamer", "PC Gamer", "Road to VR", "InsideEVs", "TechSpot", "Neowin", "XDA", "Euronews",
     "GameSpot", "VGC", "Video Games Chronicle", "TechXplore", "Tech Xplore", "Robot Report",
+    "Tubefilter", "Social Media Today", "MakeUseOf", "MUO",
     "Independent", "Information", "Times", "Atlantic", "Register", "Debrief", "Decoder",
-)
+) + french.NEWS_OUTLETS
 # Ceux-là ne désignent un média qu'avec leur « The » (« the information », « times »…).
 _OUTLETS_NEED_THE = frozenset({"Independent", "Information", "Times", "Atlantic", "Register", "Debrief",
                                "Decoder", "Verge", "Guardian"})
@@ -423,6 +431,12 @@ _OUTLET_CITED_RES = (
 
 
 _OUTLET_NAME_RE = re.compile(r"(?<![\w-])(?:" + _OUTLET_ALT + r")")
+# Les mêmes renvois, dits en français : « selon TechCrunch », « Numerama a révélé », « selon la presse ».
+_OUTLET_CITED_FR_RES = (
+    re.compile(r"(?<![\w-])(?i:" + french.OUTLET_BEFORE + r")\s*(?:" + _OUTLET_ALT + r")"),
+    re.compile(r"(?<![\w-])(?:" + _OUTLET_ALT + r")\s+(?i:" + french.OUTLET_VERBS + r")(?![\w-])"),
+    french.NO_NAME_RE,
+)
 
 
 def names_news_outlet(text: str) -> str | None:
@@ -435,7 +449,7 @@ def names_news_outlet(text: str) -> str | None:
 def news_outlet_cited(text: str) -> str | None:
     """Le passage où le post renvoie à un média (« TechCrunch reports », « according to a
     report »), ou None. Le compte donne la nouvelle lui-même."""
-    for rx in _OUTLET_CITED_RES:
+    for rx in _OUTLET_CITED_RES + _OUTLET_CITED_FR_RES:
         m = rx.search(text or "")
         if m:
             return re.sub(r"\s+", " ", m.group(0)).strip()
@@ -446,9 +460,11 @@ def news_outlet_cited(text: str) -> str | None:
 # Verdict global
 # ---------------------------------------------------------------------------
 def publish_problem(text: str, *, sources: list[str] | None = None, max_len: int = MAX_WEIGHTED,
-                    allow_numbers: int = 1, check_numbers: bool = True, plain: bool = False) -> str | None:
+                    allow_numbers: int = 1, check_numbers: bool = True, plain: bool = False,
+                    french_text: bool = False) -> str | None:
     """Raison pour laquelle `text` ne doit PAS être proposé, ou None si OK.
-    `plain` : texte pour le grand public (posts, threads), sans jargon tech."""
+    `plain` : texte pour le grand public (posts, threads), sans jargon tech.
+    `french_text` : texte en français (« 250 000 $ » est UN chiffre, pas deux)."""
     from .x_api import contains_url
 
     if not text or not text.strip():
@@ -473,7 +489,7 @@ def publish_problem(text: str, *, sources: list[str] | None = None, max_len: int
         outlet = news_outlet_cited(text)
         if outlet:
             return f"cite un média ({outlet})"
-    if check_numbers and too_many_numbers(text, allow_numbers):
+    if check_numbers and too_many_numbers(french.join_thousands(text) if french_text else text, allow_numbers):
         return "trop de chiffres"
     if weighted_length(text) > max_len:
         return f"trop long ({weighted_length(text)} > {max_len})"

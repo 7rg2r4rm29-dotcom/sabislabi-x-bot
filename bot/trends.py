@@ -30,6 +30,7 @@ import xml.etree.ElementTree as ET
 from datetime import timedelta, timezone
 from typing import Callable
 
+from . import french
 from .filters import blocked_topic, off_limits_term
 from .utils import iso, now_local, parse_iso
 
@@ -38,10 +39,12 @@ log = logging.getLogger("xbot.trends")
 TRENDS_EVERY_MIN = 60            # un relevé par heure au plus
 SOURCE_MAX_AGE_H = 24            # au-delà, une source en panne disparaît du bloc
 GOOGLE_GEOS = (("US", "the US"), ("GB", "the UK"))
+GOOGLE_GEOS_FR = (("FR", "France"), ("US", "the US"))        # compte en français : ce que cherche la France
 GOOGLE_URL = "https://trends.google.com/trending/rss?geo={geo}"
 GOOGLE_NS = {"ht": "https://trends.google.com/trending/rss"}
 WIKI_URL = ("https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia.org/all-access/"
             "{day:%Y}/{day:%m}/{day:%d}")
+WIKI_URL_FR = WIKI_URL.replace("en.wikipedia.org", "fr.wikipedia.org")
 HN_URL = "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=30"
 RSS_ACCEPT = "application/rss+xml, application/xml;q=0.9, */*;q=0.5"
 JSON_ACCEPT = "application/json"
@@ -61,8 +64,11 @@ MARKET_STOP_KINDS = {"budget", "rate_limited", "credits", "auth", "network", "se
 
 # Pages de Wikipédia qui ne sont pas des articles (accueil, recherche, images du jour…).
 WIKI_SKIP_PREFIXES = ("Special:", "Wikipedia:", "File:", "Portal:", "Help:", "Category:", "Template:",
-                      "User:", "Talk:", "Draft:", "Module:", "MediaWiki:", "Book:", "TimedText:")
-WIKI_SKIP_TITLES = {"Main_Page", "Main Page", "-", "Undefined"}
+                      "User:", "Talk:", "Draft:", "Module:", "MediaWiki:", "Book:", "TimedText:",
+                      # Wikipédia en français
+                      "Spécial:", "Wikipédia:", "Fichier:", "Portail:", "Aide:", "Catégorie:", "Modèle:",
+                      "Utilisateur:", "Utilisatrice:", "Discussion:", "Projet:", "Référence:")
+WIKI_SKIP_TITLES = {"Main_Page", "Main Page", "-", "Undefined", "Cookie_(informatique)", "Cookie (informatique)"}
 # Les filtres de la ligne éditoriale ne visent pas les pages pour adultes, très lues sur Wikipédia.
 _ADULT_RE = re.compile(r"(?:^|[^a-z0-9])(?:xxx|porn\w*|sex\w*|onlyfans|nude\w*|nudity|xhamster|xvideos|"
                        r"hentai|erotic\w*|playboy|stripper\w*|escort\w*)(?![a-z0-9])", re.I)
@@ -273,6 +279,10 @@ class TrendWatch:
         self.state = state
         self._get = http_get
         self.x = x                     # client X : seulement pour la veille du marché (lectures payantes)
+        self.french = french.is_french(settings)
+
+    def _geos(self) -> tuple:
+        return GOOGLE_GEOS_FR if self.french else GOOGLE_GEOS
 
     # ------------------------------------------------------------------
     def enabled(self) -> bool:
@@ -309,7 +319,8 @@ class TrendWatch:
         # veille d'abord, l'avant-veille si la veille n'est pas encore prête.
         day = now.astimezone(timezone.utc).date()
         for back in (1, 2):
-            text = self._fetch(WIKI_URL.format(day=day - timedelta(days=back)), JSON_ACCEPT)
+            text = self._fetch((WIKI_URL_FR if self.french else WIKI_URL).format(day=day - timedelta(days=back)),
+                               JSON_ACCEPT)
             if text is None:
                 continue
             rows = [r for r in parse_wiki_top(text) if acceptable(r["title"])]
@@ -336,7 +347,7 @@ class TrendWatch:
         data["checked_at"] = iso(now)
         found: list[str] = []
         sources: list[tuple[str, Callable[[], list[dict] | None]]] = [
-            (f"google_{geo.lower()}", (lambda g=geo: self._google(g))) for geo, _name in GOOGLE_GEOS]
+            (f"google_{geo.lower()}", (lambda g=geo: self._google(g))) for geo, _name in self._geos()]
         sources += [("wiki", lambda: self._wiki(now)), ("hn", self._hn)]
         for key, fn in sources:
             try:
@@ -483,7 +494,7 @@ class TrendWatch:
     def _block(self) -> str:
         now = now_local()
         lines: list[str] = []
-        for geo, name in GOOGLE_GEOS:
+        for geo, name in self._geos():
             rows = self._rows(f"google_{geo.lower()}", now)[:MAX_GOOGLE]
             if rows:
                 lines.append(f"- Rising Google searches in {name}: " + "; ".join(
@@ -491,7 +502,7 @@ class TrendWatch:
                     + (f": {_short(r['news'], 50)}" if r.get("news") else "") + ")" for r in rows))
         wiki = self._rows("wiki", now)[:MAX_WIKI]
         if wiki:
-            lines.append("- Most-read English Wikipedia pages yesterday: " + "; ".join(
+            lines.append(f"- Most-read {'French' if self.french else 'English'} Wikipedia pages yesterday: " + "; ".join(
                 f"{_short(r.get('title', ''), 50)} ({_num(r.get('views') or 0)} views)" for r in wiki))
         hn = self._rows("hn", now)[:MAX_HN]
         if hn:

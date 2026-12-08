@@ -172,6 +172,21 @@ _WOW_RE = re.compile(r"\b(?:" + "|".join([
     r"terrifying", r"scary", r"creepy", r"lab[- ]grown", r"3d[- ]print\w*", r"teleport\w*", r"invisib\w+",
     r"fusion", r"quantum", r"lasers?", r"drones?", r"supersonic", r"underwater", r"moon", r"mars",
     r"hack(?:ed|ers?|ing)(?! news)", r"rogue", r"spy(?:ing|ware)?", r"spies", r"secretly", r"fooled", r"tricked",
+    # Le second pilier du compte (03/12/2026) : de vraies personnes qui gagnent de l'argent ou une
+    # audience avec l'IA, et les modes d'emploi.
+    r"side hustles?", r"side gigs?", r"\d+[- ]year[- ]old", r"teen(?:ager)?s?", r"AI influencers?",
+    r"AI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|models?|songs?|videos?)",
+    r"virtual influencers?", r"followers", r"subscribers", r"went viral", r"how to use", r"here'?s how",
+    r"step[- ]by[- ]step", r"using (?:ChatGPT|Claude|Gemini|AI) to", r"built (?:an? )?\w+ with (?:AI|ChatGPT|Claude)",
+    r"vibe[- ]cod\w+",
+    # Les mêmes mots, dans les flux en français.
+    r"jeux? vidéo", r"manettes?", r"lunettes connectées", r"casques?", r"hologrammes?", r"sans (?:chauffeur|pilote)",
+    r"voitures? (?:autonomes?|volantes?)", r"taxis? (?:autonomes?|volants?)", r"première mondiale",
+    r"pour la première fois", r"peut désormais", r"peuvent désormais", r"plus besoin", r"dévoile(?:nt)?",
+    r"remplace(?:nt|r)?", r"cerveau", r"implants?", r"prothèses?", r"arnaques?", r"piratée?s?", r"imprim\w+ en 3D",
+    r"science-fiction", r"prototypes?", r"votre (?:téléphone|voix|visage|voiture|maison|travail)", r"vos enfants",
+    r"abonnés", r"a gagné", r"gagne \d", r"\d+ ans", r"comment utiliser", r"voici comment", r"astuces?",
+    r"étape par étape", r"créée? (?:avec|par) (?:une? )?IA", r"générée? par (?:une? )?IA", r"influenceu\w+ (?:IA|virtuel\w*)",
 ]) + r")\b", re.I)
 _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
     r"APIs?", r"SDKs?", r"developers?", r"devs", r"enterprises?", r"benchmarks?", r"funding",
@@ -183,6 +198,10 @@ _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
     r"parliament", r"earnings", r"revenue", r"layoffs?", r"antitrust", r"research paper", r"arxiv",
     r"cloud", r"B2B", r"SaaS", r"startups?", r"partnerships?", r"integrations?", r"roadmap", r"tariffs?",
     r"compliance", r"procurement", r"governance",
+    # … et en français.
+    r"levée de fonds", r"lève \d", r"valorisation", r"développeurs?", r"investisseurs?", r"en bourse",
+    r"rachat", r"rachète", r"régulat\w+", r"PDG", r"chiffre d['’]affaires", r"licenciements?", r"start-?ups?",
+    r"partenariats?", r"centres? de données", r"souveraineté",
 ]) + r")\b", re.I)
 # Bons plans, guides d'achat, tests de produits : pas des histoires à raconter. Bloqués quand
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal
@@ -192,7 +211,12 @@ _SHOPPING_BLOCK_RE = re.compile(
     r"(?:\b(?:black friday|cyber monday|prime day|deal of the day|best [\w' -]{2,40} deals|"
     r"coupons?|promo codes?|discount codes?|buying guide|gift guide|how to choose|best [\w' -]{2,40} of 20\d\d|"
     r"lowest price|good price|price drops?|our (?:favou?rite|top) picks?)\b|"
-    r"\breviews?:|\d+ ?% off\b|\bpercent off\b|\$\d+ off\b|\bsave [$£€]\d+)", re.I)
+    r"\breviews?:|\d+ ?% off\b|\bpercent off\b|\$\d+ off\b|\bsave [$£€]\d+|"
+    # Les bons plans des flux français.
+    r"\b(?:bons? plans?|codes? promo|en promo(?:tion)?|prix cass\w+|à prix (?:réduit|abordable|mini|cassé)|"
+    r"meilleur prix|soldes|french days|guide d['’]achat|notre sélection|comparatif|test :|"
+    r"(?:passe|passent|tombe|chute) (?:de \d|à (?:moins de )?\d)[\d ,.]*€|moins de \d+[\d ,.]*€)|"
+    r"-\d+ ?%|\d+ ?% de (?:réduction|remise))", re.I)
 # Freinés seulement (titre ou début du résumé).
 _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|percent\b)|\b(?:deals (?:on|for)|"
                           r"discount(?:s|ed)?|price (?:cut|hike)s?|"

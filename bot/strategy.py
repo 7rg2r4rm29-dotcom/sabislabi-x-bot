@@ -27,7 +27,7 @@ from datetime import timedelta
 
 from .filters import blocked_topic, off_limits_term
 from .telegram import esc
-from .utils import iso, now_local, parse_iso
+from .utils import iso, line_start, now_local, parse_iso
 from .x_api import contains_url
 
 log = logging.getLogger("xbot.strategy")
@@ -118,6 +118,9 @@ class Strategist:
         at = parse_iso(m.get("at"))
         if at is None or now_local() - at > timedelta(days=MAX_AGE_DAYS):
             return None
+        since = line_start(self.settings)
+        if since is not None and at < since:
+            return None          # décidées pour l'ancienne ligne (une autre langue, un autre public)
         return m
 
     def due(self) -> bool:

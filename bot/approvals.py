@@ -44,7 +44,8 @@ KIND_LABELS = {
     "comment_reply": ("💬", "Réponse à un commentaire"),
     "radar": ("🎯", "Radar"),
 }
-THREAD_GENRES_FR = {"timely": "l'histoire que personne ne réalise", "future": "bientôt, plus besoin de…",
+THREAD_GENRES_FR = {"method": "sa méthode, étape par étape", "howto": "une chose utile à faire avec l'IA",
+                    "timely": "l'histoire que personne ne réalise", "future": "bientôt, plus besoin de…",
                     "weekly": "cette semaine, le futur s'est rapproché",
                     # anciens genres (items créés avant novembre 2026)
                     "tutorial": "pas à pas", "beginner": "l'IA au quotidien", "practical": "pratique",

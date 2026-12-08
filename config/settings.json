@@ -300,6 +300,114 @@
       "name": "Science News",
       "url": "https://www.sciencenews.org/topic/artificial-intelligence/feed",
       "weight": 1
+    },
+    {
+      "name": "Numerama",
+      "url": "https://www.numerama.com/feed/",
+      "weight": 1
+    },
+    {
+      "name": "01net",
+      "url": "https://www.01net.com/actualites/feed/",
+      "weight": 1
+    },
+    {
+      "name": "Journal du Geek",
+      "url": "https://www.journaldugeek.com/feed/",
+      "weight": 1
+    },
+    {
+      "name": "Presse-citron",
+      "url": "https://www.presse-citron.net/feed/",
+      "weight": 1
+    },
+    {
+      "name": "Siècle Digital",
+      "url": "https://siecledigital.fr/feed/",
+      "weight": 1
+    },
+    {
+      "name": "Blog du Modérateur",
+      "url": "https://www.blogdumoderateur.com/feed/",
+      "weight": 2
+    },
+    {
+      "name": "Clubic",
+      "url": "https://www.clubic.com/feed/news.rss",
+      "weight": 1
+    },
+    {
+      "name": "Les Numériques",
+      "url": "https://www.lesnumeriques.com/rss.xml",
+      "weight": 1
+    },
+    {
+      "name": "ZDNet France",
+      "url": "https://www.zdnet.fr/feeds/rss/actualites/",
+      "weight": 1
+    },
+    {
+      "name": "BFM Tech",
+      "url": "https://www.bfmtv.com/rss/tech/",
+      "weight": 1
+    },
+    {
+      "name": "20 Minutes",
+      "url": "https://www.20minutes.fr/feeds/rss-high-tech.xml",
+      "weight": 1
+    },
+    {
+      "name": "Le Parisien",
+      "url": "https://feeds.leparisien.fr/leparisien/rss/high-tech",
+      "weight": 1
+    },
+    {
+      "name": "Business Insider",
+      "url": "https://www.businessinsider.com/rss",
+      "weight": 1,
+      "filter": "ai"
+    },
+    {
+      "name": "Fast Company",
+      "url": "https://www.fastcompany.com/latest/rss",
+      "weight": 1,
+      "filter": "ai"
+    },
+    {
+      "name": "Tubefilter",
+      "url": "https://www.tubefilter.com/feed/",
+      "weight": 1,
+      "filter": "ai"
+    },
+    {
+      "name": "Social Media Today",
+      "url": "https://www.socialmediatoday.com/feeds/news/",
+      "weight": 1,
+      "filter": "ai"
+    },
+    {
+      "name": "MakeUseOf",
+      "url": "https://www.makeuseof.com/feed/",
+      "weight": 1,
+      "filter": "ai"
+    },
+    {
+      "name": "How-To Geek",
+      "url": "https://www.howtogeek.com/feed/",
+      "weight": 1,
+      "filter": "ai"
+    },
+    {
+      "name": "Lifehacker",
+      "url": "https://lifehacker.com/feed/rss",
+      "weight": 1,
+      "filter": "ai"
+    },
+    {
+      "name": "Digital Trends",
+      "url": "https://www.digitaltrends.com/feed/",
+      "weight": 1,
+      "filter": "ai"
     }
   ],
   "blacklist": {

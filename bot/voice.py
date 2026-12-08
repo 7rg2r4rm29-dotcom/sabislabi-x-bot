@@ -21,7 +21,7 @@ import sys
 import wave
 from pathlib import Path
 
-from . import utils
+from . import french, utils
 
 log = logging.getLogger("xbot.voice")
 
@@ -32,6 +32,11 @@ MODEL_SHA256 = {MODEL_FILE: "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764
                 VOICES_FILE: "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"}
 DEFAULT_VOICE = "af_heart"       # la voix la mieux notée du modèle (anglais américain)
 VOICE_LANG = "en-us"
+# Compte en français (03/12/2026) : la seule voix française du modèle, une voix de femme. Vérifié sur
+# le serveur : 7 s de voix calculées en 12 s. Une voix anglaise ne sait pas dire du français.
+DEFAULT_VOICE_FR = "ff_siwis"
+VOICE_LANG_FR = "fr-fr"
+_FRENCH_VOICE_PREFIXES = ("ff_", "fm_")
 SPEED = 1.0
 SYNTH_TIMEOUT_S = 600
 _VOICE_RE = re.compile(r"^[a-z]{2}_[a-z]+$")
@@ -44,7 +49,13 @@ def model_dir(settings) -> Path:
 
 def voice_name(settings) -> str:
     name = str(getattr(settings, "explainer_voice", "") or "").strip().lower()
+    if french.is_french(settings):
+        return name if _VOICE_RE.match(name) and name.startswith(_FRENCH_VOICE_PREFIXES) else DEFAULT_VOICE_FR
     return name if _VOICE_RE.match(name) else DEFAULT_VOICE
+
+
+def voice_lang(settings) -> str:
+    return VOICE_LANG_FR if french.is_french(settings) else VOICE_LANG
 
 
 # ---------------------------------------------------------------------------
@@ -125,6 +136,57 @@ def spoken(text: str) -> str:
     return " ".join(out.split())
 
 
+# En français, la voix lit bien les montants (« 250 000 $ »), les pourcentages et les nombres. Elle bute
+# sur des sigles et des noms (vérifié le 03/12/2026 sur les sons calculés par le modèle) : « l'IA »
+# devenait « lia », « ChatGPT » « cha jépété », « GTA » « gta », « 3x » « trois iks », « 14 h 30 »
+# « quatorze ache trente ». `spoken_fr` les écrit comme ils se disent, pour la voix seulement.
+_ORDINALS_FR = {"2": "deuxième", "3": "troisième", "4": "quatrième", "5": "cinquième", "6": "sixième",
+                "7": "septième", "8": "huitième", "9": "neuvième", "10": "dixième"}
+_SPOKEN_FR_SUBS = (
+    (re.compile(r"\bChatGPT\b"), "Tchat G P T"),
+    (re.compile(r"\bOpenAI\b"), "Open A I"),
+    (re.compile(r"\bxAI\b"), "X A I"),
+    (re.compile(r"\bGPT\b"), "G P T"),
+    (re.compile(r"\bGTA\b"), "G T A"),
+    (re.compile(r"\bPS(?=\d)"), "P S "),
+    (re.compile(r"\bIA\b"), "I A"),
+    (re.compile(r"\bAI\b"), "A I"),
+    (re.compile(r"\bUber\b"), "Ubeur"),
+    (re.compile(r"\bMeta\b"), "Méta"),
+    (re.compile(r"\bCopilot\b"), "Copaïlotte"),
+    (re.compile(r"\bNvidia\b", re.I), "Ènvidia"),
+    (re.compile(r"\be-?mails?\b", re.I), "mail"),
+    (re.compile(r"\b24 ?(?:h ?)?/ ?(?:24|7)\b"), "24 heures sur 24"),
+    (re.compile(r"(?<=\d) ?h ?(?=\d{2}\b)"), " heures "),
+    (re.compile(r"(?<=\d) ?h\b"), " heures"),
+    (re.compile(r"(?<=\d) ?km/h\b"), " kilomètres-heure"),
+    (re.compile(r"(?<=\d)\s?°\s?C\b"), " degrés"),
+    (re.compile(r"(?<=\d)\s?°"), " degrés"),
+    (re.compile(r"(?<=\d)x\b"), " fois"),
+    (re.compile(r"\bx(?=\d)"), "fois "),
+    (re.compile(r"\bvs\.?(?!\w)", re.I), "contre"),
+    (re.compile(r"\b[Nn]°\s?(?=\d)"), "numéro "),
+    (re.compile(r"(?<!\w)#(?=\d)"), "numéro "),
+    (re.compile(r"\b1re\b"), "première"),
+    (re.compile(r"[~≈]\s?(?=\d)"), "environ "),
+    (re.compile(r"\s&\s"), " et "),
+    (re.compile(r"[→←↑↓•·▶►]"), " "),
+)
+_ORDINAL_FR_RE = re.compile(r"\b(10|[2-9])e\b")
+
+
+def spoken_fr(text: str) -> str:
+    """Le texte français tel que la voix doit le dire : sigles épelés (« l'IA » → « l'I A »,
+    « ChatGPT » → « Tchat G P T »), chiffres romains après un nom (« GTA VI » → « G T A 6 »),
+    « 3x » → « 3 fois », « 14 h 30 » → « 14 heures 30 », flèches retirées. Les mots ne changent pas."""
+    out = str(text or "")
+    out = _ROMAN_RE.sub(lambda m: f"{m.group(1)} {_ROMANS[m.group(2)]}", out)
+    for rx, repl in _SPOKEN_FR_SUBS:
+        out = rx.sub(repl, out)
+    out = _ORDINAL_FR_RE.sub(lambda m: _ORDINALS_FR[m.group(1)], out)
+    return " ".join(out.split())
+
+
 def problem(settings) -> str | None:
     """Pourquoi la voix off ne peut pas servir, en français ; None si elle est prête."""
     if not getattr(settings, "explainer_voice_enabled", False):
@@ -141,7 +203,8 @@ def problem(settings) -> str | None:
 def synthesize(settings, texts: list[str], out_dir: Path) -> list[tuple[Path, float]] | None:
     """La voix de chaque texte, dans l'ordre : [(fichier WAV, durée en secondes)]. None si la voix
     n'a pas pu se faire (la vidéo part alors sans voix). Ne lève jamais d'exception."""
-    texts = [spoken(t) for t in texts or []]
+    is_fr = french.is_french(settings)
+    texts = [(spoken_fr(t) if is_fr else spoken(t)) for t in texts or []]
     if not texts or not all(texts):
         return None
     why = problem(settings)
@@ -152,7 +215,10 @@ def synthesize(settings, texts: list[str], out_dir: Path) -> list[tuple[Path, fl
         out_dir.mkdir(parents=True, exist_ok=True)
         folder = model_dir(settings)
         job = {"texts": texts, "out": str(out_dir), "voice": voice_name(settings), "speed": SPEED,
-               "lang": VOICE_LANG, "model": str(folder / MODEL_FILE), "voices": str(folder / VOICES_FILE)}
+               "lang": voice_lang(settings), "model": str(folder / MODEL_FILE), "voices": str(folder / VOICES_FILE),
+               # En français, les mots anglais d'une phrase (Google, Apple…) sont balisés « (en)…(fr) » par
+               # le phonétiseur ; lues telles quelles, ces balises s'entendent. On les retire.
+               "clean_switch": is_fr}
         job_path = out_dir / "job.json"
         job_path.write_text(json.dumps(job), encoding="utf-8")
         with utils.heartbeat("voix off", every_s=30.0, max_total_s=SYNTH_TIMEOUT_S + 60):
@@ -188,7 +254,8 @@ def self_test(settings) -> tuple[bool, str]:
     if why:
         return False, why
     with tempfile.TemporaryDirectory(prefix="xbot-voice-check-") as tmp:
-        res = synthesize(settings, ["This is a test."], Path(tmp))
+        res = synthesize(settings, ["Ceci est un essai." if french.is_french(settings) else "This is a test."],
+                         Path(tmp))
     if not res:
         return False, "la synthèse a échoué (voir le journal)"
     return True, f"{voice_name(settings)}, {res[0][1]:.1f} s de voix"
@@ -218,13 +285,21 @@ def write_wav(path: Path, pcm: bytes, rate: int) -> None:
         w.writeframes(pcm)
 
 
+_LANG_SWITCH_RE = re.compile(r"\((?:en|fr)\)")
+
+
 def run_job(job: dict) -> dict:
     from kokoro_onnx import Kokoro
     engine = Kokoro(job["model"], job["voices"])
     out = Path(job["out"])
     files = []
     for i, text in enumerate(job["texts"]):
-        samples, rate = engine.create(text, voice=job["voice"], speed=float(job["speed"]), lang=job["lang"])
+        if job.get("clean_switch"):
+            sounds = _LANG_SWITCH_RE.sub("", engine.tokenizer.phonemize(text, lang=job["lang"]))
+            samples, rate = engine.create(sounds, voice=job["voice"], speed=float(job["speed"]), lang=job["lang"],
+                                          is_phonemes=True)
+        else:
+            samples, rate = engine.create(text, voice=job["voice"], speed=float(job["speed"]), lang=job["lang"])
         path = out / f"beat_{i:03d}.wav"
         write_wav(path, _pcm16(samples), rate)
         files.append({"path": str(path), "seconds": len(samples) / float(rate), "rate": int(rate)})

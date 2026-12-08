@@ -1613,8 +1613,10 @@ class TestThreads:
         assert w.thread_plan(["future"]) == ["timely"]
         settings.thread_candidates = 0                         # réglage absurde : un candidat quand même
         assert w.thread_plan([]) == ["timely"]
-        assert set(wmod.THREAD_ANGLES) == set(wmod.THREAD_ANGLE_KINDS) == set(wmod.GENRE_FR) \
-            == set(wmod.MAX_STORIES_THREAD) == {"timely", "future", "weekly"}
+        assert set(wmod.THREAD_ANGLES) == set(wmod.THREAD_ANGLE_KINDS) == {"timely", "future", "weekly"}
+        # Compte en français : deux genres de plus, les threads « formation ».
+        assert set(wmod.THREAD_ANGLES_FR) == set(wmod.THREAD_KINDS_ALL) == set(wmod.GENRE_FR) \
+            == set(wmod.MAX_STORIES_THREAD) == {"timely", "future", "weekly", "method", "howto"}
 
     @pytest.mark.parametrize("day, weekly", [(15, False), (16, True), (17, True), (18, True), (19, False)])
     def test_end_of_week_thread_is_the_week_in_review(self, settings, state, clock, day, weekly):

@@ -233,5 +233,12 @@ def today_str() -> str:
     return now_local().strftime("%Y-%m-%d")
 
 
+def line_start(settings) -> datetime | None:
+    """Le début de la ligne éditoriale en cours (réglage STATS_SINCE), ou None : avant cette
+    date, les posts venaient d'une autre ligne (une autre langue, un autre public) et ne disent
+    rien de ce qui marche aujourd'hui."""
+    return parse_iso(str(getattr(settings, "stats_since", "") or "").strip() or None)
+
+
 def days_ago(n: int) -> datetime:
     return now_local() - timedelta(days=n)

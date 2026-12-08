@@ -20,7 +20,7 @@ import statistics
 from datetime import timedelta
 
 from .telegram import esc
-from .utils import iso, now_local, parse_iso, today_str
+from .utils import iso, line_start, now_local, parse_iso, today_str
 from .x_api import XError
 
 log = logging.getLogger("xbot.analytics")
@@ -60,6 +60,10 @@ TOPICS: dict[str, tuple[str, str]] = {      # clé : (nom court, description don
     "privacy-safety": ("privacy, scams & tech going wrong", "privacy, scams, security, and AI or tech going wrong"),
     "science": ("science, health & space", "science, health, space and the body, when AI is not the point"),
     "business": ("tech business & money raised", "companies, money raised, deals, prices and the tech industry"),
+    # Le second pilier du compte (03/12/2026) : de vraies personnes et leurs résultats, et les modes d'emploi.
+    "ai-money": ("people earning money or an audience with AI",
+                 "a real person, creator, account or small business earning money or an audience with AI, and how"),
+    "how-to": ("how to use AI, step by step", "how to do one useful thing with an AI tool, explained in simple steps"),
     "insider": ("tools for developers & tech jargon",
                 "tools and models for developers or specialists, benchmarks, tech jargon"),
 }
@@ -82,7 +86,8 @@ TOPIC_LABEL_BATCH = 120
 _FAMOUS_RE = re.compile(r"\b(?:GTA|Grand Theft Auto|ChatGPT|OpenAI|Tesla|Apple|iPhone|iPad|Google|Gemini|Meta|"
                         r"Netflix|Amazon|Alexa|Siri|Nintendo|PlayStation|Xbox|Samsung|Microsoft|Claude|Neuralink|Waymo|"
                         r"Uber|Spotify|YouTube|TikTok|Instagram|WhatsApp|Disney|Sony|NASA|SpaceX|Pok[eé]mon)\b")
-_BREAKING_RE = re.compile(r"\b(?:just|now|finally|new|first)\b", re.I)
+_BREAKING_RE = re.compile(r"\b(?:just|now|finally|new|first|vient de|viennent de|désormais|enfin|nouveau|nouvelle|"
+                          r"premier|première)\b", re.I)
 FORMAT_KINDS = ("explainer", "thread", "tip")   # ce qui peut occuper le grand créneau du jour
 SPECIAL_KINDS = ("explainer", "thread")         # ce qui peut aussi remplacer un post d'actu, une fois prouvé
 FORMAT_MIN_TRIES = 3       # un format encore peu publié est d'abord essayé 3 fois
@@ -101,7 +106,8 @@ HOOK_LEGEND = ("(What the names mean — IT CAN DO WHAT?: line 1 states a new ab
                "THE NUMBER: opens on one figure; NO X, NO Y: what it does without the usual tool; SOMEBODY SAID "
                "IT: opens on who says what; THE MACHINE FAILED: a machine that failed at its job; THE FUTURE "
                "SCENE: a scene from the reader's life; SCIENCE FICTION, FOR REAL: \"this sounds like science "
-               "fiction\".)")
+               "fiction\"; SOMEONE DID IT: a real person or account and the number they reached with AI; HOW TO: "
+               "one useful thing the reader can do with an AI, said as a result.)")
 
 
 # ---------------------------------------------------------------------------
@@ -298,6 +304,7 @@ class Analytics:
     # ==================================================================
     def _posts(self, days: float, *, settled: bool = True, with_metrics: bool = True) -> list[dict]:
         now = now_local()
+        since = line_start(self.settings)        # la ligne éditoriale en cours seulement (STATS_SINCE)
         out = []
         for p in self.state.data.get("published") or []:
             if p.get("kind") not in KINDS:
@@ -305,7 +312,7 @@ class Analytics:
             if with_metrics and not isinstance(p.get("metrics"), dict):
                 continue
             dt = parse_iso(p.get("created_at"))
-            if dt is None:
+            if dt is None or (since is not None and dt < since):
                 continue
             age_h = (now - dt).total_seconds() / 3600.0
             if age_h > days * 24 or (settled and age_h < SETTLE_HOURS):
