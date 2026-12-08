@@ -6,8 +6,19 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
 
 ## 1. Le projet en bref
 
-- Un bot fait vivre seul le compte X **@sabislabi** : compte international, posts **en anglais**. Le
-  propriétaire est francophone et **n'est pas développeur**.
+- Un bot fait vivre seul le compte X **@sabislabi**. Posts **en français** depuis le 08/12/2026 (décision
+  du propriétaire, 03/12/2026 : « ça ne marche pas, on va faire le compte en français, on part sur la
+  même DA ») ; en anglais avant. Le propriétaire est francophone et **n'est pas développeur**.
+- **Second pilier, voulu par le propriétaire le 03/12/2026** : « il faut qu'on apprenne aux gens comment
+  faire de l'argent avec l'IA ou utiliser l'IA de manière très très simple », avec des threads « genre
+  formation ». Ses exemples : « un ado de 14 ans a fait 250 000 $ avec Claude avec ce simple
+  stratagème… », un thread « ce compte TikTok 100 % généré et géré par IA a 3 M d'abonnés ». Donc, en
+  plus du « futur qui arrive » : de vraies personnes qui gagnent de l'argent ou une audience avec l'IA et
+  comment elles ont fait, et l'IA expliquée pas à pas (threads `method` et `howto`, posts, vidéos).
+  **Limite posée et dite au propriétaire : que du vrai.** Une histoire d'argent n'est racontée que si un
+  article sérieux la rapporte, avec une personne nommée ; jamais un chiffre inventé, jamais une promesse
+  de gain au lecteur, jamais de trading, de crypto, de paris ni de « revenus passifs ». Les jours sans
+  histoire solide, le bot n'en invente pas (essai du 03/12 : aucune sur 120 titres, il n'a rien écrit).
 - **Promesse éditoriale** : *the future is arriving faster than people think*, racontée au grand public
   (une infirmière, un chauffeur de taxi, un étudiant qui joue, un parent, un retraité), pas aux gens de la
   tech. Chaque post s'appuie sur le détail que les gens répéteront le soir. L'émerveillement passe en
@@ -120,6 +131,13 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
   - une relecture affirmation par affirmation (`Writer._factcheck`).
 - Le compte donne la nouvelle lui-même : jamais le nom du média qui l'a racontée (consigne `NEWS_VOICE`,
   doublée côté code par `filters.news_outlet_cited`, qui couvre toutes les sources de `news_feeds`).
+- **En français, les mêmes interdits** : leur vocabulaire français est dans `bot/french.py`, et
+  `bot/filters.py` l'applique toujours, en plus de l'anglais (la ligne ne dépend pas de la langue).
+- **Argent : raconter, jamais promettre.** Le compte dit ce qu'une vraie personne a gagné d'après un
+  article (« d'après lui » quand le chiffre vient d'elle) ; il ne dit jamais au lecteur qu'il gagnera
+  quoi que ce soit, ni où mettre son argent. Le code refuse les formules de vendeur (`french.HYPE_RE` :
+  « argent facile », « revenus passifs », « Gagnez 5 000 € », « sans effort », « méthode secrète »…), le
+  relecteur refuse toute promesse et toute étape de méthode absente de l'article (`FACTCHECK_FRENCH`).
 - **Jamais de lien externe** dans les posts (consigne du propriétaire, 14/11/2026 ; même un lien YouTube
   vers une vidéo officielle), ni hashtag ni @mention. 260 caractères pondérés au maximum.
 - Les images ne montrent jamais la marque d'un autre média (voir « Image »).
@@ -160,6 +178,41 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     `LLM_EFFORT_THREAD` pour un thread, `low` pour choisir l'histoire, `LLM_EFFORT` pour le reste ;
   - consignes : `AUDIENCE`, `INTRIGUE`, `PLAYBOOK`, `NEWS_VOICE`, `PICKS`, `TRUTH`, `PHOTO_RULES`,
     `EDITOR_PROMPT`, `FACTCHECK_PROMPT`, `POST_JUDGE_PROMPT`, `PHOTO_CHECK_PROMPT`.
+- **Le compte en français** (`POST_LANGUAGE=fr` sur le serveur, `en` par défaut dans le code ;
+  `bot/french.py`, `bot/prompts_fr.py`) :
+  - `french.is_french(settings)` ; l'anglais reste le défaut et n'a pas bougé d'une ligne ;
+  - consignes : les blocs propres au français (`prompts_fr` : `LANGUAGE`, `AUDIENCE`, `INTRIGUE`,
+    `PLAIN_WORDS`, `PLAYBOOK`, `TONE`, `THREAD_RULES`…, écrits en anglais avec des exemples en français)
+    remplacent les blocs anglais dans chaque consigne (`writer._in_french`, `_swap`, `_FRENCH_SET`) ;
+    `Writer._p(nom)` rend la consigne dans la langue du compte. Si un passage anglais attendu
+    disparaît, l'import échoue (au lieu d'une consigne française à moitié faite) ;
+  - second pilier : `PICKS_PILLAR` (rédaction en chef), `TRUTH_PILLAR`, `OFF_LIMITS_MONEY`,
+    `FACTCHECK_FRENCH` (relecteur), deux genres de thread (`method` « sa méthode, étape par étape »,
+    `howto` « une chose utile à faire avec l'IA » : `THREAD_ANGLES_FR`, `PICK_BRIEFS_FR`), deux formes
+    d'accroche (`SOMEONE DID IT`, `HOW TO` : `HOOK_SHAPES_FR`), deux sujets (`ai-money`, `how-to`).
+    `Writer.thread_plan` en français : un thread « formation » toujours candidat (les deux genres
+    alternent), face à une histoire (`timely` / `future` alternent) ; le week-end, la semaine en revue
+    d'abord. La rédaction en chef rend une liste vide quand aucune histoire d'argent n'est solide ;
+  - contrôles : typographie (`french.typography`, dans `Writer._vet`), chiffres à la française
+    (`french.numbers_to_english` ; `ungrounded_number(…, french_text=True)` ; « 250 000 $ » est un
+    chiffre, pas deux : `publish_problem(…, french_text=True)`) ;
+  - voix et vidéos : voix `ff_siwis` (la seule voix française du modèle), `voice.spoken_fr` (« l'IA »
+    → « l'I A », « ChatGPT » → « Tchat G P T », « 3x » → « 3 fois », « 14 h 30 »), synthèse à partir
+    des sons une fois retirées les balises « (en)…(fr) » que le phonétiseur met autour des mots
+    anglais (`run_job`, `clean_switch`) ; à l'écran : `Scene.lang`, « ON VOUS EXPLIQUE », « Abonnez-
+    vous : le futur, expliqué simplement. » ;
+  - tendances : Google Trends France (et US), Wikipédia en français (`GOOGLE_GEOS_FR`, `WIKI_URL_FR`) ;
+  - sources : 12 flux tech français (Numerama, 01net, Journal du Geek, Presse-citron, Siècle Digital,
+    Blog du Modérateur, Clubic, Les Numériques, ZDNet France, BFM Tech, 20 Minutes, Le Parisien) et 8
+    flux « créateurs et modes d'emploi » filtrés sur l'IA (Business Insider, Fast Company, Tubefilter,
+    Social Media Today, MakeUseOf, How-To Geek, Lifehacker, Digital Trends) : 68 flux en tout ; mots
+    français dans le tri (`_WOW_RE`, `_INSIDER_RE`) et les bons plans ; threads et vidéos puisent dans
+    7 jours d'actu (`scheduler.news_hours`, `LESSON_NEWS_HOURS`) ;
+  - `STATS_SINCE` (`utils.line_start`, posé à l'installation) : « ce qui marche », le choix des formats
+    et l'agent d'analyse ne regardent que les posts publiés depuis (`Analytics._posts`), et les
+    consignes décidées pour l'ancienne ligne ne sont plus suivies (`Strategist.memo`). Tant qu'il y a
+    moins de 5 posts mesurés : jours fixes (`THREAD_SLOTS`, `EXPLAINER_SLOTS`) et aucune note « ce qui
+    marche » ; l'agent d'analyse attend 20 posts mesurés.
 - `bot/visuals.py` (image comme AlertesInfos) :
   - pages officielles de l'histoire (`source_pages`) : flux officiel, ou lien de l'article de presse que
     Claude désigne (`article_links`, `is_source_url`, `Writer.pick_official_link`) ; puis les articles

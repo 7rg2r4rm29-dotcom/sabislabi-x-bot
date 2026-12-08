@@ -50,7 +50,8 @@ D'après le code de classement publié par xAI (mis à jour le 13 oct. 2026) :
 - **Dans un thread, seul le 1er tweet atteint les non-abonnés** : il doit se suffire à lui-même.
 - Les liens ne sont plus pénalisés… mais via l'API un post avec lien coûte **0,20 $ au lieu de 0,015 $**.
   Le bot n'en met donc pas.
-- Grok traduit automatiquement les posts partout dans le monde : **un seul compte en anglais suffit**.
+- Depuis le 08/12/2026 le compte écrit **en français** (ta décision du 03/12/2026) : X montre d'abord
+  tes posts aux francophones. (Avant, il écrivait en anglais et comptait sur la traduction automatique.)
 - **Ce qui fait grandir un petit compte** : répondre vite, et bien, sous les posts des gros comptes de ta
   niche. C'est le rôle du **radar** (plus bas), mais c'est **toi** qui publies ces réponses.
 
@@ -112,6 +113,27 @@ marchent, dans le même style, tant que ça marche, et regarde les tendances à 
   lecteur (X la compte, à tort pour nous).
 - **Jamais les sujets pour initiés**, même quand ils marchent (1,3x le 23/11, sans doute l'ancien public
   tech du compte) : la ligne reste le grand public, sans jargon.
+
+**Le compte en français et les threads « formation »** (ta demande du 03/12/2026, installée le 08/12) :
+
+- Tout est écrit en français : posts, threads, vidéos (texte à l'écran et voix off, une voix de femme
+  française), réponses aux commentaires. Le bot lit toujours la presse anglaise, plus douze journaux tech
+  français (Numerama, 01net, Blog du Modérateur, Clubic, Les Numériques…), et raconte en français.
+- **Un second pilier** s'ajoute au « futur qui arrive » : **comment de vraies personnes se servent de
+  l'IA**. Deux nouveaux genres de thread :
+  - 🧑‍🏫 **« sa méthode, étape par étape »** : quelqu'un de réel (un ado, un créateur, un petit commerce, un
+    compte tenu par une IA) qui gagne de l'argent ou une audience avec l'IA, ses chiffres, et comment il
+    a fait, une étape par post ;
+  - 🛠️ **« une chose utile à faire avec l'IA »** : un geste simple à essayer le soir même, pas à pas.
+  Un de ces deux threads est proposé à chaque fois, face à une histoire classique ; le meilleur part.
+- **Ce qui ne change pas : que du vrai.** Une histoire d'argent n'est racontée que si un article sérieux
+  la rapporte, avec une personne nommée. Les jours où il n'y en a pas, le bot n'en invente pas : c'est
+  l'histoire classique qui part. Il ne promet jamais de gain (« d'après lui », jamais « vous aussi »), et
+  refuse tout seul les formules de vendeur : « argent facile », « revenus passifs », « Gagnez 5 000 € »,
+  « sans effort ». Toujours pas de trading, de crypto, de paris ni de crédit.
+- **Les statistiques repartent de zéro** le jour du passage au français (`STATS_SINCE`) : pendant deux ou
+  trois jours le bot suit ses jours fixes (thread mardi, jeudi, dimanche ; vidéo lundi, mercredi,
+  vendredi), puis il recommence à choisir ce qui marche, sur les seuls posts en français.
 - **Le format aussi suit les résultats** (ta consigne du 24 novembre 2026 : « visuel ou textuel, peu
   importe, choisis la meilleure option à chaque fois ») :
   - chaque jour, le post de 14 h 30 devient une **vidéo explicative**, un **thread** ou un **post**, selon
@@ -459,13 +481,14 @@ regarder est celui de novembre, généré vers le 7 décembre : il doit afficher
 vertes. En cas d'étiquette, arrête tout ce qui ressemble à de l'automatique et demande de l'aide.
 
 **Ton profil compte autant que tes posts** (bilan du 24/11/2026) : quelqu'un qui découvre un post regarde
-le profil avant de s'abonner. Il doit dire la promesse du compte, en anglais, sans rien de l'ancienne
-période. C'est toi qui le modifies, dans l'app X (le bot n'y touche jamais) :
+le profil avant de s'abonner. Il doit dire la promesse du compte, en français depuis le 08/12/2026, sans
+rien de l'ancienne période. C'est toi qui le modifies, dans l'app X (le bot n'y touche jamais) :
 
-- **bio** : « The future is arriving faster than you think. AI, robots & video games explained in plain
-  words, every day. No jargon, no hype. Follow to see it coming. » ;
-- **bannière** : le fichier `profil/banniere-x.png` de ce dossier (même style que les vidéos) ;
-- **post épinglé** : ton meilleur post du moment, puis ta meilleure vidéo explicative.
+- **bio** : « L'IA expliquée simplement, chaque jour : ce qui change, comment vous en servir, et comment de
+  vraies personnes gagnent déjà de l'argent avec. Sans jargon. » (155 caractères) ;
+- **bannière** : le fichier `profil/banniere-x.png` de ce dossier (même style que les vidéos ; « Le futur
+  arrive plus vite que vous ne le pensez. »). Pour la redessiner : `profil/make_banner.py`, sur le serveur ;
+- **post épinglé** : ton meilleur post **en français** dès qu'il y en a un, puis ta meilleure vidéo.
 
 ## 10. Les réglages
 
@@ -484,6 +507,8 @@ quitter), puis `sudo systemctl restart x-degen-bot`.
 | `TRENDS_ENABLED` | `true` | regarder les tendances du jour (Google, Wikipédia, Hacker News, annonces X déjà lues) avant chaque choix d'histoire |
 | `MARKET_WATCH_ENABLED` | `false` | veille du marché : une fois par jour, ce qui fait réagir chez 5 gros comptes du même sujet (environ 0,25 $ par jour chez X ; comptes dans `market_accounts` de `config/settings.json`). `true` sur ton serveur depuis le 23/11/2026 |
 | `FORMAT_AUTO` | `false` | le format de chaque jour (vidéo explicative, thread ou post) suit les résultats, au lieu des jours fixes de `THREAD_SLOTS` et `EXPLAINER_SLOTS` (qui restent le repli). `true` sur ton serveur depuis le 24/11/2026 |
+| `POST_LANGUAGE` | `en` | la langue du compte : `fr` (sur le serveur depuis le 08/12/2026) ou `en`. En français, le bot ajoute aussi les threads « formation » et la voix off passe en français |
+| `STATS_SINCE` | (vide) | le début de la ligne en cours (`2026-12-08T12:00`, heure de Paris) : « ce qui marche », le choix des formats et l'agent d'analyse ne regardent que les posts publiés depuis. Posé tout seul à l'installation du passage au français |
 | `STRATEGY_ENABLED` | `false` | l'analyse automatique : tous les trois jours, deux agents étudient tes chiffres, les tendances et l'algorithme de X, et décident des consignes de choix et d'écriture (environ 2 $ de Claude par mois). `true` sur ton serveur depuis le 24/11/2026 |
 | `DRAFT_LEAD_MINUTES` | `gm:660,tip:150,news:120,thread:240,explainer:240` | combien de minutes avant l'heure la carte arrive |
 | `APPROVAL_GRACE_MINUTES` | `120` | délai de validation après l'heure prévue |
