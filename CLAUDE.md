@@ -473,7 +473,7 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
 - **Tests** : `python -m pytest -q -p no:cacheprovider`. Ils ne touchent jamais le réseau ; Claude, X et
   Telegram sont simulés (pages, photos et vidéos aussi ; les tests de découpage lancent le vrai ffmpeg sur
   une vidéo fabriquée sur place ; Wikimedia aussi ; les vidéos explicatives sont fabriquées en petit avec
-  le vrai ffmpeg) ; 1779 tests sur le Mac au 01/12/2026 (sans ceux de l'installateur). Sur le Mac, les tests
+  le vrai ffmpeg) ; 1906 tests sur le Mac au 08/12/2026 (sans ceux de l'installateur). Sur le Mac, les tests
   de l'installateur (`tests/test_deploy_scripts.py`) sont sautés, faute de `flock` : pour les voir avant
   d'installer, envoyer une copie du code dans un dossier temporaire du serveur et y lancer pytest avec
   le `.venv` du bot (4 min 30), ou lancer ceux de `migrate` sur le Mac avec un faux `flock` dans le PATH.
@@ -540,7 +540,58 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     commits : `Claude <noreply@anthropic.com>` (config locale du clone). Un clone neuf doit reprendre ces
     trois réglages.
 
-## 8. État au 01/12/2026, limites connues, pistes
+## 8. État au 08/12/2026, limites connues, pistes
+
+- **Le compte passe en français, avec les threads « formation » — installé le 08/12/2026 à 11 h 41**
+  (demande du propriétaire du 03/12/2026 : « ça ne marche pas, on va faire le compte en français, on part
+  sur la même DA, et aussi ajouter des threads genre formation […] il faut qu'on apprenne aux gens comment
+  faire de l'argent avec l'IA ou utiliser l'IA de manière très très simple […] il faut qu'on change
+  bannière et bio en adéquation ») :
+  - **Ce qui est installé** : `POST_LANGUAGE=fr` et `STATS_SINCE` posés par l'installateur ; détail en
+    sections 1, 3 et 4 (« Le compte en français »). 1937 tests verts sur le serveur, 1906 sur
+    le Mac, `--check` au vert avec la voix française.
+  - **Essais réels avant installation** (rien de publié ; 03/12 et 08/12, environ 1,5 $ en tout) :
+    - un post : « Meta, qui possède Instagram, l'admet : savoir ce qui est fait par IA sera “encore plus
+      difficile” […] Vous croyez encore vos yeux ? », écrit à partir de trois sources françaises et d'une
+      anglaise ; une version refusée par le relecteur (sanction présentée comme certaine), une par le
+      code (« 100 % IA » lu comme un chiffre absent des sources) ; 0,54 $ ;
+    - un thread : le candidat « sa méthode » n'a rien trouvé (« aucune histoire solide d'une personne
+      nommée qui gagne de l'argent avec l'IA, chiffres et méthode à l'appui : mieux vaut ne rien
+      publier »), le candidat « histoire » a donné 6 posts sur Instagram et les images IA, « 5 autres
+      ci-dessous » exact, « depuis hier » validé par le relecteur grâce à la date ; 0,40 $ ;
+    - une vidéo de 52 s sur le Kit 5G de Free (un sujet français, choisi parce que « la 5G monte dans les
+      recherches »), 7 scènes, voix française `ff_siwis` (14 phrases, 43 s), faite en 112 s. Seul défaut
+      vu à l'image : l'étiquette « EXPLAINED », depuis « ON VOUS EXPLIQUE ».
+  - **Ce que ça veut dire au quotidien** : les histoires d'argent solides sont rares dans la presse (aucune
+    le 03/12 sur 4 jours). Le thread « formation » ne part donc que certains jours ; les autres, c'est
+    l'histoire classique, en français. C'est voulu : le bot n'invente jamais une histoire d'argent.
+    Si le propriétaire trouve qu'il y en a trop peu : ajouter des sources de ce genre d'histoires (pas
+    assouplir la règle du vrai), ou lui proposer de fournir lui-même une histoire vraie avec `/note`.
+  - **Garde-fous français vérifiés avant d'installer** : une première liste laissait passer 18 phrases
+    interdites sur 51 (police, religion, bourse, « accident mortel », « s'est suicidé », « une arme »…) et
+    6 promesses de gain sur 7 (« vous pouvez gagner 3 000 € par mois »). Corrigé (`68ebd99`), avec un test
+    par phrase. Une relecture par cinq agents (code, garde-fous, consignes, chiffres et voix, sources) a
+    été lancée en parallèle : voir plus bas ce qu'elle a trouvé.
+  - **Profil** : nouvelle bannière `profil/banniere-x.png` (« Le futur arrive plus vite que vous ne le
+    pensez. » ; copie sur le Bureau du propriétaire : `banniere-x-francais.png`) et bio proposée :
+    « L'IA expliquée simplement, chaque jour : ce qui change, comment vous en servir, et comment de vraies
+    personnes gagnent déjà de l'argent avec. Sans jargon. » (154 caractères). C'est lui qui les met ;
+    vérifier la bio par l'API à la prochaine session, et lui proposer d'épingler un post en français.
+  - **Les premiers jours** : statistiques à zéro, donc jours fixes (thread mardi, jeudi, dimanche à
+    14 h 30 ; vidéo lundi, mercredi, vendredi ; « le futur arrive » le samedi) et aucune note « ce qui
+    marche » ; à 5 posts mesurés (environ deux jours) le choix des formats reprend ; l'agent d'analyse
+    attend 20 posts mesurés (vers le 12/12).
+  - **À surveiller** : le coût Claude (consignes plus longues, 20 flux de plus : estimé 3,5 à 4,5 $ par
+    jour, soit 105 à 135 $ par mois, sous le plafond de 195 $ ; le regarder dans le journal dès le 09/12) ;
+    la part des threads « formation » qui partent ; les refus « hors ligne éditoriale » en français (un
+    mot innocent bloqué à tort se corrige dans `bot/french.py`) ; la qualité du français des premiers
+    posts ; la voix des vidéos (une seule voix française dans le modèle).
+  - **Incident de session** : le travail du 03/12 n'avait pas été poussé, et le dossier temporaire du Mac
+    a été nettoyé pendant les cinq jours d'interruption. Tout a été retrouvé dans la copie d'essai restée
+    sur le serveur (`/tmp/xbot-try-…`). **Désormais : pousser sur une branche `wip-…` dès la première
+    étape d'un gros chantier**, puis avancer `main` au moment d'installer (`git push origin
+    wip-…:main`). La branche `wip-francais` peut être supprimée.
+
 
 - **Bilan de la première semaine d'auto-régulation et corrections, 01/12/2026** (demande du
   propriétaire : « vérifie les instructions et les agents, regarde les posts qui marchent, le bot doit

@@ -485,7 +485,7 @@ le profil avant de s'abonner. Il doit dire la promesse du compte, en français d
 rien de l'ancienne période. C'est toi qui le modifies, dans l'app X (le bot n'y touche jamais) :
 
 - **bio** : « L'IA expliquée simplement, chaque jour : ce qui change, comment vous en servir, et comment de
-  vraies personnes gagnent déjà de l'argent avec. Sans jargon. » (155 caractères) ;
+  vraies personnes gagnent déjà de l'argent avec. Sans jargon. » (154 caractères) ;
 - **bannière** : le fichier `profil/banniere-x.png` de ce dossier (même style que les vidéos ; « Le futur
   arrive plus vite que vous ne le pensez. »). Pour la redessiner : `profil/make_banner.py`, sur le serveur ;
 - **post épinglé** : ton meilleur post **en français** dès qu'il y en a un, puis ta meilleure vidéo.
