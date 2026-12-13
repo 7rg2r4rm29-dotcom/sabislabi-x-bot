@@ -112,7 +112,7 @@ def find_jargon(text: str) -> str | None:
 # Volontairement absents, car ils ont un sens courant : model, agent, chip,
 # prompt, developer (la relecture par Claude s'en charge selon le contexte).
 _TECH_ACRONYMS_RE = re.compile(
-    r"\b(?:LLMs?|APIs?|SDKs?|RAG|GPUs?|CLI|MCP|SOTA|AGI|ASI|NLP|IDE|OSS|SaaS|B2B|KPIs?|ROI)\b")
+    r"\b(?:LLMs?|APIs?|SDKs?|RAG|GPUs?|CLI|MCP|SOTA|AGI|ASI|NLP|IDE|OSS(?! 117)|SaaS|B2B|KPIs?|ROI)\b")
 _TECH_WORDS_RE = re.compile("|".join([
     r"\bbenchmarks?\b", r"\bbenchmarked\b", r"\bopen[- ]source\b", r"\bopen[- ]weights?\b",
     r"\bfine[- ]?tun\w*", r"\bmulti[- ]?modal\w*", r"\bcontext windows?\b", r"\binference\b",
@@ -129,8 +129,8 @@ _TECH_WORDS_RE = re.compile("|".join([
 
 def find_tech_jargon(text: str) -> str | None:
     """Premier mot de jargon tech trouvé dans un texte destiné au grand public."""
-    m = (_TECH_ACRONYMS_RE.search(text or "") or _TECH_WORDS_RE.search(text or "")
-         or french.TECH_JARGON_RE.search(text or ""))
+    text = _nfc(text)
+    m = _TECH_ACRONYMS_RE.search(text) or _TECH_WORDS_RE.search(text) or french.TECH_JARGON_RE.search(text)
     return m.group(0) if m else None
 
 
@@ -148,9 +148,10 @@ _HYPE_CAPS_RE = re.compile(r"\b(?:BREAKING|JUST IN|RIP)\b")     # en capitales s
 
 def find_hype(text: str) -> str | None:
     """Première formule toute faite trouvée (« game changer », « BREAKING »…)."""
-    m = (_HYPE_RE.search(text or "") or _HYPE_CAPS_RE.search(text or "")
-         or french.HYPE_RE.search(text or "") or french.HYPE_CAPS_RE.search(text or ""))
-    return m.group(0) if m else None
+    text = _nfc(text)
+    m = (_HYPE_RE.search(text) or _HYPE_CAPS_RE.search(text)
+         or french.HYPE_RE.search(text) or french.HYPE_CAPS_RE.search(text))
+    return m.group(0).strip() if m else None
 
 
 def too_many_numbers(text: str, max_numbers: int = 1) -> bool:
@@ -186,16 +187,34 @@ _SENSITIVE_RE = re.compile("|".join([
 # Volontairement littéral : « Apple's big gamble » ou « betting on AI » restent
 # autorisés ; « gambling », « sports betting », « casino »… ne le sont pas.
 _FAITH_RE = re.compile("|".join([
-    r"\bporn\w*", r"\bnsfw\b", r"\bonlyfans\b", r"\bnudes?\b", r"\bnudity\b", r"\bsex\w*",
+    r"\bporn\w*", r"\bnsfw\b", r"\bonlyfans\b", r"\bnudes?\b", r"\bnudity\b", r"\bsex(?!ag[ée]naires?\b)\w*",
     r"\badults?[- ]only\b", r"\bexplicit content\b", r"\bdating (?:apps?|sites?|profiles?)\b", r"\btinder\b",
     r"\bhookups?\b", r"\bescorts?\b", r"\bstrip ?clubs?\b", r"\bcasinos?\b", r"\bgambling\b",
     r"\bsports ?betting\b", r"\bbetting (?:apps?|sites?|odds|tips|slips?)\b", r"\bsportsbooks?\b",
-    r"\bbookmakers?\b", r"\bpoker\b", r"\blotter(?:y|ies)\b", r"\bjackpots?\b", r"\broulette\b",
+    r"\bbookmakers?\b", r"\bpoker\b", r"\blotter(?:y|ies)\b", r"\bjackpots?\b", r"\broulette\b(?! de (?:la |sa |votre )?souris)",
     r"\bblackjack\b", r"\bslot machines?\b", r"\bparlays?\b", r"\bbet365\b", r"\bbeers?\b",
-    r"\bwines?\b", r"\bvodka\b", r"\bwhiske?y\b", r"\btequila\b", r"\bcocktails?\b", r"\balcohol\w*",
-    r"\bdrunk\b", r"\bbooze\b", r"\bpork\b", r"\bbacon\b", r"\bcannabis\b", r"\bmarijuana\b",
-    r"\bcocaine\b", r"\bhoroscopes?\b", r"\bastrolog\w*", r"\bzodiac\b", r"\btarot\b",
+    r"\bwines?\b", r"\bvodka\b", r"\bwhiske?y\b", r"\btequila\b", r"\bcocktails?\b(?! (?:of|de)\b| d['’])", r"\balcohol\w*",
+    r"\bdrunk\b", r"\bbooze\b", r"\bpork\b", r"(?-i:\bbacon\b)", r"\bcannabis\b", r"\bmarijuana\b",
+    r"\bcocaine\b", r"\bhoroscopes?\b", r"\bastrolog\w*", r"\bzodiac signs?\b", r"(?-i:\bzodiac\b)", r"\btarot\b",
     r"\bpayday loans?\b", r"\bbuy now,? pay later\b",
+    # Liste du propriétaire (08/12/2026), formes qui manquaient : contenu sexuel, alcool, porc, drogue,
+    # voyance, crédit à intérêt.
+    r"\bundress\w*", r"\bnudif\w+", r"\bnaked\b(?! (?:eye|truth))", r"\berotic\w*", r"\bprostitut\w+",
+    r"\b(?:AI|virtual|robot) (?:girlfriends?|boyfriends?|lovers?)\b", r"\bx-rated\b", r"\bhentai\b",
+    r"\bintimate (?:images?|photos?|videos?|deepfakes?)\b", r"\bstrippers?\b", r"\bgrindr\b",
+    r"\bwiner(?:y|ies)\b", r"\bvineyards?\b", r"\bbrewer(?:y|ies)\b", r"\bbartenders?\b", r"\bliquor\b",
+    r"\bhangovers?\b", r"\bsommeliers?\b", r"(?<!guinea )\bpigs?\b(?![- ]butchering)", r"\bsausages?\b",
+    r"\bprosciutto\b", r"\bpepperoni\b", r"\bswine\b", r"\bheroin\b", r"\bfentanyl\b", r"\bopioids?\b",
+    r"\bmeth(?:amphetamines?)?\b", r"\bketamine\b", r"\bpsychedelics?\b", r"\bmagic mushrooms?\b", r"\bweed\b",
+    r"\bnarcotics?\b", r"\bMDMA\b", r"\bLSD\b", r"\boverdos\w+", r"\b(?:illegal|recreational|hard) drugs?\b",
+    r"\bdrug (?:dealers?|traffick\w+|cartels?|smuggl\w+|lords?|use|users?|abuse|addict\w*|trade|busts?)\b",
+    r"\bfortune[- ]tell\w+", r"\bpsychics?\b", r"\bpalm[- ]read\w+", r"\bnumerolog\w+", r"\bclairvoyan\w+",
+    r"\bbirth charts?\b", r"\bstar signs?\b", r"\bdivination\b",
+    r"\b(?:personal|student|car|auto|home|bank|business|consumer|instant|quick) loans?\b",
+    r"\bloans? (?:approved|granted|officers?|sharks?|apps?|applications?)\b", r"\bmortgages?\b",
+    r"\binterest rates?\b", r"\bBNPL\b", r"\bklarna\b", r"\bafterpay\b", r"\blenders?\b",
+    r"\binstal?lment (?:plans?|loans?|payments?)\b", r"\bcredit card debt\b",
+    r"\bpay in (?:\d+|four|three) (?:interest-free )?instal?lments\b",
 ]), re.I)
 
 # Sujets où l'on ne veut JAMAIS réagir, même intelligemment (radar / actu).
@@ -232,13 +251,24 @@ NOISE_PATTERNS = (
 # Les réponses aux commentaires et le radar gardent les anciens interdits (`strict=True`) : on ne
 # débat pas de politique ni de religion dans les réponses.
 _OPEN_TOPICS = False
-_BETTING_RE = re.compile(r"\bpolymarket\b|\bkalshi\b|\bprediction markets?\b|\bsports ?betting\b|\bsportsbooks?\b", re.I)
+_BETTING_RE = re.compile(r"\bpolymarket\b|\bkalshi\b|\bprediction markets?\b|\bsports ?betting\b|\bsportsbooks?\b"
+                         r"|\bdraftkings\b|\bfanduel\b|\bbetting markets?\b", re.I)
 _ALWAYS_RE = re.compile("|".join([
-    r"\bsuicid\w*", r"\bself[- ]harm\w*", r"\bkill(?:ed|s|ing)? (?:him|her|them|my|your)sel(?:f|ves)\b",
+    r"\bsuicid\w*\b(?! squad\b)", r"\bself[- ]harm\w*", r"\bkill(?:ed|s|ing)? (?:him|her|them|my|your)sel(?:f|ves)\b",
     r"\btook (?:his|her|their) own li(?:fe|ves)\b", r"\brap(?:e|ed|es|ist|ists)\b",
     r"\bsexual(?:ly)? (?:assault\w*|abus\w*|violence|exploit\w*)\b", r"\bchild abuse\b", r"\bpa?edophil\w+",
     r"\bincest\w*", r"\bmolest\w+",
 ]), re.I)
+
+
+_ODD_SPACES = str.maketrans({"\u00a0": " ", "\u202f": " ", "\u2009": " ", "\u2007": " "})
+
+
+def _nfc(text) -> str:
+    """Le texte tel que les listes le lisent : accents recomposés (certains flux écrivent « é » en
+    deux signes, e + accent) et espaces insécables rendues ordinaires (« Gagnez 5 000 € » s'écrit
+    avec des insécables en français)."""
+    return unicodedata.normalize("NFC", str(text or "")).translate(_ODD_SPACES)
 
 
 def configure(settings) -> None:
@@ -253,27 +283,32 @@ def open_topics() -> bool:
 
 
 def _always(text: str) -> str | None:
-    m = _ALWAYS_RE.search(text or "") or french.ALWAYS_RE.search(text or "")
+    text = _nfc(text)
+    m = _ALWAYS_RE.search(text) or french.ALWAYS_RE.search(text)
     return m.group(0) if m else None
 
 
 def mentions_crypto(text: str, strict: bool = False) -> str | None:
-    if _OPEN_TOPICS and not strict:          # la crypto se raconte comme une actu ; les paris, jamais
-        m = _BETTING_RE.search(text or "") or french.BETTING_RE.search(text or "")
-        return m.group(0) if m else None
-    m = _CRYPTO_RE.search(text or "") or french.CRYPTO_RE.search(text or "")
+    text = _nfc(text)
+    bet = _BETTING_RE.search(text) or french.BETTING_RE.search(text)      # les paris : jamais
+    if _OPEN_TOPICS and not strict:          # la crypto se raconte comme une actu
+        return bet.group(0) if bet else None
+    m = _CRYPTO_RE.search(text) or french.CRYPTO_RE.search(text) or bet
     return m.group(0) if m else None
 
 
 def mentions_sensitive(text: str, strict: bool = False) -> str | None:
-    if _OPEN_TOPICS and not strict:
-        return _always(text)
-    m = _SENSITIVE_RE.search(text or "") or french.SENSITIVE_RE.search(text or "")
+    always = _always(text)                   # suicide, violences sexuelles : dans tous les cas
+    if always or (_OPEN_TOPICS and not strict):
+        return always
+    text = _nfc(text)
+    m = _SENSITIVE_RE.search(text) or french.SENSITIVE_RE.search(text)
     return m.group(0) if m else None
 
 
 def mentions_haram(text: str) -> str | None:
-    m = _FAITH_RE.search(text or "") or french.FAITH_RE.search(text or "")
+    text = _nfc(text)
+    m = _FAITH_RE.search(text) or french.FAITH_RE.search(text)
     return m.group(0) if m else None
 
 
@@ -293,12 +328,14 @@ _HARD_BLOCK_RES = tuple((t.strip(), _hard_block_regex(t)) for t in HARD_BLOCK if
 
 
 def hard_blocked(text: str, strict: bool = False) -> str | None:
-    if _OPEN_TOPICS and not strict:
-        return _always(text)
+    always = _always(text)
+    if always or (_OPEN_TOPICS and not strict):
+        return always
+    text = _nfc(text)
     for term, rx in _HARD_BLOCK_RES:
-        if rx.search(text or ""):
+        if rx.search(text):
             return term
-    m = french.HARD_BLOCK_RE.search(text or "")          # les mêmes sujets, dits en français
+    m = french.HARD_BLOCK_RE.search(text)          # les mêmes sujets, dits en français
     return m.group(0) if m else None
 
 
@@ -332,7 +369,8 @@ MILITARY_RE = re.compile(r"\b(?:" + "|".join([
 def military_term(text: str, strict: bool = False) -> str | None:
     if _OPEN_TOPICS and not strict:
         return None
-    m = MILITARY_RE.search(text or "") or french.MILITARY_RE.search(text or "")
+    text = _nfc(text)
+    m = MILITARY_RE.search(text) or french.MILITARY_RE.search(text)
     return m.group(0) if m else None
 
 
@@ -344,12 +382,14 @@ def blocked_topic(text: str) -> str | None:
     """Sujet hors ligne éditoriale dans un texte du compte (mort, guerre, armée, police,
     maladie, procès…), même quand l'actu choisie n'en parlait pas dans son titre : le
     texte de l'article, lu en entier, peut en parler au détour d'une phrase."""
-    if _OPEN_TOPICS:
-        return _always(text)
+    always = _always(text)
+    if always or _OPEN_TOPICS:
+        return always
+    text = _nfc(text)
     for term, rx in _HARD_BLOCK_RES:
-        if term not in _OWN_TEXT_OK and rx.search(text or ""):
+        if term not in _OWN_TEXT_OK and rx.search(text):
             return term
-    m = french.HARD_BLOCK_RE.search(text or "")
+    m = french.HARD_BLOCK_RE.search(text)
     return m.group(0) if m else military_term(text)
 
 
@@ -481,10 +521,48 @@ _OUTLET_CITED_RES = (
 
 
 _OUTLET_NAME_RE = re.compile(r"(?<![\w-])(?:" + _OUTLET_ALT + r")")
-# Les mêmes renvois, dits en français : « selon TechCrunch », « Numerama a révélé », « selon la presse ».
+
+
+# Les mêmes renvois, dits en français. Un nom de média français porte presque toujours un article :
+# « le Monde », « du Monde », « au Parisien », « des Échos », « l'AFP », « la BBC », « le New York
+# Times ». Entre « selon » et le nom : « le site », « le magazine », « nos confrères de ». Et les
+# histoires « comment il a fait » viennent d'entretiens : « a-t-il raconté à Business Insider ».
+def _outlet_name_fr(name: str) -> str:
+    def esc(part: str) -> str:
+        return re.escape(part).replace("\\ ", r"\s+").replace("'", "['’]")
+    tail = r"(?![\w-])"
+    m = re.match(r"(Les|Le|La|L')\s*(.+)$", name)
+    if m:
+        lead = {"Le": r"(?:[Ll]e|du|au)\s+", "La": r"[Ll]a\s+", "Les": r"(?:[Ll]es|des|aux)\s+",
+                "L'": r"[Ll]['’]"}[m.group(1)]
+        return lead + esc(m.group(2)) + tail
+    if name in _OUTLETS_NEED_THE:
+        return r"(?i:the|le|la|du|au)\s+" + esc(name) + tail
+    return r"(?:(?i:the|le|la|les|l['’]|du|de la|des|au|aux|d['’])\s*)?" + esc(name) + tail
+
+
+def _outlet_alt_fr(names) -> str:
+    return "(?:" + "|".join(_outlet_name_fr(n) for n in sorted(set(names), key=len, reverse=True)) + ")"
+
+
+_FR_ALL = _outlet_alt_fr(NEWS_OUTLETS + french.OUTLETS_AFTER_ONLY)        # après « selon », « a confié à »…
+_FR_SUBJECT = _outlet_alt_fr(n for n in NEWS_OUTLETS if n not in french.OUTLETS_ALSO_WORDS)   # devant un verbe
+_FR_WORDS = _outlet_alt_fr(french.OUTLETS_ALSO_WORDS)
 _OUTLET_CITED_FR_RES = (
-    re.compile(r"(?<![\w-])(?i:" + french.OUTLET_BEFORE + r")\s*(?:" + _OUTLET_ALT + r")"),
-    re.compile(r"(?<![\w-])(?:" + _OUTLET_ALT + r")\s+(?i:" + french.OUTLET_VERBS + r")(?![\w-])"),
+    # « selon le Monde », « d'après le site The Verge », « un article du Parisien », « Source : Numerama »
+    re.compile(r"(?<![\w-])(?i:" + french.OUTLET_BEFORE + r")\s*(?i:" + french.OUTLET_KIND + r")«?\s*" + _FR_ALL),
+    # « Numerama a révélé », « Les Numériques ont testé », « Bloomberg confirme »
+    re.compile(r"(?<![\w-])" + _FR_SUBJECT + r"\s+(?i:" + french.OUTLET_VERBS + r")(?![\w-])"),
+    # « L'ADN révèle que… » : le magazine ; « L'ADN révèle ses secrets » : la molécule
+    re.compile(r"(?<![\w-])" + _FR_WORDS + r"\s+(?i:" + french.OUTLET_VERBS + r")\s+(?i:que\b|qu['’])"),
+    # « a-t-il raconté à Business Insider », « explique-t-il au Parisien »
+    re.compile(r"(?<![\w-])(?i:" + french.OUTLET_SAY + r")\s+(?i:à l['’]|à |(?=au |aux ))?\s*" + _FR_ALL),
+    # « dans une interview à Wired », « un entretien accordé au Monde »
+    re.compile(r"(?<![\w-])(?i:(?:interview|entretien)(?: accordée?)? (?:à l['’]|à |avec |dans |(?=au |aux )))\s*"
+               + _FR_ALL),
+    # « Dans Le Parisien, il raconte… », « Sur BFMTV, … », « 211 points sur Hacker News »
+    re.compile(r"(?<![\w-])(?i:dans les colonnes|dans|sur)\s+" + _FR_ALL + r"(?=,)"),
+    re.compile(r"(?<![\w-])(?i:sur)\s+Hacker\s+News(?![\w-])"),
     french.NO_NAME_RE,
 )
 
@@ -499,8 +577,9 @@ def names_news_outlet(text: str) -> str | None:
 def news_outlet_cited(text: str) -> str | None:
     """Le passage où le post renvoie à un média (« TechCrunch reports », « according to a
     report »), ou None. Le compte donne la nouvelle lui-même."""
+    text = _nfc(text)
     for rx in _OUTLET_CITED_RES + _OUTLET_CITED_FR_RES:
-        m = rx.search(text or "")
+        m = rx.search(text)
         if m:
             return re.sub(r"\s+", " ", m.group(0)).strip()
     return None

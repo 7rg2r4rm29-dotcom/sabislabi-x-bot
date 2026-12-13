@@ -79,138 +79,306 @@ def _any(patterns: list[str], flags=re.I) -> re.Pattern:
     return re.compile("|".join(patterns), flags)
 
 
-# Crypto, trading, paris : jamais, même pour « gagner de l'argent avec l'IA ».
+_CUR = r"(?:€|\$|euros?|dollars?)"                      # une somme d'argent, dite ou écrite
+_START = r"(?:^|[\n.!?»:]\s*)"                          # début de phrase (ou de ligne)
+
+# Crypto, trading, bourse : fermés tant que les sujets ne sont pas ouverts (les paris, eux, restent
+# interdits dans tous les cas : BETTING_RE).
 CRYPTO_RE = _any([
-    r"\bcryptomonnaies?\b", r"\bcrypto-?actifs?\b", r"\bjetons? non fongibles?\b", r"\btrading\b",
-    r"\btraders?\b", r"\btradeurs?\b", r"\bboursicot\w*", r"\bspécul\w+", r"\bparis? (?:sportifs?|en ligne)\b",
-    r"\bcotes? (?:sportives?|des paris)\b", r"\bmarchés? de prédictions?\b", r"\bopérations? de bourse\b",
-    r"\b(?:actions?|titres?) à acheter\b", r"\binvestir en bourse\b", r"\bplacements? financiers?\b",
-    r"\ben bourse\b", r"\bà la bourse\b", r"\bbourse de (?:paris|new york|tokyo|londres|shanghai)\b",
-    r"\bboursi(?:er|ère|ers|ères)\b",
-    r"\binvest\w+ (?:en|dans|sur) (?:des |les |la |le )?(?:actions?|bourse|marchés?|crypto\w*|immobilier)\b",
+    r"\bcryptomonnaies?\b", r"\bcrypto-?actifs?\b", r"\bjetons? non fongibles?\b",
+    r"\btrading\b(?! cards?\b| card games?\b)", r"\btraders?\b(?! joe\b)", r"\btradeurs?\b", r"\bboursicot\w*",
+    r"\bspécul(?:ateurs?|atrices?)\b", r"\bspéculations? (?:boursières?|financières?|immobilières?)\b",
+    r"\bspécul\w+ (?:en|à la|sur (?:la|le|les|des)) (?:bourse|cours|actions?|marchés? financiers?|crypto\w*|monnaies?)\b",
+    r"\bopérations? de bourse\b", r"\b(?:actions?|titres?) à acheter\b", r"\binvestir en bourse\b",
+    r"\bplacements? financiers?\b", r"\ben bourse\b", r"\bà la bourse\b",
+    r"\bbourse de (?:paris|new york|tokyo|londres|shanghai)\b",
+    r"(?<!étudiant )(?<!étudiante )(?<!étudiants )(?<!élève )(?<!lycéen )(?<!lycéenne )\bboursi(?:er|ère|ers|ères)\b",
+    r"\binvest\w+ (?:en|dans|sur) (?:des |les |la |le |l['’])?(?:actions?|bourse|marchés? (?:financiers?|boursiers?)|"
+    r"crypto\w*|immobilier)\b",
     r"\bactions? (?:en bourse|cotées?|à acheter)\b", r"\bportefeuilles? (?:d['’]actions|boursiers?)\b",
-    r"\bpari(?:e|es|ent|er|ez|ons|ait)? sur (?:les |des |le |un |une )?(?:matchs?|courses?|chevaux|résultats?|scores?|"
-    r"équipes?)\b", r"\bparis? hippiques?\b", r"\bpronostics?\b",
+    r"\bquelles? actions? acheter\b", r"\bjetons? numériques?\b", r"\bmonnaies? (?:virtuelles?|numériques?)\b",
+    r"\bminage\b", r"(?-i:\bEther\b)", r"\bde l['’]ether\b", r"\btrad(?:e|ent|er|ez|ait) (?:des|ses|les|en|sur)\b",
+    r"\bdividendes?\b", r"\bassurances?-vie\b",
+    r"\b(?:ach[èe]t\w+|vend\w*|revend\w*) (?:des|ses|les|\d+|quelques) actions\b",
 ])
 
-# Les paris : des jeux d'argent, interdits même quand les sujets sont ouverts (filters.BETTING).
+# Les paris et les jeux d'argent : interdits même quand les sujets sont ouverts (liste du propriétaire).
 BETTING_RE = _any([
-    r"\bparis? (?:sportifs?|en ligne|hippiques?)\b", r"\bcotes? (?:sportives?|des paris)\b",
-    r"\bmarchés? de prédictions?\b", r"\bpronostics?\b", r"\bparieurs?\b", r"\bbookmakers?\b",
-    r"\bpari(?:e|es|ent|er|ez|ons|ait)? sur (?:les |des |le |un |une )?(?:matchs?|courses?|chevaux|résultats?|scores?|"
-    r"équipes?)\b",
+    r"\bparis? (?:sportifs?|hippiques?)\b", r"(?-i:\bparis? en ligne\b)", r"\bcotes? (?:sportives?|des paris)\b",
+    r"\bmarchés? de prédictions?\b", r"\bpronostiqueurs?\b",
+    r"\bpronostics? (?:sportifs?|hippiques?|foot\w*|de (?:foot\w*|matchs?|courses?|paris))\b",
+    r"\bparieurs?\b", r"\bparieuses?\b", r"\bbookmakers?\b",
+    r"\bpari(?:s|e|es|ent|er|ez|ons|ait|é)? sur (?:les |des |le |la |un |une |du )?(?:matchs?|chevaux|foot\w*|"
+    r"tennis|basket\w*|rugby|tiercé|courses? (?:de chevaux|hippiques?))\b",
+    r"\b(?:betclic|winamax|unibet|parions ?sport|zebet|bwin|pokerstars|française des jeux|euromillions?|tiercé|"
+    r"quinté)\b", r"(?-i:\bPMU\b)", r"(?-i:\bFDJ\b)", r"\bjeux? de grattage\b", r"\btickets? à gratter\b",
+    r"\bjeux? d['’]argent\b", r"\bjeux? de hasard\b", r"\bloteries?\b", r"\bloto\b", r"\bmachines? à sous\b",
+    r"\bjeux? à gratter\b",
+    r"\bmis(?:e|es|ent|er|ez|é|ait|aient) (?:de l['’]argent |\d[\d  ]* ?(?:€|euros?|\$|dollars?) )?sur (?:les |des |le |un |une |ses |leurs )?"
+    r"(?:matchs?|chevaux|courses? (?:de chevaux|hippiques?)|résultats? (?:des?|du) (?:matchs?|foot\w*|courses?))\b",
 ])
+
 # Jamais racontés sur ce compte, quels que soient les réglages : le suicide et les violences sexuelles
 # (un compte automatique, sans personne pour relire, ne s'y risque pas).
 ALWAYS_RE = _any([
-    r"\bsuicid\w+", r"\bautomutil\w+", r"\bse donner la mort\b", r"\bmis fin à ses jours\b", r"\bviols?\b",
+    r"\bsuicid\w+\b(?! squad\b)", r"\bautomutil\w+", r"\bse donner la mort\b", r"\bmis fin à ses jours\b", r"\bviols?\b",
     r"\bvioleurs?\b", r"\bagress\w+ sexuel\w+", r"\bviolences? sexuelles?\b", r"\babus sexuels?\b",
-    r"\bpédocrimin\w+", r"\bpédophil\w+", r"\binceste\w*",
+    r"\bp[ée]do(?:porn|crimin|phil)\w*", r"\binceste\w*",
 ])
 
+# Politique, actualité du monde, religion : fermés tant que les sujets ne sont pas ouverts.
 SENSITIVE_RE = _any([
-    r"\bélections?\b", r"\bélectora\w+", r"\bprésidentielles?\b", r"\blégislatives\b", r"\bmunicipales\b",
-    r"\bréférendums?\b", r"\ble pen\b", r"\bmélenchon\b", r"\bbardella\b", r"\bzemmour\b", r"\bsarkozy\b",
-    r"\bpoutine\b", r"\bnétanyahou\b", r"\bisraël\w*", r"\bpalestin\w*", r"\bukrain\w*", r"\battentats?\b",
-    r"\bterroris\w*", r"\bfusillades?\b", r"\bgénocides?\b", r"\bavortements?\b", r"\bIVG\b", r"\bimmigr\w+",
-    r"\bexpulsions? (?:de|des) (?:migrants?|étrangers?|sans-papiers)\b", r"\bsuicides?\b", r"\bmassacres?\b",
-    r"\bcrimes? de guerre\b", r"\bsuicid\w+", r"\breligi\w+", r"\bpapes?\b", r"\bprêtres?\b", r"\bimams?\b",
-    r"\brabbins?\b", r"\bévêques?\b", r"\bprières?\b", r"\bprier\b", r"\bsynagogues?\b", r"\bcatholiques?\b",
-    r"\bramadan\b", r"\bmesses?\b",
+    r"\bélections?\b", r"\bréélections?\b", r"\bélectora\w+", r"\bprésidentielles?\b", r"\blégislatives\b",
+    r"\bmunicipales\b", r"\bréférendums?\b", r"\bbulletins? de vote\b", r"\ble pen\b", r"\bmélenchon\b",
+    r"\bbardella\b", r"\bzemmour\b", r"\bsarkozy\b", r"(?-i:\bPoutine\b)", r"\bn[ée]tan[iy]ahou\b",
+    r"\bisraël\w*", r"\bisra[ée]li\w+", r"\bpalestin\w*", r"\bukrain\w*", r"\brussie\b",
+    r"(?<!montagnes )(?<!poupées )(?<!roulette )\brusses?\b", r"\bdémocrates\b", r"\brépublicains\b",
+    r"\bcongrès (?:américain|des [ée]tats-unis)\b", r"\bassemblée nationale\b", r"\bparlementaires?\b",
+    r"\bsénat(?:eurs?|rices?)\b", r"\bélysée\b", r"\bmatignon\b",
+    r"\bmanifestations? (?:contre|anti|de protestation|d['’]opposants)\b", r"\battentats?\b", r"\bterroris\w*",
+    r"\bfusillades?\b", r"\bgénocides?\b", r"\bavortements?\b", r"\bIVG\b", r"\bimmigr\w+",
+    r"\bexpulsions? (?:de|des) (?:migrants?|étrangers?|sans-papiers)\b", r"\bmassacres?\b",
+    r"\bcrimes? de guerre\b", r"\bsuicid\w+\b(?! squad\b)", r"\breligi(?:on|ons|eux|euse|euses)\b",
+    r"\ble pape\b(?! d(?:e l['’]|u |es ))", r"\bpapes\b", r"\bprêtres?\b", r"\bimams?\b", r"\brabbins?\b",
+    r"\bévêques?\b", r"\bprières?\b(?! de (?:ne|bien|laisser)\b)", r"\bsynagogues?\b", r"\bcatholiques?\b", r"\bramadan\b",
+    r"\b(?:la|une|des|les|cette|sa) messes?\b(?! basses?)",
+    r"\bélect(?:eurs?|rices?)\b", r"\b(?:la|en) politique\b(?! (?:de |d['’]|du |des |tarifaire|commerciale|interne|maison|zéro))",
+    r"\b(?:hommes?|femmes?|personnalités?|responsables?|partis?|classe|débats?|campagnes?|meetings?) politiques?\b",
+    r"\b(?:les|des) politiques\b(?! (?:de |d['’]|du |des |tarifaires|commerciales|internes))",
+    r"\bgouvernements?\b", r"\bgouvernementa(?:l|le|ux|les)\b", r"\bministres?\b", r"\bministères?\b",
+    r"\bchefs? d(?:e l['’]|['’])[ÉEé]tat\b", r"\bmaison[- ]blanche\b", r"\bkremlin\b", r"\bxi jinping\b",
+    r"\bm[ée]lenchon\b", r"\brassemblement national\b", r"\bfrance insoumise\b", r"\bextrême[- ](?:droite|gauche)\b",
+    r"\bgrèves?\b", r"\bgrévistes?\b", r"\bmotions? de censure\b", r"\baux urnes\b",
+    r"\bcandidat\w* (?:à la|aux) (?:mairie|présidentielle|présidence|législatives|municipales|élections?)\b",
+    r"\bsans-papiers\b", r"\bréfugiée?s?\b", r"\bcoups? de feu\b", r"\bvatican\b", r"\bjésus\b", r"(?-i:\bDieu\b)",
+    r"\btemples? (?:bouddhistes?|hindous?|protestants?|religieux)\b", r"\bbouddhis\w+", r"\bhalal\b", r"\bcasher\b",
+    r"\bpèlerin\w*", r"\bchretien\w*",
 ])
 
-# Convictions du propriétaire : mêmes interdits qu'en anglais (filters._FAITH_RE).
+# La liste du propriétaire (08/12/2026) : « contenu sexuel, jeux d'argent, alcool, porc, drogue,
+# astrologie, crédit à intérêt ». Refusée par le code dans tous les cas, sujets ouverts ou non.
+_NUDE_NOUNS = (r"(?:photos?|images?|vidéos?|clichés?|selfies?|femmes?|hommes?|filles?|garçons?|stars?|célébrités?|"
+               r"chanteuses?|actrices?|deepfakes?|corps)")
 FAITH_RE = _any([
-    r"\bnudité\b", r"\bcontenus? (?:pour adultes|explicites?)\b", r"\b(?:sites?|applis?|applications?) de rencontres?\b",
-    r"\bjeux? d['’]argent\b", r"\bjeux? de hasard\b", r"\bparis? sportifs?\b", r"\bparieurs?\b", r"\bbookmakers?\b",
-    r"\bloteries?\b", r"\bloto\b", r"\bmachines? à sous\b", r"\bbières?\b", r"\bvins?\b", r"\bchampagne\b",
-    r"\balcool\w*", r"\bapéro\w*", r"\bivres?\b", r"\bivresse\b", r"\bporc\b", r"\bjambon\b", r"\blardons?\b",
-    r"\bsaucisson\b", r"\bcharcuterie\b", r"\bcocaïne\b", r"\bdrogues?\b", r"\bzodiaque\b", r"\bvoyance\b",
-    r"\bvoyantes?\b", r"\bcrédits? (?:à la consommation|conso|renouvelables?|revolving)\b",
-    r"\bpaiements? (?:fractionnés?|en plusieurs fois)\b", r"\bpayer en plusieurs fois\b", r"\bprêts? sur salaire\b",
-    r"\bpour adultes\b", r"\bpetites? amies? (?:virtuelles?|IA|artificielles?)\b", r"\bpetits? amis? (?:virtuels?|IA)\b",
-    r"\bérotiques?\b", r"\bsensuel\w*", r"\bwhisky\b", r"\bvodka\b", r"\bcocktails?\b", r"\bbarman\b",
-    r"\bcannabis\b", r"\bcrédits? (?:immobiliers?|auto)\b",
+    # Contenu sexuel.
+    r"\bnudit[ée]s?\b", r"\bcontenus? (?:pour adultes?|adultes?|explicites?)\b", r"\bmodes? adultes?\b",
+    r"\b(?:contenus?|sites?|films?|vidéos?|images?|photos?|versions?|chats?|chatbots?|plateformes?|"
+    r"divertissements?) (?:\w+ )?pour adultes\b", r"\bvirtuel\w* pour adultes\b",
+    r"\b(?:sites?|applis?|applications?|plateformes?) de rencontres?\b", r"\brencontres en ligne\b",
+    r"\bmeetic\b", r"\bgrindr\b", r"(?-i:\bBumble\b)", r"\bdragu(?:er|e|ent|eurs?|euses?)\b",
+    r"\bpetites? amies? (?:virtuelles?|IA|artificielles?)\b", r"\bpetits? amis? (?:virtuels?|IA)\b",
+    r"\bpetite amie est une (?:IA|intelligence artificielle)\b", r"\b[ée]roti\w+", r"\bsensuel\w*",
+    r"\bprostitu\w+", r"\b(?:images?|photos?|vidéos?|contenus?|deepfakes?) intimes?\b", r"\bfilms? (?-i:X)\b",
+    r"\bclassée?s? (?-i:X)\b", r"\bcoquin\w*", r"\bstrip-?teas\w+", r"\bhentai\b", r"\bcamgirls?\b",
+    r"\blibertin\w*", r"\b" + _NUDE_NOUNS + r" (?:\w+ )?(?:dé)?nue?s?\b", r"\bnus de\b",
+    r"\b(?:tout|toute|toutes|entièrement|complètement|à moitié|retrouvée?s?|apparaî\w+|posant|poser) nue?s?\b",
+    r"\bdénud\w+", r"\bdéshabill\w+", r"\bdévêt\w+",
+    # Alcool.
+    r"\bbi[èe]res?\b", r"(?-i:(?<![-\w])vins?\b)", r"(?-i:\bchampagnes?\b)", r"\balcool\w*", r"\bapéro\w*",
+    r"\bapéritifs?\b", r"\bivres?\b(?! de (?:joie|bonheur|fatigue|colère|rage))", r"\bivresse\b", r"\bsao[uû]le?s?\b", r"\bsoûle?s?\b", r"\bbourrée?s?\b(?! d[e'’])",
+    r"\bwhisk(?:y|ies)\b", r"\bvodka\b", r"\brhums?\b", r"\bpastis\b", r"\bcidres?\b",
+    r"\bcocktails?\b(?! d(?:e |['’]))", r"\bvigneron\w*", r"\bvignobles?\b", r"\bviticult\w+", r"\bœnolog\w+",
+    r"\bsommeli[eè]r\w*", r"\bbrasseries?\b", r"\bbrasseurs?\b", r"\bdistilleries?\b", r"\bliqueurs?\b",
+    r"\bspiritueux\b", r"\bgueule de bois\b", r"\bsaké\b", r"\bcognac\b",
+    # Porc.
+    r"\bporcs?\b(?!-épic)", r"\bporcine?s?\b", r"\bjambons?\b", r"\blardons?\b", r"\bsaucissons?\b", r"\bsaucisses?\b",
+    r"\bcharcuteries?\b", r"\bcochons?\b(?! d['’]Inde)", r"\brillettes\b",
+    # Drogue.
+    r"\bdrogu(?:e|es|é|ée|és|ées|er)\b", r"\bcannabis\b", r"\bcoca[ïi]ne\b", r"\b(?:des|de|aux|les|en) stupéfiants\b",
+    r"\bhéroïne (?:saisie|pure|coupée)\b", r"\b(?:trafic|saisie|doses?|grammes?|kilos?) d['’]héroïne\b",
+    r"\bde l['’]héroïne (?:saisie|cachée|vendue|trouvée)\b", r"\b(?:un|le|les|des|du|ce|son|ses) dealers?\b",
+    r"\bnarcotrafi\w+", r"\bMDMA\b", r"\bLSD\b", r"\bfentanyl\b", r"\bopio[ïi]des?\b", r"\b(?:mét)?amphétamines?\b",
+    r"\bkétamine\b", r"\bhasch(?:isch|ich)?\b", r"\bhallucinogènes?\b", r"\bopium\b", r"\boverdoses?\b",
+    # Astrologie, voyance.
+    r"\bzodiaque\b", r"\bastra(?:l|le|ux|les)\b", r"\bvoyance\b",
+    r"\b(?:une|la|sa|ma|votre|cette|les|des) voyantes?\b",
+    r"\bvoyants? (?:remplacés?|virtuels?|IA|extralucides?|prédi\w+)\b", r"\bmédiums?\b", r"\bnumérolog\w+",
+    r"\bcartomanc\w+", r"\bchiroman\w+", r"\blignes de (?:la|votre|sa|leur|ta) main\b", r"\bdivinat\w+",
+    r"\bésotéri\w+", r"\bprédi\w+ (?:votre|ton) avenir\b",
+    # Crédit à intérêt.
+    r"\bcrédits? (?:à la consommation|conso|renouvelables?|revolving|immobiliers?|auto|bancaires?|personnels?|"
+    r"accordés?|instantanés?|rapides?|en ligne|(?:à|a) intérêts?)\b", r"\bà crédit\b", r"\bmicro-?crédits?\b",
+    r"\bpaiements? (?:fractionnés?|en (?:\d+|deux|trois|quatre|dix|plusieurs) fois)\b",
+    r"\bpaye[zr] en (?:\d+|deux|trois|quatre|dix|plusieurs) fois\b", r"\bpaye[zr] plus tard\b",
+    r"\b(?:\d+|trois|quatre) fois sans frais\b", r"\bprêts? sur salaire\b",
+    r"\b(?:un|le|ce|son|leur|votre|ton|des|les|ses|vos|leurs|du|nos|notre|mon|mes|aucun|chaque) prêts?\b(?![- ]à\b)",
+    r"\bprêts? (?:immobiliers?|personnels?|bancaires?|étudiants?|conso|auto|à la consommation|à taux\b|accordés?)",
+    r"\bemprunts?\b", r"\btaux d['’]intérêts?\b", r"\bintérêts? (?:bancaires?|composés?|d['’]emprunt|du prêt|du crédit)\b",
+    r"\b(?:sur)?endett\w+", r"\bklarna\b", r"\bcofidis\b", r"\bcetelem\b", r"\bsofinco\b", r"\bafterpay\b",
 ])
 
-# Sujets où le compte ne va JAMAIS (morts, drames, guerre, justice, religion, santé grave).
+# Morts, drames, justice, police, santé grave : fermés tant que les sujets ne sont pas ouverts.
 # Mots entiers : « mort » ne doit toucher ni « mortgage » ni « amortir ».
 HARD_BLOCK_RE = _any([
-    r"\bvotes? (?:de|du|des|au|à l['’])\b", r"\bscrutins?\b", r"\bprésidents? (?:de la République|américain|russe|chinois|"
-    r"des États-Unis|français)\b", r"\bsénat\b", r"\bparlement\b", r"\bdéputée?s?\b", r"\bguerres?\b",
-    r"\bcessez-le-feu\b", r"\btuée?s?\b", r"\btuer\b", r"\bmorte?s?\b", r"\bdécès\b", r"\bdécédée?s?\b",
-    r"\bdéfunte?s?\b", r"\bfunérailles\b", r"\bobsèques\b", r"\bmeurtres?\b", r"\bassassin\w*", r"\bpoignard\w*",
-    r"\bbombes?\b", r"\bséismes?\b", r"\btremblements? de terre\b", r"\bouragans?\b", r"\binondations?\b",
-    r"\bincendies? de forêt\b", r"\bvictimes?\b", r"\bhôpital\b", r"\bhôpitaux\b", r"\bpandémies?\b",
-    r"\bépidémies?\b", r"\bracis\w+", r"\bmusulman\w*", r"\bchrétien\w*", r"\bjuifs?\b", r"\bjuives?\b",
-    r"\béglises?\b", r"\bmosquées?\b", r"\bcoran\b", r"\bviolences? policières?\b", r"\bémeutes?\b",
-    r"\bmanifestants?\b", r"\binterpellée?s?\b", r"\binculpée?s?\b", r"\bmise?s? en examen\b", r"\bgarde à vue\b",
-    r"\bprocès\b", r"\bporte(?:nt)? plainte\b", r"\bpoursuivie?s? en justice\b",
-    # Police, justice, prison (« police d'écriture » reste permis : c'est une typographie).
-    r"\bpolic(?:e|ier|ière|iers|ières)\b(?! (?:d['’]écriture|de caractères?|d['’]assurance))", r"\bgendarm\w+",
-    r"\bprisons?\b", r"\bemprisonn\w+", r"\bincarcér\w+",
-    r"\b(?:hommes?|femmes?|adolescente?s?|suspecte?s?|individus?|conducteurs?|conductrices?|étudiante?s?|jeunes?) "
-    r"(?:a été |ont été |est |sont )?arrêtée?s?\b",
+    r"\bvotes? (?:des? (?:députés|sénateurs|électeurs|parlementaires|motions?|lois?)|au (?:parlement|sénat)|"
+    r"à l['’]assemblée)\b", r"\bscrutins?\b",
+    r"\bprésidente?s? (?:de la République|des [ÉE]tats-Unis|américaine?|russe|chinoise?|française?|turc|turque|"
+    r"ukrainien(?:ne)?|brésilien(?:ne)?|argentine?|indien(?:ne)?|sud-coréen(?:ne)?)\b", r"\bsénat\b",
+    r"\bparlement\b", r"\bdéputée?s?\b", r"\bguerres?\b", r"\bcessez-le-feu\b", r"\btuée?s?\b",
+    r"\b(?:tue|tuent) (?:un|une|des|deux|trois|\d)",
+    r"(?<!angle )(?<!point )(?<!temps )(?<!nature )(?<!langue )(?<!lettre )\bmorte?s?\b", r"\bdécès\b",
+    r"\bdécédée?s?\b", r"\bdécèd\w+", r"\bdécéder\b", r"\b(?:a|ont) (?:perdu la vie|succombé)\b",
+    r"\bposthumes?\b", r"\bcadavres?\b", r"\bdisparue?s? (?:en \d{4}|il y a|depuis)\b", r"\bnous a quittés\b",
+    r"\bdéfunte?s?\b", r"\bfunérailles\b", r"\bobsèques\b", r"\benterrements?\b", r"\bfun(?:éraires?|èbres?)\b",
+    r"\bmeurtres?\b", r"\bmeurtri(?:er|ère)s?\b", r"\btueries?\b", r"\bassassin(?!['’]s creed)\w*",
+    r"\bpoignard\w*", r"\babattue?s? (?:par|d['’]une balle)\b", r"\bbombes?\b", r"\bséismes?\b",
+    r"\btremblements? de terre\b", r"\bouragans?\b", r"\binondations?\b", r"(?<!détecteur d')(?<!détecteur d’)(?<!détecteurs d')(?<!détecteurs d’)(?<!alarme )\bincendies?\b", r"\bfeux? de forêt\b",
+    r"\bvictimes?\b(?! (?:de (?:son|leur) succès|d['’]une? (?:panne|bug)|de la mode))", r"\bhôpital\b",
+    r"\bhôpitaux\b", r"\bpandémies?\b", r"\bépidémies?\b", r"\bracis\w+", r"\bmusulman\w*", r"\bchrétien\w*",
+    r"\bjuifs?\b", r"\bjuives?\b", r"\béglises?\b", r"\bmosquées?\b", r"\bcoran\b", r"\bviolences? policières?\b",
+    r"\bémeutes?\b", r"\bmanifestants?\b", r"\binterpellée?s? par (?:la police|les gendarmes|les policiers)\b",
+    r"\binculpée?s?\b", r"\bmise?s? en examen\b", r"\bgarde à vue\b", r"\bprocès\b", r"\btribuna(?:l|ux)\b",
+    r"\bcondamnée?s? à\b", r"\bporte(?:nt)? plainte\b", r"\bplaintes? (?:contre|déposées?|pénales?|collectives?)\b",
+    r"\bdépos\w+ plainte\b", r"\bpoursuites? (?:judiciaires?|pénales?)\b", r"\ben justice\b",
+    # Police, justice, prison (« police d'écriture » et « jeu policier » restent permis).
+    r"(?<!jeu )(?<!roman )(?<!film )(?<!série )\bpolic(?:e|ier|ière|iers|ières)\b"
+    r"(?! (?:d['’]écriture|de caractères?|d['’]assurance))",
+    r"\bgendarm(?:erie|es)\b", r"\bgendarme\b(?! d(?:e |es |u ))", r"\bprisons?\b(?! (?:break|architect)\b)", r"\bemprisonn\w+",
+    r"\bincarcér\w+", r"\barrestations?\b",
+    r"\b(?:hommes?|femmes?|adolescente?s?|suspecte?s?|individus?|étudiante?s?|jeunes?) (?:a été |ont été )?arrêtée?s?\b",
+    r"\b(?:il|elle|ils|elles|qui) (?:a|ont|avait|aurait) été arrêtée?s?\b",
+    r"\barrêtée?s? (?:par la police|par les gendarmes|pour (?:avoir|une|un|des)|à (?:son domicile|l['’]aéroport))",
     # Morts et drames, sous toutes leurs formes.
-    r"\bmortel(?:le)?s?\b", r"\bmeur(?:t|ent)\b", r"\bmourir\b", r"\btueu(?:r|rs|se|ses)\b", r"\bblessée?s?\b",
-    r"\bincendies?\b", r"\bcatastrophes?\b", r"\bnaufrages?\b",
+    r"\bmortel(?:le)?s?\b", r"\bmeur(?:t|ent)\b(?! (?:d['’]envie|de rire|d['’]ennui))",
+    r"\bmourir\b(?! (?:d['’]envie|de rire|d['’]ennui))", r"\btueu(?:r|rs|se|ses)\b(?! d[e'’])",
+    r"(?<!n'a été )(?<!n’a été )(?<!aucun )(?<!aucune )\bblessée?s?\b", r"\bbless(?:e|ent|ures?)\b",
+    r"(?<!à la )(?<!film )(?<!films )\bcatastrophes?\b", r"\bnaufrages?\b",
+    # Les mêmes mots écrits sans accent, et ce qui manquait.
+    r"\bdeces\b", r"\bdeced\w+", r"\bseismes?\b", r"\bproces\b", r"\bepidemies?\b", r"\bhopital\b", r"\bhopitaux\b",
+    r"\bhomicides?\b", r"\bcyclones?\b", r"\btyphons?\b", r"\bcrash(?:s|es)? (?:d['’]avions?|aériens?)\b",
+    r"\bcimetières?\b", r"\bnoyades?\b", r"\bnoyée?s?\b", r"\bdeuils?\b", r"\bveu(?:f|fs|ve|ves)\b",
+    r"\b(?:un|une|aux|ses|nos|leurs|d['’]une?) disparue?s?\b", r"\btuent\b(?! le (?:temps|game|jeu|suspense))",
+    r"\b(?:un|une|le|la|les|des|du|ce|cette) juges?\b", r"\b(?:a|ont|avait|aurait) été interpellée?s?\b",
+    r"\binterpellations?\b", r"\binculp\w+", r"\bactions? collectives?\b", r"\brecours collectifs?\b",
+    r"\botages?\b", r"\bforces de l['’]ordre\b", r"\bcommissariats?\b",
 ])
 
 MILITARY_RE = _any([
-    r"\bmilitaires?\b", r"\bnavires? de guerre\b", r"\bavions? de chasse\b", r"\b(?:l['’]armée|les armées)\b(?! de\b)",
-    r"\barmée (?:américaine|russe|chinoise|ukrainienne|israélienne|française|de terre|de l['’]air)\b",
+    r"\bmilitaires?\b", r"\bnavires? de guerre\b", r"\bavions? de chasse\b", r"\bporte-avions\b",
+    r"\b(?:avions?|chars?|hélicoptères?|véhicules?) de combat\b", r"\b(?:l['’]armée|les armées)\b(?! de\b)",
+    r"\b(?:son|leur|une|cette) armée\b(?! de\b)", r"\bforces armées\b", r"\btroupes\b(?! de théâtre)",
+    r"\barmée (?:américaine|russe|chinoise|ukrainienne|israélienne|française|britannique|allemande|indienne|"
+    r"iranienne|japonaise|turque|de terre|de l['’]air)\b", r"(?-i:\bArmée\b)(?! d(?:e |es |u |['’]))",
+    r"\bconflits? armés?\b", r"\bpistolets?\b(?! (?:à (?:colle|peinture|eau|air|impulsion)|de (?:massage|recharge|peinture)))",
+    r"\b(?:un|des|les|le|ce|ces) blindés?\b", r"\bvéhicules? blindés?\b",
+    r"\bsous-marins? (?:nucléaires?|militaires?|d['’]attaque|de guerre)\b", r"\bréarm\w+",
     r"\bsoldats?\b", r"\bchamps? de bataille\b", r"\bartillerie\b", r"\bogives?\b", r"\btorpilles?\b",
-    r"\bpentagone\b", r"\botan\b", r"\bministère de la défense\b", r"\barmes?\b(?! secrètes?\b)", r"\barmement\w*",
-    r"\barme (?:nucléaire|à feu|autonome|chimique|biologique|de guerre)\b", r"\bfusils?\b", r"\bmitrailleuses?\b",
-    r"\bchars? d['’]assaut\b", r"\bfrappes? (?:aériennes?|de drones?)\b", r"\bbombardiers?\b", r"\bbombard\w+",
-    r"\b(?:drones?|robots?) (?:armés?|kamikazes?|de combat)\b",
+    r"\bpentagone\b", r"\botan\b", r"\bminist(?:ère|re) (?:des armées|de la défense)\b", r"\bdéfense nationale\b",
+    r"\b(?:industries?|industriels?|groupes?|géants?|entreprises?|start-?ups?|contrats?|secteur) de (?:la )?défense\b",
+    r"\barmes\b(?! secrètes\b)", r"\barmement\w*",
+    r"\barmes? (?:nucléaires?|à feu|autonomes?|chimiques?|biologiques?|de guerre|de poing|de service|de destruction|"
+    r"imprimées?|artisanales?|létales?|blanches?|automatiques?)\b",
+    r"\bfusils?\b", r"\bmitrailleuses?\b", r"\bchars? d['’]assaut\b", r"\bfrappes? (?:aériennes?|de drones?)\b",
+    r"\bbombardiers?\b", r"\bbombard\w+", r"\b(?:drones?|robots?) (?:armés?(?! d[e'’])|kamikazes?|de combat)\b",
 ])
 
 TECH_JARGON_RE = _any([
-    r"\bmodèles? de langage\b", r"\bapprentissage (?:automatique|profond)\b",
-    r"\bréseaux? de neurones\b", r"\bjeux? de données\b", r"\bfenêtres? de contexte\b", r"\bagentiques?\b",
-    r"\bagents? (?:d['’])?IA\b", r"\bcas d['’]usage\b", r"\bétat de l['’]art\b", r"\bIA générative\b",
-    r"\bingénierie de prompts?\b",
+    r"\bmodèles? de (?:langage|langue|fondation|raisonnement)\b", r"\bapprentissage (?:automatique|profond)\b",
+    r"\bréseaux? (?:de neurones|neurona(?:l|ux))\b", r"\bjeux? de données\b", r"\bfenêtres? de contexte\b",
+    r"\bagentiques?\b", r"\bagents? (?:d['’])?IA\b", r"\bcas d['’]usage\b", r"\bétat de l['’]art\b",
+    r"\bIA génératives?\b", r"\bintelligences? artificielles? génératives?\b", r"\bingénierie de prompts?\b",
+    r"\binférences?\b", r"\bmilliards de paramètres\b",
 ])
 
 # Formules de pub ou de machine — et celles des vendeurs de « méthodes » : le compte montre
 # comment de vraies personnes gagnent de l'argent avec l'IA, il ne promet rien à personne.
+# Une promesse a toujours un objet d'argent : « vous pouvez gagner du temps », « vous gagnez 2 heures »
+# ou « le robot soulève 50 kilos sans effort » ne sont pas des promesses de gain.
+_EARN = r"(?:gagner|toucher|empocher|encaisser|vous faire|te faire|se faire)"
+_MONEY = r"(?:" + _CUR + r"|argent|autant|gros\b|la même chose|votre vie|ta vie|sa vie)"
 HYPE_RE = _any([
-    r"\brévolutionn\w+", r"\b(?:vraie|véritable|petite) révolution\b", r"\bchange(?:nt|ra)? la donne\b",
-    r"\bça change tout\b", r"\baccrochez-vous\b", r"\btenez-vous bien\b", r"\ble futur est (?:déjà )?là\b",
-    r"\bplongeons\b", r"\bdans le monde d['’]aujourd['’]hui\b", r"\bargent facile\b", r"\brevenus? passifs?\b",
-    r"\bdevenez riches?\b", r"\bdevenir riche\b", r"\bsans (?:aucun )?effort\b", r"\bméthodes? secrètes?\b",
-    r"\b(?:liberté|indépendance) financière\b", r"\bgagnez (?:jusqu['’]à )?\d", r"\bvous aussi,? (?:gagnez|pouvez gagner)\b",
-    # Toute promesse faite au lecteur : le compte raconte ce que quelqu'un a gagné, il ne promet rien.
-    r"\bvous (?:pouvez|pourrez|pourriez|allez) (?:aussi |vous aussi |facilement |tous )?gagner\b",
+    r"\br[ée]volutionn\w+", r"\b(?:vraie|véritable|petite) révolution\b", r"\bchang\w+ la donne\b",
+    r"\b(?:ça|cela) change tout\b", r"\btout va changer\b", r"\baccrochez-vous\b", r"\btenez-vous bien\b",
+    r"\b(?:le futur|l['’]avenir) est (?:déjà )?là\b", r"(?<!les )(?<!des )(?<!ses )(?<!ces )\bplongeons\b", r"\bdans le monde d['’]aujourd['’]hui\b",
+    r"\bincroyable mais vrai\b", r"\bvous n['’]allez pas en croire vos yeux\b", r"\bà couper le souffle\b",
+    r"\bargent facile(?:ment)?\b", r"\bfacilement gagné\b", r"\brevenus? passifs?\b", r"\bdevenez riches?\b",
+    r"\b(?:pour|comment|peut|pouvez|allez|voulez|rêvez de) devenir (?:riches?|millionnaires?|rentiers?)\b",
+    _START + r"devenir (?:riches?|millionnaires?|rentiers?)\b", r"\bdevenez (?:millionnaires?|rentiers?)\b",
+    r"\b(?:méthodes?|astuces?|techniques?|recettes?|formules?) secrètes?\b",
+    r"\ble secret pour (?:gagner|réussir|devenir)\b", r"\b(?:liberté|indépendance) financière\b",
+    # Une promesse faite au lecteur, sous toutes ses formes.
+    r"\b(?:vous|on|tu|chacun|tout le monde|n['’]importe qui) (?:aussi,? )?(?:vous )?(?:peu[tx]|pouvez|pourrez|pourriez|"
+    r"allez|vas|va|pourra|pourrait) (?:[\w'’-]+ ){0,3}" + _EARN + r"\b[^.?!\n]{0,40}" + _MONEY,
+    r"\bil est possible de " + _EARN + r"\b[^.?!\n]{0,40}" + _MONEY,
+    r"\bvous (?:gagnerez|toucherez|empocherez|encaisserez)\b", r"\btu (?:gagneras|toucheras)\b",
+    r"\bvous rapporter\w+\b[^.?!\n]{0,15}(?:\d|gros\b)", r"\b(?:gagner|toucher) autant\b",
+    r"\bvous aussi,? (?:gagnez|pouvez gagner)\b", r"\bvous le pouvez aussi\b",
     r"\bgagnez (?:de l['’]argent|votre vie|des (?:euros|dollars)|plus d['’]argent)\b",
+    r"\b(?:gagnez|touchez|empochez|encaissez) (?:jusqu['’]à |plus de |environ )?\d[^.?!\n]{0,25}" + _CUR,
+    _START + r"(?:gagne|touche|empoche|encaisse) (?:jusqu['’]à |plus de )?\d[^.?!\n]{0,25}" + _CUR,
+    _START + r"(?:voici )?(?:comment |pour )?(?:gagner|toucher|empocher) (?:jusqu['’]à |plus de )?\d[^.?!\n]{0,25}" + _CUR,
+    r"\bcomment (?:gagner|toucher|se faire) [^.?!\n]{0,30}(?:" + _CUR + r"|argent)",
+    _START + r"jusqu['’]à \d[^.?!\n]{0,20}" + _CUR + r" par (?:mois|jour|semaine|an)\b",
     r"\bgagner (?:de l['’]argent|sa vie|plus) (?:facilement|rapidement|sans rien faire)\b",
-    r"\bfacilement (?:de l['’]argent|\d[\d \u00a0\u202f.,]*(?:€|\$|euros?|dollars?))", r"\bdeven(?:ir|ez) (?:millionnaires?|rentiers?|riches?)\b",
-    r"\b(?:revenus?|gains?|résultats?|compléments? de revenus?) (?:garantis?|assurés?|automatiques?)\b",
-    r"\bn['’]importe qui peut (?:gagner|le faire|en vivre)\b", r"\btout le monde peut (?:gagner|en vivre)\b",
-    r"\b(?:rapporte|gagne)[^.?!\n]{0,40}à (?:tout le monde|n['’]importe qui)\b", r"\bgarantie? (?:de gains?|de revenus?)\b",
+    r"\bfacilement (?:de l['’]argent|\d[\d \u00a0\u202f.,]*" + _CUR + r")",
+    _CUR + r" par (?:mois|jour|semaine|an)[^.?!\n]{0,15}\b(?:garantis?|assurés?)\b",
+    _CUR + r" (?:garantis?|assurés?)\b", _CUR + r"[^.?!\n]{0,30}\bvous attend(?:ent)?\b",
+    _CUR + r"[^.?!\n]{0,30}à la portée de (?:tous|tout le monde|n['’]importe qui)\b", _CUR + r" en quelques clics\b",
+    r"\b(?:revenus?|gains?|compléments? de revenus?) (?:garantis?|assurés?|automatiques?)\b",
+    r"\brésultats? garantis?\b",
+    r"\bgarantie? (?:de gains?|de revenus?)\b", r"\brentes? à vie\b", r"\brentable à coup sûr\b",
+    r"\bn['’]importe qui peut (?:gagner|en vivre)\b", r"\btout le monde peut en vivre\b",
+    r"\b(?:rapporte|gagne)[^.?!\n]{0,40}à (?:tout le monde|n['’]importe qui)\b",
+    r"\b(?:gagn\w+|touch\w+|revenus?|argent|" + _CUR + r")[^.?!\n]{0,60}\bsans (?:aucun |le moindre )?efforts?\b",
+    r"\bsans (?:aucun |le moindre )?efforts?\b[^.?!\n]{0,60}(?:gagn\w+|revenus?|argent|" + _CUR + r")",
+    r"\b(?:gagn\w+|revenus?|argent|" + _CUR + r")[^.?!\n]{0,60}\bsans (?:rien faire|travailler)\b",
+    r"\bvive?z[^.?!\n]{0,40}sans travailler\b", r"\bvous rendre riches?\b", r"\bte rendre riche\b",
+    r"\bfaites fortune\b", r"\b(?:pour|comment|pouvez|allez) faire fortune\b",
+    r"\b(?:doublez|triplez|multipliez|boostez|augmentez) (?:vos|tes) (?:revenus|gains|ventes)\b",
+    r"\b(?:arrondi\w+|boucl\w+) (?:vos|tes) fins de mois\b", r"\bfaites comme (?:lui|elle|eux)\b",
+    r"\bcopiez (?:sa|leur) méthode\b", r"\binvestissez\b", r"\bplacez votre argent\b",
+    r"\bquittez votre (?:travail|job|emploi|patron)\b",
+    # Le vocabulaire des vendeurs de formations.
+    r"\b(?:ma|notre) formation\b", r"\binscrivez-vous\b", r"\bplaces limitées\b",
+    r"\blien (?:en|dans (?:la|ma)) bio\b", r"\bencaissez\b", r"\blancez votre business\b",
 ])
-HYPE_CAPS_RE = re.compile(r"\b(?:ALERTE(?: INFO)?|URGENT|FLASH|DERNIÈRE MINUTE)\b")
+HYPE_CAPS_RE = re.compile(r"\b(?:ALERTE(?: INFO)?|URGENT|FLASH|DERNI[ÈE]RE MINUTE|EXCLUSIF)\b|(?:^|\n)\s*INFO\s?:"
+                          r"|(?:^|\n)\s*(?i:alerte info)\b")
 
 # Les médias français que le bot lit ou peut citer malgré lui (voir filters.NEWS_OUTLETS).
 NEWS_OUTLETS = (
     "Numerama", "Frandroid", "01net", "Les Numériques", "Clubic", "Journal du Geek", "Presse-citron",
     "Siècle Digital", "Blog du Modérateur", "BDM", "Le Monde", "Le Figaro", "Les Échos", "Les Echos",
-    "Libération", "BFM", "BFMTV", "BFM Tech", "franceinfo", "France Info", "L'Usine Digitale", "Korben",
-    "Le Parisien", "20 Minutes", "Ouest-France", "Maddyness", "L'ADN", "Futura Sciences",
-    "Sciences et Avenir", "Phonandroid", "iGeneration", "MacGeneration", "Le Point", "L'Express", "TF1",
-    "France Inter", "Radio France", "RTL", "Europe 1", "Le Huffington Post", "HuffPost", "Konbini", "Usbek & Rica",
-    "Les Échos Start", "La Tribune", "ZDNet France", "Les Numériques",
+    "Libération", "BFM", "BFMTV", "BFM Tech", "franceinfo", "Franceinfo", "France Info", "L'Usine Digitale",
+    "L'Usine Nouvelle", "Korben", "Le Parisien", "20 Minutes", "Ouest-France", "Maddyness", "L'ADN",
+    "Futura Sciences", "Sciences et Avenir", "Phonandroid", "iGeneration", "MacGeneration", "Le Point",
+    "L'Express", "TF1", "France Inter", "Radio France", "RTL", "Europe 1", "Le Huffington Post", "HuffPost",
+    "Le HuffPost", "Konbini", "Usbek & Rica", "Les Échos Start", "La Tribune", "ZDNet France", "Journal du Net",
+    "JDN", "Gamekult", "Jeuxvideo.com", "Radio-Canada", "RTBF", "RTS", "LCI", "CNews", "France 24", "Mediapart",
+    "L'Obs", "Télérama", "Courrier international",
 )
+# Des noms qui sont aussi des mots de tous les jours : reconnus seulement juste après « selon »,
+# « d'après », « a confié à »… jamais comme sujet d'une phrase.
+OUTLETS_AFTER_ONLY = ("Fortune", "Capital", "Challenges", "Le Temps", "Le Soir", "Marianne", "JV", "Slate")
+# « L'ADN révèle… » (la molécule), « L'IGN a testé… » (l'institut), « Le Parisien explique sa méthode »
+# (un habitant de Paris) : suivis d'un verbe, ces noms ne désignent le média que devant « que ».
+OUTLETS_ALSO_WORDS = ("L'ADN", "IGN", "Le Parisien")
+# Entre « selon » et le nom : « le site The Verge », « nos confrères de Numerama », « les informations de ».
+OUTLET_KIND = (r"(?:(?:le|la|les|l['’]|un|une|ce|cette|nos confrères (?:de|du|des|d['’])|"
+               r"(?:les|des|une) (?:informations?|révélations?|chiffres) (?:de|du|des|d['’])) ?)?"
+               r"(?:(?:site|média|magazine|journal|quotidien|hebdomadaire|agence|chaîne|radio|blog)(?: [a-zà-ÿ]+){0,2} )?")
+_OF = r"(?:de |d['’]|(?=du |des |au |aux ))"
 OUTLET_BEFORE = (r"selon|d['’]après|rapporte|rapportent|révèle|révèlent|indique|indiquent|affirme|affirment|écrit|"
-                 r"écrivent|explique|expliquent|relaie|relaient|raconte|racontent|note|notent|"
-                 r"repérée?s? par|citée?s? par|interrogée?s? par|relayée?s? par|dans les colonnes (?:de|du|des)|"
-                 r"(?:un|une|l['’]) ?(?:article|enquête|test|reportage|interview|vidéo|analyse) (?:de|du|des|d['’])|"
+                 r"écrivent|explique|expliquent|relaie|relaient|raconte|racontent|note|notent|souligne|soulignent|"
+                 r"précise|précisent|confirme|confirment|détaille|rappelle|sources? ?:|(?:lue?s?|vue?s?|parue?s?) "
+                 r"(?:dans|sur|chez)|au micro (?:de|du|des|d['’])|"
+                 r"(?:repérée?s?|citée?s?|interrogée?s?|relayée?s?|révélée?s?|consultée?s?|contactée?s?|rapportée?s?) par|"
+                 r"dans les colonnes(?: de)?|l['’]information vient (?:de|du|des|d['’])|"
+                 r"(?:un|une|l['’]|le|la|les|ce|cette|des) ?(?:article|enquête|test|tests|reportage|interview|vidéo|"
+                 r"analyse|rapport|podcast|informations?|dépêche|scoop|papier|journalistes?|rédaction)s? " + _OF + r"|"
                  r"à en croire|comme l['’](?:a révélé|explique|a rapporté|écrit)")
-OUTLET_VERBS = (r"rapporte|a rapporté|révèle|a révélé|affirme|a affirmé|indique|a indiqué|écrit|a écrit|explique|"
-                r"a expliqué|a testé|a pu (?:consulter|tester|voir)|a repéré|a constaté|a appris|raconte|a raconté|"
-                r"a mené l['’]enquête|a enquêté")
+OUTLET_SAY = (r"(?:dit|déclar\w+|confi\w+|racont\w+|expliqu\w+|affirm\w+|assur\w+|indiqu\w+|précis\w+|répond\w*)"
+              r"(?:-t-(?:il|elle|on)|-(?:il|elle|on|ils|elles))?")
+OUTLET_VERBS = (r"rapporte|rapportent|a rapporté|révèle|révèlent|a révélé|ont révélé|affirme|affirment|a affirmé|"
+                r"indique|indiquent|a indiqué|écrit|écrivent|a écrit|explique|expliquent|a expliqué|a testé|ont testé|"
+                r"a pu (?:consulter|tester|voir|essayer|lire)|a repéré|a constaté|a appris|raconte|racontent|a raconté|"
+                r"a mené l['’]enquête|a enquêté|confirme|a confirmé|précise|souligne|a publié|s['’]est procurée?s?")
 NO_NAME_RE = re.compile(
     r"(?<![\w-])(?i:(?:selon|d['’]après) (?:un|une|des|la|les|plusieurs|certains) (?:article|articles|médias?|presse|"
-    r"journal|journaux|sites?|blogs?)|la presse (?:rapporte|affirme|révèle)|les médias (?:rapportent|affirment)|"
+    r"journal|journaux|sites?|blogs?)(?! (?:de vente|officiels?|de bord|intime|marchands?|d['’]annonces|web d|"
+    r"internet d|de rencontres?))|"
+    r"(?:selon|d['’]après) (?:le|ce|l['’]) ?(?:site|journal|quotidien|magazine|média|article|journaliste)"
+    r"(?! (?:officiel|web d|internet d|de |du |des |d['’]))|(?:selon|d['’]après) un journaliste|"
+    r"la presse (?:[a-zà-ÿ]+ )?(?:rapporte|affirme|révèle|parle)|"
+    r"(?:plusieurs|des|les|certains) médias (?:[a-zà-ÿ]+ )?(?:rapportent|affirment|révèlent|indiquent)|"
     r"(?:selon|d['’]après) la presse)(?![\w-])")
