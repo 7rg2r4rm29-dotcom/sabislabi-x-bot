@@ -365,7 +365,7 @@ OUTLET_BEFORE = (r"selon|d['’]après|rapporte|rapportent|révèle|révèlent|i
                  r"(?:repérée?s?|citée?s?|interrogée?s?|relayée?s?|révélée?s?|consultée?s?|contactée?s?|rapportée?s?) par|"
                  r"dans les colonnes(?: de)?|l['’]information vient (?:de|du|des|d['’])|"
                  r"(?:un|une|l['’]|le|la|les|ce|cette|des) ?(?:article|enquête|test|tests|reportage|interview|vidéo|"
-                 r"analyse|rapport|podcast|informations?|dépêche|scoop|papier|journalistes?|rédaction)s? " + _OF + r"|"
+                 r"analyse|rapport|podcast|informations?|infos?|dépêche|scoop|papier|journalistes?|rédaction)s? " + _OF + r"|"
                  r"à en croire|comme l['’](?:a révélé|explique|a rapporté|écrit)")
 OUTLET_SAY = (r"(?:dit|déclar\w+|confi\w+|racont\w+|expliqu\w+|affirm\w+|assur\w+|indiqu\w+|précis\w+|répond\w*)"
               r"(?:-t-(?:il|elle|on)|-(?:il|elle|on|ils|elles))?")

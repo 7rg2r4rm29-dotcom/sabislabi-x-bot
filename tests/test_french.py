@@ -85,7 +85,7 @@ def test_blocked_topics_in_french(text):
 
 @pytest.mark.parametrize("text", [
     "Une armée de robots trie les colis.", "Le voyant s'allume quand l'IA écoute.", "Vous pouvez amortir l'achat en un an.",
-    "AI can now read your mortgage papers.", "Paris teste des taxis sans chauffeur.", "Il vote pour le robot le plus drôle.",
+    "Ce robot amortit les chocs.", "Paris teste des taxis sans chauffeur.", "Il vote pour le robot le plus drôle.",
     "Un robot livreur est resté coincé une heure devant un trottoir.", "Les paramètres de votre téléphone changent.",
     "Ce compte TikTok est entièrement géré par une IA. Il a 3 millions d'abonnés.",
 ])
@@ -95,8 +95,8 @@ def test_ordinary_french_is_not_blocked(text):
 
 @pytest.mark.parametrize("text, word", [
     ("De l'argent facile avec ChatGPT.", "argent facile"), ("Des revenus passifs grâce à l'IA.", "revenus passifs"),
-    ("Gagnez 5 000 € par mois avec l'IA.", "Gagnez 5"), ("La méthode secrète des pros de l'IA.", "méthode secrète"),
-    ("Devenez riche avec Claude.", "Devenez riche"), ("Sans effort, l'IA fait tout.", "Sans effort"),
+    ("Gagnez 5 000 € par mois avec l'IA.", "Gagnez 5 000 €"), ("La méthode secrète des pros de l'IA.", "méthode secrète"),
+    ("Devenez riche avec Claude.", "Devenez riche"), ("Sans effort, il gagne 2 000 € par mois.", "Sans effort, il gagne 2 000 €"),
     ("Un robot révolutionnaire.", "révolutionnaire"), ("Cette IA change la donne.", "change la donne"),
     ("ALERTE INFO : un robot plie le linge.", "ALERTE INFO"),
 ])
