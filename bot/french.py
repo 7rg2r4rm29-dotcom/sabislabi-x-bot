@@ -178,8 +178,9 @@ _NOT_MODEL_NAMES = frozenset(
 
 def _product_word(word: str, start: int, text: str, sourced: bool = False) -> bool:
     """Un nom de produit devant un numéro (« iPhone », « Pixel », « Switch »), jamais un mot courant.
-    `sourced` (pour un post) : la source écrit ce mot juste devant le même chiffre ; il compte alors
-    aussi en tête de phrase (« Switch 2 256 Go : … »)."""
+    `sourced` (pour un post) : la source écrit ce mot en nom de produit (avec sa majuscule, hors tête de
+    phrase) juste devant le même chiffre ; il compte alors aussi en tête de phrase (« Switch 2 256 Go : … »),
+    jamais « Mardi 2 » ni « Entre 2 »."""
     if not re.search(r"[A-Z]", word) or re.search(r"\d", word) or word.lower() in _NOT_MODEL_NAMES:
         return False
     if not sourced and word[0].isupper() and not re.search(r"[A-Z]", word[1:]) \
@@ -201,7 +202,8 @@ def _model_split(m: re.Match, pairs: set[tuple[str, str]] | None = None) -> bool
     if not name:
         return False
     sourced = pairs is not None and (name.group(1).lower(), block.group(1)) in pairs
-    if not _product_word(name.group(1), name.start(1), m.string, sourced):
+    product = pairs is not None and (name.group(1).lower(), block.group(1), "product") in pairs
+    if not _product_word(name.group(1), name.start(1), m.string, product):
         return False
     if pairs is None:
         # Une source ne coupe que devant une taille de stockage (128, 256, 512 Go : « l'iPhone 17 256 Go »),
@@ -217,9 +219,10 @@ def _model_split(m: re.Match, pairs: set[tuple[str, str]] | None = None) -> bool
 _NAME_NUMBER_RE = re.compile(rf"(?<![\w-])([^\W\d_][\w-]*)[{SEP}]+(\d{{1,3}})(?![\d]|[.,]\d)")
 
 
-def model_pairs(text: str) -> set[tuple[str, str]]:
+def model_pairs(text: str) -> set[tuple[str, ...]]:
     """Les « nom chiffre » qu'un texte écrit (« iPhone 17 », « Switch 2 »), en minuscules : le chiffre
-    seul, ou suivi d'une taille quand la source elle-même y lit un numéro de modèle (« iPhone 17 256 Go »)."""
+    seul, ou suivi d'une taille quand la source elle-même y lit un numéro de modèle (« iPhone 17 256 Go »).
+    Quand le nom y est écrit en nom de produit (« la Switch 2 »), aussi (nom, chiffre, « product »)."""
     t = str(text or "")
     out: set[tuple[str, str]] = set()
     for m in _NAME_NUMBER_RE.finditer(t):
@@ -227,6 +230,8 @@ def model_pairs(text: str) -> set[tuple[str, str]]:
         if group and not _model_split(group):
             continue                         # « Netflix 4 500 Go » : 4 500, pas « Netflix 4 »
         out.add((m.group(1).lower(), m.group(2)))
+        if _product_word(m.group(1), m.start(1), t):
+            out.add((m.group(1).lower(), m.group(2), "product"))
     return out
 
 

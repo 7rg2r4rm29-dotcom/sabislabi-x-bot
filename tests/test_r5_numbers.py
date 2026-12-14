@@ -148,6 +148,9 @@ def test_a_post_opening_with_the_product_name_passes(post, src):
     ("Free 3 500 Go.", "Free offre 500 Go.", "3 500"),
     ("Total 3 500 Go.", "Total 500 Go.", "3 500"),
     ("Pixel 1 128 Go : le prix chute.", "Le Pixel 10 en version 128 Go baisse.", "1 128"),
+    # la source écrit le mot en tête de phrase : ce n'est pas un nom de produit
+    ("Mardi 2 500 Go offerts.", "Mardi 2 décembre, Free offre 500 Go.", "2 500"),
+    ("Entre 2 500 Go et plus.", "Entre 2 et 500 Go.", "2 500"),
 ])
 def test_a_sentence_initial_word_without_the_same_pair_is_still_one_number(post, src, shown):
     assert fr_check(post, src) == shown
