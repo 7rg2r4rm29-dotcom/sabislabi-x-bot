@@ -263,3 +263,18 @@ def test_story_thread_closing_line_unchanged(settings, state, items, genre):
     user = w._thread_user(genre, items[:1], [], "")
     assert "empty list" not in user[user.index("Write the thread now"):]
 
+
+
+# ---------------------------------------------------------------------------
+# P7 : un thread pas à pas tient en 7 tweets : trois ou quatre étapes
+# ---------------------------------------------------------------------------
+def test_howto_brief_asks_for_three_or_four_steps():
+    brief = FR.PICK_BRIEFS_EXTRA["thread-howto"]
+    assert "three to five steps" not in brief and "three or four steps" in brief
+
+
+@pytest.mark.parametrize("genre", ["method", "howto"])
+def test_lesson_angles_fit_in_the_tweet_maximum(genre):
+    angle = FR.THREAD_ANGLES[genre]
+    assert "three or four steps" in angle.lower()
+    assert f"{wmod.THREAD_MAX_TWEETS} tweets in all" in angle

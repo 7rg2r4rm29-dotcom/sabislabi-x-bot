@@ -159,7 +159,8 @@ THREAD_ANGLES = {
         "comment, étape par étape. » or the count of steps.\n"
         "- Then ONE step per tweet, in the order the article gives them: the tool, what they asked it, what "
         "they did with the result. Plain words; what one types goes between « ». Only steps the article "
-        "describes.\n"
+        "describes. Three or four steps, so that the thread holds in 7 tweets in all: when the article gives "
+        "more, keep the ones that matter most, or put two short ones in the same tweet.\n"
         "- One tweet: what it took and what is uncertain — the time, the failures, an audience they "
         "already had, the costs — as the article tells it. When the article says nothing about what it "
         "took, say only that the figures come from him or her (« d'après lui », « selon elle »).\n"
@@ -178,7 +179,8 @@ THREAD_ANGLES = {
         "demander à ChatGPT ce qui cloche. »), which tool, and whether it is free when the article says so. "
         "Its last line: the count of steps.\n"
         "- Then ONE step per tweet: where to tap, what to type (between « », short), what comes back. Only "
-        "what the stories say the tool does.\n"
+        "what the stories say the tool does. Three or four steps, so that the thread holds in 7 tweets in "
+        "all.\n"
         "- One tweet: the limit — what it gets wrong, what never to give it (passwords, bank details, "
         "someone else's papers), what is paid.\n"
         "- Last tweet: the takeaway in one line, and one question (« Vous l'essayez sur quoi en premier ? »).\n"
@@ -197,7 +199,7 @@ PICK_BRIEFS_EXTRA = {
     "thread-howto": ("Thread to prepare: ONE USEFUL THING TO DO WITH AI, STEP BY STEP. Pick the ONE story — an "
                      "official announcement, a hands-on test, a guide — about something an ordinary person can "
                      "do today with an AI tool they already have or can get for free, explained clearly enough "
-                     "to give three to five steps. Put it first, then up to {m} other headlines about the SAME "
+                     "to give three or four steps. Put it first, then up to {m} other headlines about the SAME "
                      "thing. Tools for programmers, paid professional software, or anything a parent could not "
                      "set up alone: no. If nothing fits, return an empty list."),
 }
