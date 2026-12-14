@@ -154,6 +154,29 @@ _TECH_TOPIC_RE = re.compile(r"\b(?:" + "|".join([
     r"macbooks?", r"ipads?", r"imacs?", r"vision pro",
 ]) + r")(?!\w)", re.I)
 
+_MONEY = (r"(?:[$£€]\s?\d[\d\s.,]*(?:k|m|bn|million|thousand)?|\d[\d\s.,]*\s?(?:k|m|millions?|milliers?)?\s?"
+          r"(?:€|\$|£|euros?|dollars?)|\d[\d\s.,]*\s?(?:millions?|milliers?)\s+d(?:e\s+|')(?:dollars|euros))")
+# Les formes resserrées du second pilier, partagées avec le coup de pouce (_WOW_RE).
+# De l'argent gagné par quelqu'un : un montant suit, et ce ne sont pas les résultats d'une
+# entreprise (« Microsoft a gagné 30 milliards au dernier trimestre », « 2 000 € par action »).
+_EARN_FR = (r"(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|près\s+de\s+|jusqu'à\s+|"
+            r"environ\s+)?" + _MONEY + r")(?![^.]{0,80}(?:trimestre|semestre|exercice|par action|en bourse|"
+            r"à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats))")
+# Un âge, seulement pour une personne (« un ado de 14 ans », « âgée de 16 ans », « À 17 ans, il… ») ;
+# jamais « un contrat de 10 ans », « une garantie de 5 ans », « la majorité numérique à 15 ans ».
+_AGE_FR = (r"(?:(?:ado(?:lescent)?e?s?|étudiante?s?|lycéen(?:ne)?s?|collégien(?:ne)?s?|garçons?|filles?|"
+           r"enfants?|jeunes?|retraitée?s?|femmes?|hommes?|mères?|pères?|youtubeu\w+|créat(?:eur|rice)s?)\s+"
+           r"de\s+\d{1,2}\s+ans|âgée?s?\s+de\s+\d{1,2}\s+ans|"
+           r"à\s+\d{1,2}\s+ans\s*,\s*(?:il|elle|ils|elles|ce|cette|un|une|son|sa)(?!\w))")
+# Une audience, seulement près du compte d'un créateur (pas les abonnés de Netflix, de Free ou de Canal+).
+_AUDIENCE_FR = (r"(?:(?:(?:un|le|ce|son|sa|leur|du)\s+compte|(?:sa|son|leur|cette|une)\s+chaîne|TikTok|YouTube|"
+                r"Instagram|Twitch|influenceu\w+|créat(?:eur|rice)s?|youtubeu\w+|tiktokeu\w+)(?!\w)[^.]{0,60}?"
+                r"\babonnés|abonnés\s+sur\s+(?:TikTok|YouTube|Instagram|Twitch|Snapchat)|"
+                r"abonnés\s+(?:à|sur)\s+(?:sa|son|leur|une?|la|le)\s+(?:chaîne|compte))")
+_AUDIENCE_EN = (r"(?:(?:accounts?|channels?|creators?|influencers?|YouTubers?|TikTokers?|streamers?|bands?|"
+                r"artists?|singers?|YouTube|TikTok|Instagram|Twitch)(?!\w)[^.]{0,60}?\b(?:followers|subscribers)|"
+                r"(?:followers|subscribers)\s+on\s+(?:YouTube|TikTok|Instagram|Twitch))")
+_AI_TOOL = r"(?:AI|ChatGPT|Claude|Gemini|Copilot|Midjourney|Grok|Perplexity|Sora)"
 # Le compte doit INTRIGUER le grand public : coup de pouce aux actus qui font dire
 # « attends, quoi ? » (un robot, une première mondiale, quelque chose qui remplace un
 # geste de tous les jours, un nom que tout le monde connaît), frein à celles pour
@@ -177,7 +200,7 @@ _WOW_RE = re.compile(r"\b(?:" + "|".join([
     # audience avec l'IA, et les modes d'emploi.
     r"side hustles?", r"side gigs?", r"\d+[- ]year[- ]old", r"teen(?:ager)?s?", r"AI influencers?",
     r"AI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|models?|songs?|videos?)",
-    r"virtual influencers?", r"followers", r"subscribers", r"went viral", r"how to use", r"here'?s how",
+    r"virtual influencers?", _AUDIENCE_EN, r"went viral", r"how to use", r"here'?s how",
     r"step[- ]by[- ]step", r"using (?:ChatGPT|Claude|Gemini|AI) to", r"built (?:an? )?\w+ with (?:AI|ChatGPT|Claude)",
     r"vibe[- ]cod\w+",
     # Les mêmes mots, dans les flux en français.
@@ -187,14 +210,9 @@ _WOW_RE = re.compile(r"\b(?:" + "|".join([
     r"dévoil(?:e|ent|é|ée|és|ées)", r"remplac(?:e|ent|er|é|ée|és|ées)", r"cerveau", r"implants?", r"prothèses?",
     r"arnaques?", r"piratée?s?", r"imprim\w+ en 3D",
     r"science-fiction", r"prototypes?", r"votre (?:téléphone|voix|visage|voiture|maison|travail)", r"vos enfants",
-    # Une audience (pas les abonnés d'un opérateur), de l'argent gagné par quelqu'un (pas en Bourse),
-    # un âge (pas « 2 ans de mises à jour » ni « garantie 5 ans »).
-    r"millions? d'abonnés", r"\d+(?:[.,]\d+)? ?[MK] d'abonnés",
-    r"abonnés sur (?:TikTok|YouTube|Instagram|Twitch|Snapchat)",
-    r"a gagné(?![^.]{0,30}(?:%|en bourse|à wall street))",
-    r"gagne \d(?![\d\s.,]*%)(?![^.]{0,30}(?:en bourse|à wall street))",
-    r"(?<!plus )(?<!moins )(?<!près )de \d{1,2} ans", r"à \d{1,2} ans", r"âgée? de \d{1,2} ans",
-    r"(?<!y a )\d{1,2} ans(?=,)",
+    # Une audience près du compte d'un créateur, de l'argent gagné par quelqu'un (un montant, pas les
+    # résultats d'une entreprise), l'âge d'une personne : les mêmes formes que PILLAR_RE.
+    _AUDIENCE_FR, _EARN_FR, _AGE_FR,
     r"comment utiliser", r"voici comment", r"astuces?", r"étape par étape",
     r"(?:créé|généré)(?:e|s|es)? (?:avec|par) (?:l'|une? )?IA", r"influenceu\w+ (?:IA|virtuel\w*)",
     r"impression 3D", r"record du monde", r"quantiques?", r"exosquelettes?", r"humanoïdes?",
@@ -222,29 +240,6 @@ _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
 # audience avec l'IA, et les modes d'emploi. Lu sur le titre et le début du résumé (300 caractères).
 # Sert à réserver une part de la liste des threads et des vidéos du compte en français à ces
 # histoires, rares, qui restent bonnes une semaine (top_for("lesson", …)).
-_MONEY = (r"(?:[$£€]\s?\d[\d\s.,]*(?:k|m|bn|million|thousand)?|\d[\d\s.,]*\s?(?:k|m|millions?|milliers?)?\s?"
-          r"(?:€|\$|euros?|dollars?)|\d[\d\s.,]*\s?(?:millions?|milliers?)\s+d(?:e\s+|')(?:dollars|euros))")
-# Les formes resserrées du second pilier, partagées avec le coup de pouce (_WOW_RE).
-# De l'argent gagné par quelqu'un : un montant suit, et ce ne sont pas les résultats d'une
-# entreprise (« Microsoft a gagné 30 milliards au dernier trimestre », « 2 000 € par action »).
-_EARN_FR = (r"(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|près\s+de\s+|jusqu'à\s+|"
-            r"environ\s+)?" + _MONEY + r")(?![^.]{0,80}(?:trimestre|semestre|exercice|par action|en bourse|"
-            r"à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats))")
-# Un âge, seulement pour une personne (« un ado de 14 ans », « âgée de 16 ans », « À 17 ans, il… ») ;
-# jamais « un contrat de 10 ans », « une garantie de 5 ans », « la majorité numérique à 15 ans ».
-_AGE_FR = (r"(?:(?:ado(?:lescent)?e?s?|étudiante?s?|lycéen(?:ne)?s?|collégien(?:ne)?s?|garçons?|filles?|"
-           r"enfants?|jeunes?|retraitée?s?|femmes?|hommes?|mères?|pères?|youtubeu\w+|créat(?:eur|rice)s?)\s+"
-           r"de\s+\d{1,2}\s+ans|âgée?s?\s+de\s+\d{1,2}\s+ans|"
-           r"à\s+\d{1,2}\s+ans\s*,\s*(?:il|elle|ils|elles|ce|cette|un|une|son|sa)(?!\w))")
-# Une audience, seulement près du compte d'un créateur (pas les abonnés de Netflix, de Free ou de Canal+).
-_AUDIENCE_FR = (r"(?:(?:(?:un|le|ce|son|sa|leur|du)\s+compte|(?:sa|son|leur|cette|une)\s+chaîne|TikTok|YouTube|"
-                r"Instagram|Twitch|influenceu\w+|créat(?:eur|rice)s?|youtubeu\w+|tiktokeu\w+)(?!\w)[^.]{0,60}?"
-                r"\babonnés|abonnés\s+sur\s+(?:TikTok|YouTube|Instagram|Twitch|Snapchat)|"
-                r"abonnés\s+(?:à|sur)\s+(?:sa|son|leur|une?|la|le)\s+(?:chaîne|compte))")
-_AUDIENCE_EN = (r"(?:(?:accounts?|channels?|creators?|influencers?|YouTubers?|TikTokers?|streamers?|bands?|"
-                r"artists?|singers?|YouTube|TikTok|Instagram|Twitch)(?!\w)[^.]{0,60}?\b(?:followers|subscribers)|"
-                r"(?:followers|subscribers)\s+on\s+(?:YouTube|TikTok|Instagram|Twitch))")
-_AI_TOOL = r"(?:AI|ChatGPT|Claude|Gemini|Copilot|Midjourney|Grok|Perplexity|Sora)"
 PILLAR_RE = re.compile("|".join([
     # En anglais
     r"\bside (?:hustles?|gigs?|projects?)\b", r"\b\d{1,2}[- ]year[- ]olds?\b",

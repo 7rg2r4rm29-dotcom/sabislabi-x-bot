@@ -184,3 +184,33 @@ def test_french_funding_titles_are_insider_news(title):
 def test_english_start_up_scores_do_not_move(title, summary, factor):
     assert sources.audience_factor(_item(title, summary)) == pytest.approx(factor)
 
+
+# ---------------------------------------------------------------------------
+# 5. Le coup de pouce : les mêmes formes resserrées
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("title", [
+    "Une garantie de 5 ans pour les batteries de la Renault 5",
+    "OpenAI et Microsoft signent un contrat de 10 ans",
+    "Netflix revendique 300 millions d'abonnés",
+    "Free dépasse les 15 millions d'abonnés à la fibre",
+    "Microsoft a gagné 30 milliards de dollars au dernier trimestre",
+    "Google a gagné la bataille des navigateurs",
+    "La majorité numérique à 15 ans votée",
+    "Netflix gains 9 million subscribers",
+    "Elon Musk loses 2 million followers on X",
+])
+def test_no_boost_for_ordinary_ages_audiences_and_earnings(title):
+    assert sources.audience_factor(_item(title)) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("title", [
+    "Un ado de 14 ans a fait fortune avec une appli",
+    "À 17 ans, elle crée une appli qui cartonne",
+    "Ce créateur a 3 millions d'abonnés sur TikTok",
+    "Elle gagne 3 000 € par mois avec ses vidéos",
+    "Elle a gagné 120 000 € en vendant des coloriages",
+    "Une lycéenne âgée de 16 ans invente un capteur",
+    "This AI influencer has 3 million followers on Instagram",
+])
+def test_boost_for_a_person_and_a_creator(title):
+    assert sources.audience_factor(_item(title)) == pytest.approx(sources.WOW_BOOST)
