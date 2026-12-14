@@ -95,7 +95,7 @@ WEEK_RULE = ("RULE: a story already told this week (same product, same person, s
              "follow-up is allowed only when an article brings a real new fact: the reason must then start "
              "with \"suite :\" and name that fact.\n\n")
 MAX_ITEMS_PICK = 120      # titres montrés au « rédacteur en chef » (Claude) pour choisir l'histoire
-EDITOR_CONTEXT_MAX = 4500  # ce qui marche + tendances du jour, montrés à la rédaction en chef
+EDITOR_CONTEXT_MAX = 6000  # consignes de l'agent, posts qui décollent, ce qui marche, tendances (rédaction en chef)
 PERF_MAX = 3000            # notes de performance + modèles de style, montrés au rédacteur
 HEADLINE_SUMMARY = 220    # caractères du résumé montrés sous chaque titre
 MAX_STORIES_POST = 4      # histoires retenues pour un post (3 + un 2e site pour la première) : lues en entier
@@ -140,6 +140,64 @@ def is_page_url(url: str) -> bool:
     """Page d'actu qu'on peut lire (texte, photo) : http(s), jamais un post X."""
     host = _host(url)
     return bool(host) and not _host_in(host, BLOCKED_PAGE_DOMAINS)
+
+
+# ---------------------------------------------------------------------------
+# Le contexte de la rédaction en chef (relecture du 14/12/2026) : les blocs courts et décisifs
+# d'abord — les consignes de l'agent d'analyse, nos posts qui décollent, ce qui marche —, les
+# tendances du jour en dernier. Seules les tendances sont raccourcies, ligne par ligne : avant,
+# le texte entier était coupé à 4 500 caractères et les consignes, placées en dernier, ne
+# parvenaient jamais à la rédaction en chef.
+# ---------------------------------------------------------------------------
+def _whole_lines(text: str, room: int) -> str:
+    """Le début de `text` en lignes entières, sans dépasser `room` caractères."""
+    if len(text) <= room:
+        return text
+    out: list[str] = []
+    size = 0
+    for line in text.splitlines():
+        add = len(line) + (1 if out else 0)
+        if size + add > room:
+            break
+        out.append(line)
+        size += add
+    return "\n".join(out)
+
+
+def editor_context(*, strategy: str = "", momentum: str = "", notes: str = "", trends: str = "",
+                   cap: int = EDITOR_CONTEXT_MAX) -> str:
+    """Les blocs de la rédaction en chef, dans l'ordre des priorités, `cap` caractères au plus."""
+    head = "\n\n".join(b.strip() for b in (strategy, momentum, notes) if b and b.strip())
+    head = _whole_lines(head, cap)
+    trends = (trends or "").strip()
+    room = cap - len(head) - (2 if head else 0)
+    if len(trends) > room:
+        trends = _whole_lines(trends, room)
+        if "\n" not in trends:          # raccourci au titre seul, sans une tendance : rien
+            trends = ""
+    return "\n\n".join(b for b in (head, trends) if b)
+
+
+def gather_editor_context(analytics, trends, strategist, *, test: bool = False) -> str:
+    """Réunit les blocs de la rédaction en chef, pour le bot en service comme pour --preview.
+    Un post d'essai (`test`) ne reçoit ni les posts qui décollent ni les consignes de l'agent :
+    il cherche autre chose. Une pièce en panne est sautée, jamais le tout."""
+    parts = {"notes": "", "momentum": "", "trends": "", "strategy": ""}
+
+    def take(key: str, fn, *args, what: str) -> None:
+        if not callable(fn):
+            return
+        try:
+            parts[key] = str(fn(*args) or "")
+        except Exception as e:  # noqa: BLE001
+            log.warning("%s indisponible(s) (%s)", what, e)
+
+    take("notes", getattr(analytics, "editor_notes", None), test, what="Ce qui marche : notes")
+    if not test:
+        take("momentum", getattr(analytics, "momentum_notes", None), what="Posts qui décollent : notes")
+        take("strategy", getattr(strategist, "editor_block", None), what="Consignes de l'agent d'analyse")
+    take("trends", getattr(trends, "block", None), what="Tendances")
+    return editor_context(**parts)
 
 
 # ---------------------------------------------------------------------------
@@ -1763,7 +1821,7 @@ class Writer:
         rule = WEEK_RULE if brief != "thread-weekly" else ""
         recent_b = week + full + (rule if (week or full) else "")
         context = (self.editor_context or "").strip()
-        context_b = f"{context[:EDITOR_CONTEXT_MAX]}\n\n" if context else ""
+        context_b = f"{_whole_lines(context, EDITOR_CONTEXT_MAX)}\n\n" if context else ""
         avoid_b = f"{avoid.strip()}\n\n" if (avoid or "").strip() else ""
         user = (f"{text}\n\nHEADLINES (numbered; source · age — title — first words):\n"
                 f"{self._headlines_block(pool)}\n\n{recent_b}{avoid_b}{context_b}"

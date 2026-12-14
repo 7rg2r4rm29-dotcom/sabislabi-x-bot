@@ -903,29 +903,13 @@ class Bot:
         jamais ce qui pourrait marcher mieux. Les posts « à chaud » et les 🔄 nouvelles
         versions suivent toujours ce qui marche. Retourne (notes du rédacteur, essai ?)."""
         test = bool(test_ok and self.style_rng.random() < STYLE_TEST_SHARE)
-        blocks: list[str] = []
-        fn = getattr(self.analytics, "editor_notes", None)
-        if callable(fn):
-            try:
-                blocks.append(fn(test) or "")
-            except Exception as e:  # noqa: BLE001
-                log.warning("Ce qui marche : notes indisponibles (%s)", e)
-        momentum = getattr(self.analytics, "momentum_notes", None)
-        if callable(momentum) and not test:              # un post d'essai cherche autre chose
-            try:
-                blocks.append(momentum() or "")          # nos posts qui décollent en ce moment
-            except Exception as e:  # noqa: BLE001
-                log.warning("Posts qui décollent : notes indisponibles (%s)", e)
-        if self.trends is not None:
-            try:
-                blocks.append(self.trends.block() or "")
-            except Exception as e:  # noqa: BLE001
-                log.warning("Tendances indisponibles (%s)", e)
-        if self.strategist is not None and not test:
-            blocks.append(self.strategist.editor_block() or "")      # les consignes de l'agent d'analyse
+        # Les consignes de l'agent, nos posts qui décollent, ce qui marche, puis les tendances du jour
+        # (seules raccourcies s'il le faut) : writer.gather_editor_context, le même que pour --preview.
+        from .writer import gather_editor_context
+        context = gather_editor_context(self.analytics, self.trends, self.strategist, test=test)
         setter = getattr(self.writer, "set_editor_context", None)
         if callable(setter):
-            setter("\n\n".join(b.strip() for b in blocks if b and b.strip()))
+            setter(context)
         log.info("Rédaction %s : %s", kind,
                  "post d'essai (autre chose que ce qui marche)" if test else "suit ce qui marche")
         return self._perf(test), test

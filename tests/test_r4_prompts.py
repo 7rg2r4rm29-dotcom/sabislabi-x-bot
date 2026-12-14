@@ -6,6 +6,9 @@ import pytest
 
 from bot import prompts_fr as FR
 from bot import writer as wmod
+from tests.test_writer import items, make_writer, pick  # noqa: F401
+from tests.test_scheduler import (EditorWriter, StubStrategist, WorksAnalytics, _Draw, parts,  # noqa: F401
+                                  strategy_bot)
 
 
 def _open(name: str):
@@ -48,3 +51,109 @@ def test_the_sober_rule_wins_over_the_closing_question_of_a_thread():
 def test_closed_and_english_prompts_do_not_change_for_p1():
     assert FR.MISFORTUNES not in wmod._FRENCH_SET["SYSTEM_PROMPT"]
     assert FR.MISFORTUNES not in wmod.SYSTEM_PROMPT and FR.MISFORTUNES not in wmod.FACTCHECK_PROMPT
+
+
+# ---------------------------------------------------------------------------
+# P2 / F3 : le contexte de la rédaction en chef, dans l'ordre des priorités
+# ---------------------------------------------------------------------------
+STRAT = ("STRATEGY FOR CHOOSING STORIES (decided on December 13 from our own numbers):\n"
+         "- Prefer a machine doing something astonishing over a feature announcement.")
+MOMENTUM = "TAKING OFF RIGHT NOW (our posts of the last 72 hours):\n- \"Billy joue à GTA 6 par la pensée\" (8.0x)"
+NOTES = "WHAT WORKS ON THIS ACCOUNT (our own numbers):\n- Stories our readers react to: video games (1.3x, 6 posts)."
+# Un bloc de tendances aussi long que celui du serveur le 14/12 (7 lignes, environ 3 700 caractères) et plus.
+TRENDS = "TRENDING TODAY — what the public searches, reads and likes right now:\n" + "\n".join(
+    f"- Trend line {i}: " + "x" * 540 for i in range(12))
+
+
+def test_editor_context_order_is_strategy_momentum_notes_trends():
+    ctx = wmod.editor_context(notes=NOTES, momentum=MOMENTUM, trends=TRENDS, strategy=STRAT)
+    assert ctx.index("STRATEGY FOR CHOOSING") < ctx.index("TAKING OFF") < ctx.index("WHAT WORKS") \
+        < ctx.index("TRENDING TODAY")
+    assert len(ctx) <= wmod.EDITOR_CONTEXT_MAX
+
+
+def test_only_the_trends_are_trimmed_and_on_a_line_boundary():
+    ctx = wmod.editor_context(notes=NOTES, momentum=MOMENTUM, trends=TRENDS, strategy=STRAT)
+    assert STRAT in ctx and MOMENTUM in ctx and NOTES in ctx
+    trends_part = ctx[ctx.index("TRENDING TODAY"):]
+    kept = trends_part.splitlines()
+    assert 1 < len(kept) < len(TRENDS.splitlines())
+    assert all(line in TRENDS.splitlines() for line in kept)      # que des lignes entières
+
+
+def test_trends_with_no_room_for_one_line_are_left_out():
+    big = "WHAT WORKS ON THIS ACCOUNT:\n" + "\n".join("- " + "y" * 200 for _ in range(28))
+    ctx = wmod.editor_context(notes=big, trends=TRENDS)
+    assert "TRENDING TODAY" not in ctx and ctx == big
+
+
+def test_cap_is_about_6000_characters():
+    assert 5500 <= wmod.EDITOR_CONTEXT_MAX <= 7000
+
+
+def test_the_strategy_reaches_the_pick_prompt_even_with_long_trends(settings, state, items):
+    w, llm = make_writer(settings, state, {"pick-": pick()})
+    w.set_editor_context(wmod.editor_context(notes=NOTES, momentum=MOMENTUM, trends=TRENDS, strategy=STRAT))
+    w._pick("news", items, 1)
+    user = llm.calls[0]["user"]
+    assert "STRATEGY FOR CHOOSING STORIES" in user and "TAKING OFF" in user and "WHAT WORKS" in user
+    assert "Trend line 0" in user
+
+
+class _Analytics:
+    def editor_notes(self, explore=False):
+        return NOTES
+
+    def momentum_notes(self):
+        return MOMENTUM
+
+
+class _Trends:
+    def block(self):
+        return TRENDS
+
+
+class _Strategist:
+    def editor_block(self):
+        return STRAT
+
+
+def test_gathered_context_follows_the_test_flag():
+    full = wmod.gather_editor_context(_Analytics(), _Trends(), _Strategist(), test=False)
+    assert "STRATEGY FOR CHOOSING" in full and "TAKING OFF" in full
+    test = wmod.gather_editor_context(_Analytics(), _Trends(), _Strategist(), test=True)
+    assert "STRATEGY FOR CHOOSING" not in test and "TAKING OFF" not in test and "WHAT WORKS" in test
+
+
+def test_gathered_context_survives_broken_parts():
+    class Broken:
+        def editor_notes(self, explore=False):
+            raise RuntimeError("panne")
+
+        def momentum_notes(self):
+            raise RuntimeError("panne")
+
+        def block(self):
+            raise RuntimeError("panne")
+
+    assert wmod.gather_editor_context(Broken(), Broken(), _Strategist()) == STRAT
+    assert wmod.gather_editor_context(None, None, None) == ""
+
+
+def test_the_live_bot_gives_the_editor_the_strategy_first(settings, state, budget, parts):
+    class Works(WorksAnalytics):
+        def editor_notes(self, explore=False):
+            return NOTES
+
+        def momentum_notes(self):
+            return MOMENTUM
+
+    writer = EditorWriter()
+    bot = strategy_bot(settings, state, budget, parts, StubStrategist(due=False), writer=writer, analytics=Works())
+    bot.trends = _Trends()
+    bot.style_rng = _Draw(0.9)                                    # pas un post d'essai
+    bot._context("news")
+    ctx = writer.editor_context
+    assert ctx.index("STRATEGY FOR CHOOSING") < ctx.index("TAKING OFF") < ctx.index("WHAT WORKS") \
+        < ctx.index("TRENDING TODAY")
+    assert len(ctx) <= wmod.EDITOR_CONTEXT_MAX
