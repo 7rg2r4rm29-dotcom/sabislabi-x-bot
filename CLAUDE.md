@@ -583,7 +583,7 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
 - **Tests** : `python -m pytest -q -p no:cacheprovider`. Ils ne touchent jamais le réseau ; Claude, X et
   Telegram sont simulés (pages, photos et vidéos aussi ; les tests de découpage lancent le vrai ffmpeg sur
   une vidéo fabriquée sur place ; Wikimedia aussi ; les vidéos explicatives sont fabriquées en petit avec
-  le vrai ffmpeg) ; 1906 tests sur le Mac au 08/12/2026 (sans ceux de l'installateur). Sur le Mac, les tests
+  le vrai ffmpeg) ; 3 869 tests sur le Mac au 14/12/2026 (sans ceux de l'installateur), 3 900 sur le serveur. Sur le Mac, les tests
   de l'installateur (`tests/test_deploy_scripts.py`) sont sautés, faute de `flock` : pour les voir avant
   d'installer, envoyer une copie du code dans un dossier temporaire du serveur et y lancer pytest avec
   le `.venv` du bot (4 min 30), ou lancer ceux de `migrate` sur le Mac avec un faux `flock` dans le PATH.
@@ -653,12 +653,14 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
 ## 8. État au 14/12/2026, limites connues, pistes
 
 - **Sujets ouverts et « ce qui décolle », après une relecture complète par des agents — installé le
-  14/12/2026 à __INSTALL__** (décisions du propriétaire du 08/12/2026, section 1) :
+  14/12/2026 à 21 h 35** (`c636688`) (décisions du propriétaire du 08/12/2026, section 1) :
   - **Ce qui est installé** : `OPEN_TOPICS=true` (posé par `migrate_env_v2.sh`) ; le code ne refuse plus
     que sa liste, le suicide et les violences sexuelles, les paris, les promesses de gain, le nom d'un
     média et le jargon ; un malheur se raconte sobrement, une machine qui aide garde le ton du compte
     (section 3) ; la rédaction en chef voit les posts qui décollent et les posts des 7 derniers jours ;
-    les histoires « formation » repérées avec précision ; 01net retiré (section 4). __TESTS__
+    les histoires « formation » repérées avec précision ; 01net retiré (section 4). 3 900 tests verts sur
+    le serveur (7 min 45), 3 869 sur le Mac, `--check` au vert (voix française comprise), aucun
+    avertissement après le redémarrage ; `OPEN_TOPICS=true` ajouté par l'installateur.
   - **Comment ça a été vérifié** (13 et 14/12) : une relecture indépendante par trois agents
     (garde-fous, chaîne de rédaction, consignes), puis six tours de corrections, chacune attaquée par un
     agent sceptique sur de vraies données : les 1 161 titres relevés le 14/12 sur les flux du serveur et
@@ -709,6 +711,12 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     le post épinglé est encore l'ancien thread anglais du 24/11 (GTA VI joué par la pensée). Proposé au
     propriétaire : épingler la version française, « Paralysé des bras et des jambes, Billy a joué au jeu
     vidéo GTA 6. Par la pensée. » (08/12, 77 vues, notre meilleur post en français à ce jour).
+  - **Agent d'analyse, 14/12 à 19 h 46** (encore l'ancienne version) : première analyse sur les posts en
+    français (32 mesurés) ; l'agent spécialiste a relu le code de X (56 réglages). 3 consignes de choix
+    adoptées : une marque, une appli ou un jeu que les Français connaissent plutôt qu'un labo inconnu (15
+    posts) ; l'IA qu'on peut essayer soi-même plutôt que les robots et voitures-concepts (6 posts) ; les
+    histoires qu'on enverrait à quelqu'un de précis (l'algorithme). 4 consignes écartées par le relecteur.
+    Les réactions restent très rares (6 en tout sur 32 posts).
   - **Toujours à demander au propriétaire** : le rapport « under the hood » de novembre (x.com, c'est
     lui qui l'ouvre et envoie une capture).
   - **Incidents de session** : la session a été coupée par des erreurs de l'application les 13 et 14/12 ;
