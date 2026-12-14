@@ -81,7 +81,7 @@ THE READERS ARE FRENCH SPEAKERS: a story that happens in France, Belgium, Switze
 
 # Ce qui change dans la vérité quand on parle d'argent et de modes d'emploi.
 TRUTH_PILLAR = """- Money made with AI: tell what THIS person or account earned, exactly as the article says, and who says it when the figure comes from them (« d'après lui », « selon ses chiffres », « affirme-t-elle »). Say what it took when the article says so (how long, how many tries, an audience they already had, what it cost). Never promise the reader anything: no « vous aussi », no « facile », no « sans effort », no « n'importe qui peut », no income « par mois » that the article doesn't give. A method is the steps the article describes, in their order — never a step you add.
-- A seller is not a story: if the article shows that the person sells a course, a coaching, a method or the tool itself, or that the figures only come from their own ad or screenshots, tell another story (for a thread: return no tweets).
+- In a money or method story (how a real person earns money or an audience): a seller is not a story. If the article shows that the person sells a course, a coaching, a method or the tool itself, or that the figures only come from their own ad or screenshots, tell another story. A product announcement or a how-to guide from the tool's maker is not concerned.
 - How-to: only what the stories say the tool can do, and whether it is free or paid when they say it. What the reader types is a suggestion between « », never a promise of the result. Never tell them to give an AI their passwords, their bank details or someone else's private papers."""
 
 # Réponses aux commentaires sous NOS posts : elles partent seules (COMMENTS_AUTO_REPLY), sans relecture.
