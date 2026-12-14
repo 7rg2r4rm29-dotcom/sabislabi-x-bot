@@ -206,3 +206,31 @@ def test_how_tos_that_remove_something_else_are_lessons(title):
 ])
 def test_how_tos_to_remove_the_tool_or_use_a_leak_are_not_lessons(title):
     assert not sources.is_pillar(_item(title))
+
+
+# ---------------------------------------------------------------------------
+# 6. Des audiences qui grandissent, et « devenu millionnaire avec l'IA »
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("title", [
+    "Cette créatrice IA vient de passer le cap du million d'abonnés",
+    "Cette créatrice IA a franchi le cap des 500 000 abonnés",
+    "This creator amassed 2 million followers with AI art",
+    "This AI influencer boasts 3 million followers",
+    "A 14-year-old girl has become a millionaire with AI",
+    "This mom became a millionaire with ChatGPT",
+    "Cette mère de famille est devenue millionnaire grâce à ChatGPT",
+    "Cette chaîne YouTube de cuisine générée par IA atteint 2 millions d'abonnés",
+])
+def test_creator_success_stories_are_lessons(title):
+    assert sources.is_pillar(_item(title))
+
+
+@pytest.mark.parametrize("title", [
+    "TikTok passe le cap du milliard d'abonnés",
+    "Netflix franchit le cap des 300 millions d'abonnés grâce à l'IA",
+    "Un ado de 16 ans est devenu millionnaire au poker en ligne",
+    "A 16-year-old became a millionaire playing Fortnite",
+    "This mom became a millionaire after winning the lottery, now she uses AI",
+])
+def test_platforms_and_fortunes_without_ai_are_not_lessons(title):
+    assert not sources.is_pillar(_item(title))

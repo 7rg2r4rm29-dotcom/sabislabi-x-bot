@@ -230,12 +230,13 @@ _CREATOR_FR = r"(?:créat(?:eur|rice)|influenceu(?:r|se)|youtubeu(?:r|se)|tiktok
 # « perd », « banni », « ses abonnés furieux » (voir aussi _PILLAR_TROUBLE_RE).
 _GROWTH_FR = (r"\b(?:atteint|atteignent|dépassen?t?|(?:a|ont|avait|avaient)\s+(?:gagné|atteint|dépassé|franchi)|"
               r"gagnen?t?|compten?t?|réunit|réunissent|rassemblen?t?|cartonnen?t?|grimpen?t?|passen?t?\s+la\s+barre|"
-              r"franchit|(?:a|ont|avait|avaient)(?=\s+(?:déjà\s+|plus\s+de\s+|près\s+de\s+|environ\s+)?\d))\b")
+              r"(?:passer|passen?t?|(?:a|ont)\s+passé|franchir|franchi(?:t|ssent)?|(?:a|ont)\s+franchi)\s+le\s+cap|"
+              r"cumulen?t?|franchit|(?:a|ont|avait|avaient)(?=\s+(?:déjà\s+|plus\s+de\s+|près\s+de\s+|environ\s+)?\d))\b")
 _GROWN_FR = r"[^.!?]{0,60}?" + _GROWTH_FR + r"[^.!?]{0,40}?\babonnés"
 _AUDIENCE_FR = (r"(?:\b(?:son|sa|ce|cette)\s+(?:compte|chaîne)\s+(?:(?:TikTok|YouTube|Instagram|Twitch|Snapchat)\b"
                 # pas le compte d'une institution ou d'une marque : « Ce compte TikTok de McDonald's »
                 r"(?!\s+(?:de\b|d'|du\b|des\b))|"
-                r"[^.!?]{0,30}?\b(?:IA|intelligence artificielle)\b)" + _GROWN_FR + r"|"
+                r"[^.!?]{0,60}?\b(?:IA|intelligence artificielle)\b)" + _GROWN_FR + r"|"
                 r"\b(?:un|une|ce|cet|cette|le|la|l')\s?" + _CREATOR_FR + r"(?:\s+(?:IA|virtuel(?:le)?))?\b" +
                 _GROWN_FR + r"|"
                 r"\b(?:il|elle)\b" + _GROWN_FR + r"\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b|"
@@ -243,6 +244,7 @@ _AUDIENCE_FR = (r"(?:\b(?:son|sa|ce|cette)\s+(?:compte|chaîne)\s+(?:(?:TikTok|Y
                 _GROWTH_FR + r"[^.!?]{0,40}?\babonnés\s+sur\s+(?:sa|son)\s+(?:chaîne|compte))")
 _AI_WORD_EN = r"(?:AI|ChatGPT|" + _CLAUDE + r"|Gemini|Copilot|Midjourney|Sora|Grok)"
 _GROWTH_EN = (r"\b(?:hits?|passe[sd]|reache[sd]|gain(?:s|ed)|grew|grows|tops|topped|surpasse[sd]|crosse[sd]|"
+              r"amass(?:es|ed)?|boasts?|"
               r"(?:has|have|had|now\s+has)(?=\s+(?:over\s+|more\s+than\s+|nearly\s+|about\s+|almost\s+)?\d))\b")
 _GROWN_EN = r"[^.!?]{0,60}?" + _GROWTH_EN + r"[^.!?]{0,40}?\b(?:followers|subscribers)"
 _AUDIENCE_EN = (r"(?:\b(?:his|her|their)\s+(?:(?:AI[- ]\w+|YouTube|TikTok|Instagram|Twitch)\s+){0,2}(?:channel|account)\b" +
@@ -345,7 +347,8 @@ _PILLAR_STORY_PARTS = [
     r"\b\d{1,2}[- ]year[- ]olds?(?:\s+(?:boy|girl|kid|teen|student|creator|YouTuber|TikToker|influencer))?"
     r"(?:\s+(?:now\s+)?(?:has|have)\s+(?:over\s+|more\s+than\s+|nearly\s+|about\s+|almost\s+)?\d[\d.,]*\s*"
     r"(?:k|m|million|thousand)?\s+(?:followers|subscribers)\b|"
-    r"(?:'s\b|\s+(?:gained|grew|built|builds|made|makes|earns?|earned|created|launched|coded|sold)\b)"
+    r"(?:'s\b|\s+(?:gained|grew|built|builds|made|makes|earns?|earned|created|launched|coded|sold|"
+    r"(?:has\s+become|became|becomes)\s+an?\s+(?:multi-?)?millionaire)\b)"
     r"(?=[^.!?]{0,150}?" + _EN_SIGNAL + r"))",
     # De l'argent gagné par une personne (pas « Nvidia makes $30bn »), avec l'IA comme moyen dans la même
     # phrase, avant ou après (pas « She earned $40,000 on Jeopardy », « He made $2 million selling NFTs »,
@@ -365,6 +368,10 @@ _PILLAR_STORY_PARTS = [
     r"\b(?:AI|virtual) influencers?\b",
     r"\bAI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|channels?)\b",
     r"\b(?:I|he|she|they)\s+vibe[- ]coded\b",
+    # « This mom became a millionaire with AI », « Elle est devenue millionnaire grâce à l'IA ».
+    r"\b" + _PERSON_EN + r"\s+(?:has\s+become|became|becomes)\s+an?\s+(?:multi-?)?millionaire\b"
+    r"(?=[^.!?]{0,150}?" + _AI_MEANS_EN + r")",
+    _PERSON_FR + r"\s+(?:est|sont|était)\s+devenue?s?\s+(?:multi-?)?millionnaires?\b" + _AI_MEANS_AHEAD_FR,
     # En français
     _EARN_FR, _AGE_FR, r"\b" + _AUDIENCE_FR + r"\b",
     # « comment il a… », seulement avec l'IA dans la même phrase (pas « Claude Lelouch : voici comment il a
