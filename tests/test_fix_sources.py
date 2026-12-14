@@ -59,8 +59,16 @@ def test_hard_block_hit_returns_the_french_term():
     assert sources.hard_block_hit("Un comédien de doublage est mort : une IA a refait sa voix")
     assert sources.hard_block_hit("Le procès d'OpenAI s'ouvre lundi")
     assert sources.hard_block_hit("Un robot plie le linge") is None
-    # les faux positifs anglais à l'intérieur d'un mot restent écartés
-    assert sources.hard_block_hit("She studied robotics on a trip") is None
+    # filters.hard_blocked a trouvé un mot : hard_block_hit le confirme (anglais) ou rend le mot
+    # français, même quand un mot anglais se cache dans un autre (« died » dans « studied »).
+    for text, term in (("A shooting at the robotics lab", "shooting"),
+                       ("Robots help after the earthquake", "earthquake")):
+        assert filters.hard_blocked(text) == term
+        assert sources.hard_block_hit(text) == term
+    mixed = "Un robot mort : elle studied robotics"
+    assert filters.hard_blocked(mixed)
+    assert sources.hard_block_hit(mixed) == filters.hard_blocked(mixed)
+    assert "mort" in sources.hard_block_hit(mixed).lower()
 
 
 @pytest.fixture
