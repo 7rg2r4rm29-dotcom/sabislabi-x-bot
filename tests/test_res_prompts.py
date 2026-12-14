@@ -205,3 +205,47 @@ class TestTrendStopWords:
 
     def test_english_unchanged(self):
         assert not self.match("World Cup", "This cup holder was made by a robot", french_account=False)
+
+
+# ---------------------------------------------------------------------------
+# 5. Promesses faites au LECTEUR : refusées ; ce qu'une personne a gagné : permis
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("text", [
+    "Vous pourriez vous aussi gagner pas mal avec ça, franchement.",
+    "Ça peut vous rapporter gros si vous vous lancez maintenant.",
+    "Commencez ce soir, et dans un mois vous aurez vos premiers clients.",
+    "Vous aussi, vous pouvez vous lancer et gagner pas mal.",
+    "Vous aussi, lancez-vous : ça peut rapporter.",
+    "Vous pourrez gagner un bon complément chaque mois.",
+    "Vous pourriez gagner pas mal en quelques semaines.",
+    "Cela pourrait vous rapporter un joli complément.",
+    "Une appli qui peut rapporter gros.",
+    "Vous aurez des clients dès la première semaine.",
+])
+def test_promises_to_the_reader_are_refused(text):
+    assert filters.find_hype(text), text
+
+
+@pytest.mark.parametrize("text", [
+    "Il a gagné 3 000 € le mois dernier avec son appli, d'après lui.",
+    "Elle dit gagner 1 200 € par mois avec ses dessins.",
+    "Ça lui rapporte 2 000 € par mois, affirme-t-il.",
+    "Son appli lui rapporte gros, d'après lui.",
+    "Vous pourriez gagner du temps avec cette astuce.",
+    "Vous pourrez gagner des heures chaque semaine.",
+    "Vous pourriez gagner en précision avec cette appli.",
+    "Gagner du temps sur vos mails, c'est possible.",
+    "Vous aussi, essayez-le sur vos photos.",
+    "Vous aussi, vous l'avez vu passer ?",
+    "Dans deux ans, vous aurez peut-être un robot à la maison.",
+    "Elle s'est lancée il y a un an. Vous aussi, vous connaissez quelqu'un comme elle ?",
+    "Il a hésité à se lancer, puis l'appli lui a rapporté 500 € le premier mois, dit-il.",
+])
+def test_stories_and_everyday_phrases_pass(text):
+    assert filters.find_hype(text) is None, (text, filters.find_hype(text))
+
+
+def test_a_promising_reply_is_refused(fr, state):
+    filters.configure(fr)
+    w, llm = make_writer(fr, state, {"comment-reply": reply("Vous pourriez vous aussi gagner pas mal avec ça !")})
+    assert w.draft_comment_reply(MY_POST, "bob", "Ça rapporte combien ?") is None
