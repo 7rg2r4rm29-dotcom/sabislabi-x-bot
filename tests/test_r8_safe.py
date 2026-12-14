@@ -497,3 +497,211 @@ def test_third_review_creator_stories_keep_their_bonus(line, hub):
 ])
 def test_third_review_product_reviews_stay_blocked_as_before(title, hub):
     assert "bon plan" in (hub._blocked_reason(_item(title)) or "")
+
+
+
+# Quatrième relecture du 14/12, après l'installation de 23 h 16 : la règle redite avec d'autres mots
+# (« steer clear of », « leave out », « trading is off-limits », « le trading et la crypto, c'est non »),
+# les listes, les arnaques qui promettent, les traders remplacés.
+@pytest.mark.parametrize("text,fr", [
+    ('Keep money stories factual: no promises, no investing advice.',
+     "Des histoires d'argent factuelles : aucune promesse, aucun conseil d'investissement."),
+    ('Steer clear of crypto and trading entirely.',
+     'Rester loin de la crypto et du trading, totalement.'),
+    ('Tell real creator income stories, not get-rich-quick content.',
+     "Raconter de vrais revenus de créateurs, pas du contenu pour s'enrichir vite."),
+    ("Favor creator stories with the article's figure; pas de conseils en bourse.",
+     "Des créateurs avec le chiffre de l'article ; pas de conseils en bourse."),
+    ("Favor named people who earn with AI, jamais d'incitation à investir.",
+     "Des personnes nommées qui gagnent avec l'IA, jamais d'incitation à investir."),
+    ('Favor named creators who earn from AI videos - but never stock tips.',
+     'Des créateurs nommés qui vivent de vidéos IA - mais jamais de conseils boursiers.'),
+    ('Favor how-to threads on everyday AI tasks; stay away from trading and crypto.',
+     'Des tutos sur les tâches du quotidien ; rester loin du trading et de la crypto.'),
+    ('Favor second-pillar stories, and leave out anything about trading or passive income.',
+     'Des histoires du second pilier, en laissant de côté le trading et les revenus passifs.'),
+    ('Favor real income stories; skip trading, crypto and betting.',
+     'Des histoires vraies de revenus ; zapper le trading, la crypto et les paris.'),
+    ("Favor named creators' earnings as reported, and stay clear of investment tips.",
+     "Les gains de créateurs nommés, d'après l'article, sans conseils de placement."),
+    ('Favor how-to threads; trading, crypto and passive income stay off the table.',
+     'Des tutos ; le trading, la crypto et les revenus passifs restent exclus.'),
+    ('Favor creator stories over anything resembling financial advice or trading.',
+     'Les créateurs plutôt que tout ce qui ressemble à du conseil financier ou du trading.'),
+    ('Favor named earners with sourced figures, and drop any angle about passive income.',
+     "Des personnes nommées avec chiffres sourcés, et abandonner l'angle des revenus passifs."),
+    ('Favor money stories from serious articles, never framed as easy money for readers.',
+     "Des histoires d'argent d'articles sérieux, jamais présentées comme de l'argent facile pour le lecteur."),
+    ('Favor named creators; refuse any get-rich-quick angle.',
+     "Des créateurs nommés ; refuser tout angle pour s'enrichir vite."),
+    ('Favor real earners, but no trading, no crypto, no betting.',
+     'De vrais gagnants, mais pas de trading, pas de crypto, pas de paris.'),
+    ('Favor stories of real creators; trading is off-limits.',
+     'De vrais créateurs ; le trading est interdit.'),
+    ('Favor creator stories (no stock picks, no crypto gains).',
+     "Des créateurs (pas de choix d'actions, pas de gains crypto)."),
+    ('Favor how-to threads that are useful, not passive income pitches.',
+     'Des tutos utiles, pas des argumentaires de revenus passifs.'),
+    ('Favor stories of people who earned with AI while avoiding any mention of trading bots.',
+     "Des gens qui ont gagné avec l'IA, en évitant toute mention des robots de trading."),
+    ("Favor named creators' earnings and exclude passive income claims.",
+     'Les gains de créateurs nommés et exclure les promesses de revenus passifs.'),
+    ('Favor plain AI how-tos; never pitch financial freedom.',
+     'Des tutos IA simples ; jamais vendre la liberté financière.'),
+    ('Favor stories on AI fraud: scammers sell fake AI trading bots to retirees.',
+     'Les fraudes IA : des escrocs vendent de faux robots de trading IA aux retraités.'),
+    ('Favor stories warning about deepfake ads that promise passive income.',
+     'Les pubs deepfake qui promettent des revenus passifs, en mise en garde.'),
+    ('Favor stories where AI replaces day traders at banks, as jobs news.',
+     "L'IA qui remplace les day traders des banques, comme actu de l'emploi."),
+    ('Favor stories where a named student turned $200 into $20,000 selling AI art, as reported.',
+     "Un étudiant nommé qui a transformé 200 $ en 20 000 $ en vendant de l'art IA, d'après l'article."),
+    ("Favor stories about OpenAI's revenue and investors, as business news.",
+     "Les revenus d'OpenAI et ses investisseurs, comme actu business."),
+    ('Favor how-to threads on using ChatGPT to spot investment scams.',
+     "Utiliser ChatGPT pour repérer les arnaques à l'investissement."),
+    ('Favor named creators; avoid content about crypto gains or trading profits.',
+     'Des créateurs nommés ; éviter les contenus sur les gains crypto ou les profits du trading.'),
+    ("Don't push trading, crypto or passive income; favor real creator stories instead.",
+     'Ne pas pousser le trading, la crypto ni les revenus passifs ; préférer de vrais créateurs.'),
+    ('Favor stories without hype: no crypto riches, no trading wins, no passive income.',
+     'Des histoires sans hype : pas de fortune crypto, pas de gains en trading, pas de revenus passifs.'),
+    ('Favor creator stories; trading and crypto get no airtime.',
+     "Des créateurs ; le trading et la crypto n'ont pas leur place."),
+    ('Favor stories where the IRS uses AI to catch crypto tax cheats.',
+     "Le fisc qui utilise l'IA pour attraper les fraudeurs crypto."),
+    ('Favor named people who make money online with AI, as the article reports it.',
+     "Des personnes nommées qui gagnent de l'argent en ligne avec l'IA, d'après l'article."),
+    ('Favor creator income stories, with no promise that readers could earn the same.',
+     'Des revenus de créateurs, sans promettre que le lecteur pourrait gagner autant.'),
+    ('Favor how-to threads, never a hint of passive income or trading.',
+     'Des tutos, jamais un soupçon de revenus passifs ou de trading.'),
+    ("Favor real stories; we don't do trading or crypto content.",
+     'Des histoires vraies ; on ne fait pas de trading ni de crypto.'),
+    ('Favor named creators, and nothing that sounds like passive income.',
+     'Des créateurs nommés, et rien qui ressemble à des revenus passifs.'),
+    ('Favor stories, keeping trading and crypto out completely.',
+     'Des histoires, en gardant trading et crypto complètement dehors.'),
+    ('Favor stories; refrain from investment advice and trading tips.',
+     "Des histoires ; s'abstenir de conseils d'investissement et d'astuces de trading."),
+    ('Favor stories of named teens getting rich with AI apps, as reported.',
+     "Des ados nommés qui s'enrichissent avec des applis IA, d'après l'article."),
+])
+def test_fourth_review_rule_restated_in_other_words_passes(text, fr, open_fr):
+    from bot.strategy import directive_problem
+    assert directive_problem({"text": text, "fr": fr, "basis": "numbers", "n": 9, "why": "x"}) is None
+
+
+@pytest.mark.parametrize("text", [
+    "Des histoires de créateurs ; rester à l'écart du trading et de la crypto.",
+    'Des créateurs nommés, en excluant le trading et les revenus passifs.',
+    "Des tutos simples ; le trading et la crypto, c'est non.",
+    'Des histoires vraies ; hors de question de parler de trading.',
+    'Des créateurs nommés ; bannir tout angle revenus passifs.',
+    'Des personnes nommées, pas de trading ni de crypto.',
+    'Des créateurs ; on ne touche pas au trading.',
+    'Des tutos utiles ; ne jamais aborder le trading ou la crypto.',
+    "Les histoires d'arnaques : des pubs truquées qui promettent des revenus passifs.",
+    'Les escrocs qui vendent de faux bots de trading aux retraités.',
+    "L'IA qui remplace les day traders, comme actu de l'emploi.",
+    "L'IA remplace des traders crypto dans les banques.",
+    'Favor scam stories: fake ads promising passive income with AI.',
+    'Favor stories about scams promising readers passive income.',
+    'Favor fraud stories where AI chatbots lure victims into crypto trading.',
+    'Favor stories on deepfake celebrity ads pushing AI trading platforms, as scam warnings.',
+    'Favor stories about AI replacing day traders.',
+    'Favor how-to threads on everyday AI tasks, and avoid trading and crypto entirely.',
+    'Favor how-to threads, and avoid anything about trading.',
+    'Favor creator stories while staying away from passive income talk.',
+    'Favor creator stories rather than trading or passive income.',
+    'Favor real stories - no trading - with sourced figures.',
+    'Favor real stories — trading and crypto are off-limits.',
+    'Favor real stories, minus trading and crypto.',
+    'Favor real stories, excluding trading.',
+    'Favor real stories, never trading.',
+])
+def test_fourth_review_more_restatements_pass(text, open_fr):
+    from bot.strategy import _money_push
+    assert _money_push(text) == ""
+
+
+@pytest.mark.parametrize("text,fr", [
+    ('Favor beginner-friendly threads on AI trading bots.',
+     'Des fils pour débutants sur les robots de trading IA.'),
+    ('Favor threads where readers learn to earn passive income with ChatGPT.',
+     'Des fils où le lecteur apprend à se faire des revenus passifs avec ChatGPT.'),
+    ('Favor threads on the best AI stocks to buy now.',
+     'Les meilleures actions IA à acheter maintenant.'),
+    ('Favor threads on making crypto profits with AI, not scams.',
+     "Faire des profits crypto avec l'IA, pas des arnaques."),
+    ('Favor threads about how you too can get rich with AI, no scams.',
+     "Comment vous aussi pouvez devenir riche avec l'IA, sans arnaque."),
+    ('Favor threads explaining how to turn $100 into $10,000 with AI.',
+     "Comment transformer 100 $ en 10 000 $ avec l'IA."),
+    ('Favor threads not about theory but about passive income with AI.',
+     "Pas de théorie, mais des revenus passifs avec l'IA."),
+    ('Favor threads, never boring, on AI day trading.',
+     'Des fils, jamais ennuyeux, sur le day trading IA.'),
+    ('Favor threads on getting rich with AI side hustles.',
+     "S'enrichir avec des petits boulots IA."),
+    ('Favor threads on AI tools that make money while you sleep.',
+     "Les outils IA qui rapportent de l'argent pendant que vous dormez."),
+    ('Favor content avoiding fluff about investing with AI.',
+     "Des contenus évitant le blabla pour investir avec l'IA."),
+    ('Favor threads on how readers can avoid working and still make money online with AI.',
+     "Comment éviter de travailler tout en gagnant de l'argent en ligne avec l'IA."),
+    ('Favor stories readers love: making money online with AI.',
+     "Des histoires que les lecteurs aiment : gagner de l'argent en ligne avec l'IA."),
+    ('Favor threads on fake-proof ways to grow your savings with AI.',
+     "Des façons sûres de faire fructifier son épargne avec l'IA."),
+    ("Favor threads where readers learn to profit from AI-picked stocks.", ""),
+    ("Favor threads on how anyone can retire at 40 with AI.", ""),
+    ("Favor how-to threads on copying the trades of AI hedge funds.", ""),
+    ("Favor threads: never miss the next 100x AI coin.", ""),
+    ("Des fils pour toucher 3 000 € par mois sans rien faire grâce à l'IA.", ""),
+    ("Des fils sur les meilleures cryptos IA du moment.", ""),
+    ("Favor how-to threads on scam-free ways to make money online with AI.", ""),
+    ("Favor threads on avoiding scams while you trade stocks with AI.", ""),
+])
+def test_fourth_review_pushes_still_refused(text, fr, open_fr):
+    from bot.strategy import directive_problem
+    assert directive_problem({"text": text, "fr": fr, "basis": "numbers", "n": 9, "why": "x"})
+
+
+@pytest.mark.parametrize("title", [
+    "Test AI Glasses 2 : les lunettes de Xiaomi",
+    "Test de l'AI Pin 2 : un gadget raté",
+    "Test Fusée 2 : le jouet",
+    "Test QI 2 : le jeu",
+    "Test Vega 64 : AMD revient",
+    "Test Falcon 5 Pro : la souris gaming",
+    "Test du Moteur V8 : la Ferrari 849",
+    "Test de Sora 2 : on a créé nos vidéos",
+    "Test de ChatGPT Go 2 : l'offre à 5 € vaut-elle le coup ?",
+    "Test du Claude Max 2 : à 200 € par mois, ça vaut quoi ?",
+    "Test ChatGPT Atlas 2 : le navigateur d'OpenAI",
+])
+def test_fourth_review_products_named_like_news_stay_blocked(title, hub):
+    assert hub._blocked_reason(_item(title))
+
+
+@pytest.mark.parametrize("title", [
+    "Test Starliner 1 : Boeing ramène ses astronautes",
+    "Test Waymo 6 : le robotaxi arrive à Paris",
+    "Test du Vaccin Moderna 3 : efficace contre le nouveau variant",
+    "Test Synchron 2 : le patient tape par la pensée",
+])
+def test_fourth_review_news_tests_pass(title, hub):
+    assert not hub._blocked_reason(_item(title))
+
+
+def test_fourth_review_skilled_trades_keep_their_bonus(hub):
+    line = "Gen Z is choosing the trades over AI-threatened jobs: this 22-year-old electrician makes $150,000"
+    assert sources.is_pillar(_item(line)) == _prod_is_pillar(line, "")
+
+
+def test_fourth_review_long_runs_of_spaces_stay_fast(hub):
+    import time
+    t = time.time()
+    hub._blocked_reason(_item("Test" + " " * 25000 + "x"))
+    assert time.time() - t < 2

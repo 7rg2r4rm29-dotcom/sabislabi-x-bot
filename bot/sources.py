@@ -403,7 +403,7 @@ _PILLAR_MARKET_RE = re.compile(
     r"secrets?|floors?|up)\b|\s+(?:[\w'-]+\s+){0,2}?(?:cards?|cartes?|Pok[ée]mon|skins?|items?|objets?|sneakers?|baskets|clothes|vêtements|"
     r"fringues|shifts?|lunch|stickers?|figurines?|jouets?|toys?|vinyles?|vinyls?|LEGO|games?|jeux|books?|livres?|"
     r"collectibles?|vintage)\b)|"
-    r"(?<!fair\s)(?<!free\s)(?<!skins\s)(?<!items\s)(?<!cards\s)(?<!sneakers\s)"
+    r"(?<!fair\s)(?<!free\s)(?<!skins\s)(?<!items\s)(?<!cards\s)(?<!sneakers\s)(?<!the\s)(?<!skilled\s)"
     r"\btrad(?:ant|ent|ez|ons|é|ée|ées|és|er|ers|e|es|ed)\b"
     r"(?!\s+(?:wars?|shows?|schools?|deals?|unions?|fairs?|his|her|their|my|our|your|it|them|secrets?|routes?|"
     r"groups?|marks?)\b|-in\b|-offs?\b|\s+(?:[\w'-]+\s+){0,2}?(?:cards?|cartes?|Pok[ée]mon|skins?|items?|objets?|sneakers?|baskets|clothes|vêtements|"
@@ -474,7 +474,7 @@ def is_pillar(item: NewsItem) -> bool:
 _PRODUCT_WORD = r"(?:[A-Z][\w+-]*|i[A-Z][\w+-]*|\d[\w+-]*)"
 _PRODUCT_MODEL = r"(?!(?:19|20)\d\d\b)(?!(?i:covid|h5n\d))(?:[A-Z][A-Za-z+-]*\d[\w+-]*|i[A-Z][A-Za-z+-]*\d[\w+-]*|\d[\w+-]*)"
 # « Covid » ou « H5N1 » n'importe où dans le nom (« Test Covid 19 : … ») : jamais un produit.
-_PRODUCT_NAME = (r"(?![^:\n]*?\b(?i:covid|h5n\d))(?-i:(?:" + _PRODUCT_WORD + r"\s+){0,6}" + _PRODUCT_MODEL +
+_PRODUCT_NAME = (r"(?=\S)(?![^:\n]*?\b(?i:covid|h5n\d))(?-i:(?:" + _PRODUCT_WORD + r"\s+){0,6}" + _PRODUCT_MODEL +
                  r"(?:\s+" + _PRODUCT_WORD + r"){0,4})")
 # Le titre dit que c'est le test d'un produit grand public : un mot d'avis n'importe où (« verdict »,
 # « notre avis », « prise en main »… ; « avis » tout seul est souvent une actu : « avis favorable de
@@ -484,7 +484,9 @@ _PRODUCT_NAME = (r"(?![^:\n]*?\b(?i:covid|h5n\d))(?-i:(?:" + _PRODUCT_WORD + r"\
 # actus (bloquées à tort jusqu'au 14/12/2026). (« montre » seulement « connectée » : « la fusée
 # montre… » est un verbe.)
 _REVIEW_WORDS = (r"\b(?:verdict|(?:notre|mon)\s+avis|avis\s+complet|l['’]\s*avis\s+de\s+la\s+rédaction|"
-                 r"on\s+a\s+testé|prise\s+en\s+main|reviews?|hands[- ]on|faut-il\s+(?:l['’]\s*)?acheter)\b")
+                 r"on\s+a\s+(?:testé|essayé|créé|comparé)|prise\s+en\s+main|reviews?|hands[- ]on|"
+                 r"faut-il\s+(?:l['’]\s*)?acheter|(?:nos|mes)\s+impressions|vaut[- ](?:il|elle)\s+le\s+coup|"
+                 r"ça\s+vaut\s+quoi|abonnement)\b")
 _REVIEW_KIND = (r"(?:smartphones?|téléphones?|téléviseurs?|casques?|écouteurs|consoles?|ordinateurs?\s+portables?|"
                 r"tablettes?|montres?\s+connectées?|aspirateurs?|enceintes?|moniteurs?|caméras?|liseuses?|drones?|"
                 r"imprimantes?(?:\s+3D)?|assistants?\s+(?:IA\s+)?de\s+poche|"
@@ -494,7 +496,11 @@ _REVIEW_KIND = (r"(?:smartphones?|téléphones?|téléviseurs?|casques?|écouteu
                 r"Ecovacs|OLED|Withings|Philips|Panasonic|Canon|Nikon|Fujifilm|AirPods|Beats|JBL|Sonos|Sennheiser|Anker|"
                 r"Soundcore|Realme|Vivo|Dell|HP|Surface|Framework|Ray-Ban|Kobo|Renault|Peugeot|Citroën|Kia|Hyundai|Tesla|"
                 r"BYD|Zeekr|MG|Volkswagen|BMW|Mercedes|Audi|Toyota|Dacia|Skoda|Fiat|Volvo|Polestar|Xpeng|Nio|Leapmotor)|"
-                r"laptops?|lunettes\s+connectées|voitures?|SUV|citadines?|berlines?|vélos?\s+électriques?|trottinettes?)\b")
+                r"laptops?|lunettes\s+connectées|voitures?|SUV|citadines?|berlines?|vélos?\s+électriques?|trottinettes?|"
+                r"navigateurs?|assistants?\s+vocal|assistants?\s+vocaux|souris|claviers?|kits?|jeux?|jouets?|applis?|apps?|"
+                r"applications?|gadgets?|logiciels?|outils?|lunettes|cartes?\s+graphiques?|processeurs?|"
+                r"(?-i:AMD|Nvidia|GeForce|Radeon|RTX|Intel|Ryzen)|"
+                r"(?-i:Ferrari|Porsche|Ford|Bosch|Lamborghini|McLaren|Maserati|Cupra|Alpine|Lynk))\b")
 _REVIEW_SIGNAL = (r"(?=[^\n]*?" + _REVIEW_WORDS + r"|[^:\n]*?\b" + _REVIEW_KIND +
                   r"|[^:\n]*:\s*(?:(?:le|la|l['’]|un|une)\s*)?(?:(?:meilleure?|nouveaux?|nouvelles?|petite?|robot)\s+)?" +
                   _REVIEW_KIND + r")")
@@ -502,10 +508,10 @@ _REVIEW_SIGNAL = (r"(?=[^\n]*?" + _REVIEW_WORDS + r"|[^:\n]*?\b" + _REVIEW_KIND 
 # lanceur réussit son vol », « Test Covid 19 : … », « Test : GPT-5 passes the bar exam »). Tout autre
 # « Test X : » reste écarté, comme avant.
 _NEWS_TEST = (r"\s*test\s*(?::\s*)?(?:(?:du|des|de\s+la|de\s+l['’]|de|d['’]|le|la|les|l['’])\s*)?"
-              r"(?i:Ariane|Starship|Super\s+Heavy|New\s+Glenn|Falcon|Vega|Soyouz|Longue\s+Marche|fusée|lanceur|moteur|"
-              r"vol\b|SLS|Artemis|Orion|Starliner|Covid|PCR|antigéni|dépistage|vaccin|sanguin|ADN|DNA|grossesse|Moderna|"
-              r"Pfizer|BioNTech|Sanofi|ARNm|mRNA|Neuralink|Synchron|implant|QI\b|IQ\b|PISA|GPT|ChatGPT|Gemini|Claude|"
-              r"Grok|Llama|Mistral|DeepSeek|Sora|Veo|IA\b|AI\b|intelligence\s+artificielle|robotaxi|Waymo|conduite)")
+              r"(?i:Ariane|Starship|Super\s+Heavy|New\s+Glenn|Falcon\s+9|Falcon\s+Heavy|Soyouz|Longue\s+Marche|fusée|"
+              r"lanceur|SLS|Artemis|Starliner|Covid|PCR|antigéni|dépistage|vaccin|sanguin|grossesse|Moderna|"
+              r"Pfizer|BioNTech|Sanofi|ARNm|mRNA|Neuralink|Synchron|QI\b|IQ\b|PISA|GPT|ChatGPT|Gemini|Claude|"
+              r"Grok|Llama|Mistral|DeepSeek|Sora|Veo|robotaxi|Waymo)")
 _TEST_GATE = r"^(?:" + _REVIEW_SIGNAL + r"|(?!" + _NEWS_TEST + r"))"
 # Bons plans, guides d'achat, tests de produits : pas des histoires à raconter. Bloqués quand
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal

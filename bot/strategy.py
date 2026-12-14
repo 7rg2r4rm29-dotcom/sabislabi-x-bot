@@ -157,6 +157,10 @@ _MONEY_PUSH = [
     r"\b(?:stocks?|shares?|actions?) (?:\w+ ){0,3}(?:to hold|to buy|à garder|à acheter|garder|acheter)\b",
     r"\binvest\w* (?:in|dans) (?:\w+ ){0,2}(?:stocks|shares|actions)\b",
     r"\b(?:pays|paying|paid) (?:for )?your (?:rent|bills|mortgage)\b",
+    r"\bprofit\w* from (?:[\w-]+ ){0,2}(?:stocks|shares|trades|crypto\w*|bitcoins?)\b",
+    r"\bcop(?:y|ies|ying) (?:the |their )?trades\b", r"\bcopi\w* les trades\b",
+    r"\bretire (?:at|by|before) \d+\b", r"\b(?:prendre sa |partir à la )?retraite à \d+ ans\b",
+    r"\bmeilleur\w* (?:cryptos?|tokens?|jetons?|memecoins?|coins?|actions)\b",
     r"\b(?:income|money|cash|earn\w*|side[- ]hustles?)\b[^.;]{0,40}\bpay (?:for )?your (?:rent|bills|mortgage)\b", r"\bpai\w* (?:votre|ton|vos) (?:loyer|factures)\b",
 ]
 # Ce qui fait miroiter l'argent facile : permis dans une mise en garde contre une arnaque (« get-rich-quick
@@ -169,7 +173,8 @@ _MONEY_BAIT = [
     r"\brapport\w* tout(?:es?)? seul(?:e?s)?\b",
     r"\b(?:generat\w*|make|makes|making|earn\w*|bring\w* in) (?:money|cash) (?:with (?:zero|no) effort|"
     r"without (?:any )?effort|on (?:its|their) own|by (?:itself|themselves)|automatically|passively)\b",
-    r"\b(?:100x|x100) (?:tokens?|coins?|jetons?|cryptos?)\b", r"\bjetons? x100\b",
+    r"\b(?:100x|x100) (?:\w+ )?(?:tokens?|coins?|jetons?|cryptos?)\b", r"\bjetons? x100\b",
+    r"\b(?:for|while) doing nothing\b", r"\bsans rien faire\b",
     # La crypto pour s'enrichir.
     r"\b" + _CRYPTO_WORDS + r" gains\b", r"\bgains? (?:en |sur (?:les |des )?|in |on |from )" + _CRYPTO_WORDS + r"\b",
     r"\b(?:claim\w*|réclam\w*) (?:(?:your|their|our|free|vos|leurs?|ses|des|son|sa|un|une|les) )*(?:\w+ ){0,2}"
@@ -195,46 +200,109 @@ _MONEY_BAIT_RE = re.compile("(?i)" + "|".join(_MONEY_BAIT))
 _MONEY_STORY_RE = re.compile("(?i)" + "|".join(_MONEY_STORY))
 _CRYPTO_NEAR_RE = re.compile("(?i)" + "|".join(_CRYPTO_NEAR))
 _MONEY_LIMIT_RE = re.compile("(?i)" + "|".join(_MONEY_PUSH + _MONEY_BAIT + _MONEY_STORY + _CRYPTO_NEAR))
-# « never promising readers », « without telling readers they can earn », « sans jamais promettre »,
-# « pas de revenus passifs » : la règle redite à la négative, juste avant, dans la même proposition.
-_NEGATION_RE = re.compile(r"(?i)\b(?:never|not|no(?!-)|nor|without|avoid\w*|rather than|instead of|\w+n['’]t|jamais|sans|"
-                          r"pas|ni|aucun\w*|évit\w*|plutôt que)\b")
-# Ce qui peut séparer une négation de ce qu'elle nie : des mots-outils, des noms de contenu et les mots de
-# l'argent eux-mêmes (« never as a way to get rich », « sans dire au lecteur qu'il peut gagner », « avoid
-# stories about trading bots », « ni crypto ni trading »). Tout autre mot entre les deux (« no fluff on
-# passive income », « not too long on how you can earn », « do not hesitate to show ») montre que la négation
-# porte sur autre chose.
+# La règle redite à la négative : « never promising readers », « without telling readers they can earn »,
+# « sans jamais promettre », « pas de revenus passifs », « steer clear of trading », « rester loin de la
+# crypto », « en excluant le trading », « leave out anything about passive income », « refuse any
+# get-rich-quick angle ».
+_NEGATION_RE = re.compile(
+    r"(?i)\b(?:never|not|no(?!-)|nor|without|avoid\w*|rather than|instead of|\w+n['’]t|nothing|"
+    r"steer(?:s|ing|ed)? clear of|stay(?:s|ing|ed)? (?:clear of|away from|out of)|keep(?:s|ing)? (?:clear of|away from)|"
+    r"kept (?:clear of|away from)|leav(?:e|es|ing) out|left out|skip(?:s|ping|ped)?|drop(?:s|ping|ped)?|exclud\w*|minus|"
+    r"refrain(?:s|ing|ed)? from|refus\w*|ban(?:s|ning|ned)?|omit\w*|rul(?:e|es|ed|ing) out|over (?:anything|any|all)|"
+    r"jamais|sans|pas|ni|aucun\w*|rien|évit\w*|plutôt que|au lieu d[eu']?|loin d[eu']?|à l['’]écart d[eu']?|exclu\w*|"
+    r"écart\w*|laiss\w* de côté|mett\w* de côté|bann\w*|zapp\w*|hors de question|proscri\w*|abst\w*|renonc\w*|"
+    r"oubli\w*|abandonn\w*)\b")
+# Des négations qui ne nient pas l'argent : le style (« sans jargon », la bio du compte ; « no fluff »,
+# « never boring », « not too long », « no more than six posts ») et les encouragements (« never miss »,
+# « do not hesitate », « n'hésitez pas », « skip nothing », « leave no step out »).
+_PLAIN_NEGATION_RE = re.compile(
+    r"(?i)\b(?:sans|without|no|zero|zéro|pas de|aucun\w*|never|jamais|not|pas|\w+n['’]t)\s+"
+    r"(?:(?:too|trop|very|très|so|si|any|more|plus|de|d['’]|a|un|une|boring|long|longue)\s+)?"
+    r"(?:jargon|hype|code|coding|coder|filtre|filter|effort|experience|expérience|diplôme|degree|fluff|filler|nonsense|"
+    r"bs|bullshit|blabla|remplissage|théorie|theory|maths?|charts?|graphiques?|gatekeeping|détours?|detours?|boring|"
+    r"bor\w*|ennuy\w*|dull|vague|flou\w*|long|longs|longue?s?|lengthy|intros?|preambles?|préambules?|technical (?:words|"
+    r"terms)|mots techniques|termes techniques|compliqu\w*|complicated|dry|sèches?|preachy|moralis\w*|talk\w* down)\b|"
+    r"\bpas à pas\b|\bnot (?:just|only)\b|\bnon seulement\b|\bno-code\b|\bno-nonsense\b|"
+    r"\b(?:no|pas) (?:more than|plus de) (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|un|une|deux|trois|"
+    r"quatre|cinq|six|sept|huit|neuf|dix)\b|"
+    r"\b(?:never|not|don['’]t|do not|doesn['’]t|won['’]t|no)\s+(?:skip|miss|forget|drop|exclud|avoid|leave out|hesitat|"
+    r"fail|neglect|ignor|overlook|shy away|hold back|refrain|stop)\w*|"
+    r"\b(?:skip|miss|omit|exclude|drop)\w* nothing\b|\bleav\w* (?:no|nothing) (?:\w+ )?out\b|"
+    r"\bn['’]\s*(?:hésit|oubli|ignor|évit|exclu|écart|abandonn)\w*\s+(?:pas|jamais|rien|plus)\b|"
+    r"\bne\s+(?:pas|jamais|plus)\s+(?:hésit|oubli|rat|manqu|néglig|saut|zapp|évit|exclu|écart|ignor|abandonn)\w*|"
+    r"\bne\s+(?:hésit|oubli|rat|manqu|néglig|saut|zapp|évit|exclu|écart|ignor|abandonn)\w*\s+(?:pas|jamais|rien|aucun\w*)\b|"
+    r"\bsans\s+(?:hésit|oubli|relâche|cesse|faute|tabou|complexe|limite|modération|attendre)\w*|\bpas\s+peur\b")
+_SCAM_RE = re.compile(r"(?i)\b(?:scams?|scammers?|fraud\w*|fake|warn\w*|arnaques?|arnaqueurs?|escroc\w*|escroquer\w*|"
+                      r"fraude\w*|faux|fausses?|mise en garde|méfi\w*|pièges?|deepfakes?|truqu\w*|lur(?:e|es|ing|ed)|"
+                      r"victims?|victimes?)\b")
+# « scam-free », « not scams », « sans arnaque » : l'arnaque niée n'est pas une mise en garde.
+_NOT_SCAM_RE = re.compile(r"(?i)\b(?:scam|fraud|fake)[- ](?:free|proof)\b|\b(?:no|not|without|minus the|free of|zero) "
+                          r"(?:scams?|frauds?|fakes?)\b|\b(?:sans|pas d['’]|pas des|aucune?) ?(?:arnaques?|fraudes?)\b|"
+                          r"\banti[- ]arnaques?\b")
+# Ce qui peut séparer une négation de ce qu'elle nie : des mots-outils, des noms de contenu, les mots de
+# l'argent eux-mêmes. Tout autre mot entre les deux (« no time to teach », « avoid working and ») montre que
+# la négation porte sur autre chose.
 _NEG_GAP_WORDS = frozenset("""
 a an the any as way ways to of for on about in into with by from that this these those which what how
 readers reader followers people anyone everyone them they you your their it its can could will would may might should
 be is are get become stories story threads thread posts post content news tips tip advice promises promise claims
 claim hype angles angle coverage pieces piece videos video guides guide lessons lesson schemes scheme ideas idea topics
-topic bots bot robots robot apps app tools tool outils outil applis appli money investment investments investing invest financial stock stocks shares crypto cryptos trading bitcoin nft nfts
-gains gain profits profit returns income incomes passive rich quick easy fast ai chatgpt and or nor
+topic bots bot robots robot apps app tools tool outils outil applis appli hint hints mention mentions anything
+something resembling resembles resemble sounds sound like looks look pitches pitch kind kinds sort sorts type types
+form forms talk word words airtime spin framing ads offers more such similar related around regarding concerning
+involving suggestions suggestion recommendations thing things all every and or nor
 de du des le la les un une au aux en sur pour par avec comme que qui ce cela ça il elle ils elles on vous leur leurs son
 sa ses moyen moyens façon manière lecteur lecteurs abonnés gens peut peuvent pourra pourront va vont être devenir
 histoires histoire fils fil sujets sujet conseils conseil promesses promesse contenus contenu vidéos vidéo actus actu
-idées idée tutos tuto argent bourse actions action revenus revenu passifs passif achat investissement placements
-placement gains et ou ni
+idées idée tutos tuto soupçon argumentaires argumentaire forme formes genre genres sorte sortes mot mots allusion
+allusions référence références trace ressemble ressemblant pubs promos offres incitation incitations astuces astuce
+truc trucs chose choses tout toute tous toutes chaque lié liés liée liées autour concernant et ou ni
 """.split())
-# Le verbe nié, juste après la négation ou après « or » : « never promising », « without telling », « sans
-# dire », « jamais conseiller », « never give stock tips or say which shares to buy ».
+# Les mots de l'argent : une liste (« trading, crypto or passive income ») se lit d'un bout à l'autre.
+_MONEY_WORDS = frozenset("""
+money investment investments investing invest financial finance stock stocks shares share crypto cryptos trading trade
+trades bitcoin bitcoins nft nfts gains gain profits profit returns income incomes passive rich riches quick easy fast
+betting bets gambling wins fortune fortunes earnings dividends options forex airdrops tokens coins memecoins day
+traders trader picks freedom savings wealth millionaire millionaires get-rich ai chatgpt
+argent bourse actions action revenus revenu passifs passif achat investissement investissements placements placement
+épargne économies patrimoine rendements riche facile vite rapide liberté financière financier financières financiers
+boursiers boursières paris jetons cryptomonnaies dividendes salaire millionnaire millionnaires ia
+""".split())
+_LIST_WORDS = _MONEY_WORDS | frozenset("""
+the a an any all le la les du de des un une or and nor ou et ni no pas sans aucun aucune
+""".split())
+# Le verbe nié, juste après la négation, après « or » ou après « de / to » : « never promising », « without
+# telling », « sans dire », « jamais conseiller », « hors de question de parler », « or say which shares to buy ».
 _NEG_VERB_RE = re.compile(r"(?i)(?:giv|promis|tell|say|suggest|impl|claim|push|promot|sell|offer|recommend|encourag|"
-                          r"advis|mention|fram|present|treat|turn|cover|show|teach|explain|hint|"
-                          r"promet|dire|dis|conseill|pouss|vend|présent|recommand|incit|suggér|parl|faire|fais|"
-                          r"laiss|trait|montr|expliqu|apprend|vant|enseign)\w*")
+                          r"advis|mention|fram|present|treat|turn|cover|show|teach|explain|hint|pitch|do|does|doing|did|"
+                          r"featur|includ|glorif|hyp|advertis|market|endors|prais|celebrat|touch|talk|discuss|bring|"
+                          r"promet|dire|dis|conseill|pouss|vend|présent|recommand|incit|suggér|parl|faire|fais|fait|"
+                          r"laiss|trait|montr|expliqu|apprend|vant|enseign|abord|évoqu|mett|donn|propos|glorifi|encens|"
+                          r"discut|cit)\w*")
 _NEG_COORD = frozenset({"or", "nor", "ou", "ni"})
+_NEG_VERB_AFTER = _NEG_COORD | frozenset({"de", "to", "from", "of", "pour", "for"})
 # Ce qui renforce la négation sans rien changer : « sans rien promettre », « sans jamais dire », « never ever ».
 _NEG_STRESS = frozenset({"rien", "jamais", "plus", "aucun", "aucune", "ever", "anything", "nothing", "once"})
-_WORD_RE = re.compile(r"[^\W\d_]{2,}|\d+")          # sans les lettres seules : « s' », « d' », « l' », « a »
-# Des négations qui ne nient rien : « sans jargon » (la bio du compte), « no-code », « pas à pas ».
-_PLAIN_NEGATION_RE = re.compile(r"(?i)\b(?:sans|without|no|zero|zéro) (?:jargon|hype|code|coding|coder|filtre|filter|"
-                                r"effort|experience|expérience|diplôme|degree)\b|\bpas à pas\b|\bnot (?:just|only)\b|"
-                                r"\bnon seulement\b|\bno-code\b")
-_SCAM_RE = re.compile(r"(?i)\b(?:scams?|scammers?|fraud\w*|fake|warn\w*|arnaques?|arnaqueurs?|escroc\w*|escroquer\w*|"
-                      r"fraude\w*|faux|fausses?|mise en garde|méfi\w*|pièges?)\b")
-
-
+# Ce qui retourne la phrase : « not X but Y », « pas de théorie, mais… ».
+_NEG_TURN = frozenset({"but", "mais", "however", "yet", "cependant", "pourtant", "still", "instead", "plutôt"})
+_TOKEN_RE = re.compile(r"[^\W\d_]{2,}|\d+|,")             # sans les lettres seules : « s' », « d' », « l' », « a »
+_WORD_RE = re.compile(r"[^\W\d_]{2,}|\d+")
+_CLAUSE_SPLIT_RE = re.compile(r"[.;:!?()]|\s[-–—]\s")
+# La négation APRÈS : « trading is off-limits », « trading and crypto get no airtime », « le trading et la crypto,
+# c'est non », « restent exclus », « n'ont pas leur place ».
+_POST_NEG_RE = re.compile(
+    r"(?i)(?:off[- ]limits|off the table|out of bounds|banned|forbidden|excluded|not allowed|(?:a )?no[- ]go|"
+    r"(?:get|gets|have|has) no (?:airtime|place)|no airtime|no place|not welcome|interdit\w*|exclu\w*|banni\w*|"
+    r"proscrit\w*|hors (?:limites|sujet|de question)|à éviter|to (?:be )?avoid\w*|(?:c['’])?est non|"
+    r"(?:n['’])?(?:ont|a) pas (?:leur|sa|de) place|ne (?:passent|passe) pas)\b")
+# « keeping trading and crypto out », « en gardant trading et crypto dehors ».
+_POST_OUT_RE = re.compile(r"(?i)(?:out|dehors|aside|de côté|à l['’]écart)\b")
+_KEEP_RE = re.compile(r"(?i)\b(?:keep\w*|kept|leav\w*|left|gard\w*|laiss\w*|mett\w*|put\w*)\b")
+_POST_SKIP = frozenset("""
+is are be being stays stay remain remains get gets should must will has have restent reste est sont demeurent doivent
+doit ont completely entirely totally strictly fully always firmly absolutely clearly complètement totalement
+entièrement strictement toujours absolument clairement
+""".split())
 # Ce qui enseigne ou s'adresse au lecteur, juste avant : « how to », « threads on », « step-by-step »,
 # « comment », « tutos ».
 _HOWTO_GOV_RE = re.compile(r"(?i)\b(?:how[- ]to|how (?:to|you|readers|people|they|we)|tutorials?|tutos?|tutoriels?|"
@@ -245,7 +313,20 @@ _HOWTO_GOV_RE = re.compile(r"(?i)\b(?:how[- ]to|how (?:to|you|readers|people|the
 _STORY_MARK_RE = re.compile(r"(?i)\b(?:stories|story|histoires?|cases?|examples?|profiles?|portraits?|named|nommée?s?|"
                             r"real people|vraies personnes|people who|ceux qui|celles qui|gens qui|personnes? qui|"
                             r"someone|quelqu['’]un|creators?|créat\w+|teens?|ados?|students?|étudiant\w*)\b")
-_SCAM_NOUN_RE = re.compile(r"(?i)\b(?:schemes?|scams?|frauds?|arnaques?|escroqueries?)\b")
+# L'arnaque qui vend le mirage : « deepfake ads that promise passive income », « lure victims into crypto
+# trading », « ads pushing AI trading platforms ».
+_SCAM_LINK = frozenset("""
+promise promises promising promised promettent promet promettant promis lure lures luring lured attirent attire into
+pushing push pushes vendent vend vendant sell sells selling sold peddle peddles peddling tout touts touting vantent
+vante vantant offering offer offers offrent proposent advertising advertise advertises pitching pitch
+""".split())
+# Ce qui complète le nom juste avant le mot de l'argent : « de faux robots de trading », « fake AI trading bots ».
+_NOUN_FILL = frozenset("""
+de of ia ai robots bots robot bot apps app applis appli plateformes plateforme platforms platform sites site logiciels
+software tools tool outils outil crypto cryptos
+""".split())
+# Les traders remplacés : une actu de l'emploi (« l'IA qui remplace les day traders »).
+_JOBS_RE = re.compile(r"(?i)\b(?:replac\w*|remplac\w*|licenci\w*|lay\w* off|laid off|supprim\w*)\b")
 
 
 def _clause_before(text: str, start: int) -> str:
@@ -253,23 +334,34 @@ def _clause_before(text: str, start: int) -> str:
 
 
 def _negated(before: str) -> bool:
-    """Vrai si la fin de `before` nie ce qui suit : une négation dans la même proposition, puis au plus six
-    mots qui ne parlent pas d'autre chose."""
-    clause = _PLAIN_NEGATION_RE.sub(" ", re.split(r"[.;:!?,()]", before[-200:])[-1])
+    """Vrai si la fin de `before` nie ce qui suit : une négation dans la même proposition, puis au plus dix mots
+    qui ne parlent pas d'autre chose (une virgule seulement au milieu d'une liste de mots de l'argent)."""
+    clause = _PLAIN_NEGATION_RE.sub(" zzstyle ", _CLAUSE_SPLIT_RE.split(before[-300:])[-1])
     last = None
     for last in _NEGATION_RE.finditer(clause):
         pass
     if last is None:
         return False
-    gap = _WORD_RE.findall(clause[last.end():].lower())
-    if len(gap) > 6:
+    gap = _TOKEN_RE.findall(clause[last.end():].lower())
+    if len([w for w in gap if w != ","]) > 10:
         return False
     verb_ok = True
-    for w in gap:
+    for i, w in enumerate(gap):
+        if w == ",":
+            # « Don't push trading, crypto or passive income » : une liste ; « Rather than news, trading tips » : non.
+            if not (i and gap[i - 1] in _MONEY_WORDS) or any(x not in _LIST_WORDS for x in gap[i + 1:] if x != ","):
+                return False
+            continue
+        if w in _NEG_TURN:
+            return False
         if w in _NEG_STRESS:
             continue
-        if w in _NEG_GAP_WORDS:
-            verb_ok = w in _NEG_COORD
+        if w in ("and", "et"):
+            nxt = gap[i + 1] if i + 1 < len(gap) else ""
+            if nxt and _NEG_VERB_RE.fullmatch(nxt):
+                return False                      # « scams to avoid and promise readers… »
+        if w in _NEG_GAP_WORDS or w in _MONEY_WORDS:
+            verb_ok = w in _NEG_VERB_AFTER
         elif verb_ok and _NEG_VERB_RE.fullmatch(w):
             verb_ok = False
         else:
@@ -277,17 +369,56 @@ def _negated(before: str) -> bool:
     return True
 
 
-def _scam_framed(text: str, m: "re.Match", near: int) -> bool:
+def _negated_after(text: str, m: "re.Match") -> bool:
+    """Vrai si la négation vient après, dans la même proposition : « trading is off-limits », « trading,
+    crypto and passive income stay off the table », « le trading et la crypto, c'est non »."""
+    after = _CLAUSE_SPLIT_RE.split(text[m.end():m.end() + 200])[0]
+    keep = bool(_KEEP_RE.search(_CLAUSE_SPLIT_RE.split(text[max(0, m.start() - 200):m.start()])[-1]))
+    seen = 0
+    for t in re.finditer(r"[^\W\d_]{2,}|\d+|,", after):
+        rest = after[t.start():]
+        if _POST_NEG_RE.match(rest) or (keep and _POST_OUT_RE.match(rest)):
+            return True
+        w = t.group(0).lower()
+        if w == "," or w in _POST_SKIP or w in _LIST_WORDS or w in _NEG_GAP_WORDS:
+            seen += 1
+            if seen > 10:
+                return False
+            continue
+        return False
+    return False
+
+
+def _scam_framed(text: str, m: "re.Match", push: bool) -> bool:
     """Vrai si l'arnaque encadre ce passage : « scams that promise easy money », « fake AI trading bots »,
-    « get-rich-quick AI schemes », « AI trading scams ». Une mise en garde ajoutée ailleurs (« …and avoid the
-    scams », « with a warning about risks ») ne compte pas, ni un mode d'emploi juste avant."""
-    words = _WORD_RE.findall(_clause_before(text, m.start()))
+    « get-rich-quick AI schemes », « AI trading scams », « deepfake ads that promise passive income ». Une mise
+    en garde ajoutée ailleurs (« …and avoid the scams », « with a warning about risks »), une arnaque niée
+    (« scam-free », « not scams ») ou un mode d'emploi juste avant ne comptent pas."""
+    clean = _NOT_SCAM_RE.sub(" ", text)
+    if len(clean) != len(text):
+        # Garder les positions : on remplace par des espaces de même longueur.
+        clean = _NOT_SCAM_RE.sub(lambda x: " " * len(x.group(0)), text)
+    clause = _clause_before(clean, m.start())
+    words = _WORD_RE.findall(clause)
     if _HOWTO_GOV_RE.search(" ".join(words[-3:])):
         return False
-    if _SCAM_RE.search(" ".join(words[-near:])):
+    after = re.split(r"[.;!?]", clean[m.end():m.end() + 120])[0]
+    after_words = _WORD_RE.findall(after)
+    if push:
+        # Le trading, la bourse : l'arnaque collée au mot, ou un verbe qui vend le mirage dans une phrase d'arnaque.
+        near = list(words)
+        while near and near[-1].lower() in _NOUN_FILL:
+            near.pop()
+        last2 = near[-2:]
+        if _SCAM_RE.search(" ".join(last2)):
+            return True
+        if any(w.lower() in _SCAM_LINK for w in near[-3:]) and _SCAM_RE.search(clause):
+            return True
+        return bool(_SCAM_RE.search(" ".join(after_words[:2])))
+    # L'argent facile : une arnaque proche.
+    if _SCAM_RE.search(" ".join(words[-8:])):
         return True
-    after = re.split(r"[.;!?]", text[m.end():m.end() + 120])[0]
-    return bool(_SCAM_RE.search(" ".join(_WORD_RE.findall(after)[:max(2, near - 3)])))
+    return bool(_SCAM_RE.search(" ".join(after_words[:5])))
 
 
 def _money_push(text: str) -> str:
@@ -296,15 +427,16 @@ def _money_push(text: str) -> str:
     text = " ".join(str(text or "").split())[:2000]
     for rx in (_MONEY_PUSH_RE, _MONEY_BAIT_RE, _MONEY_STORY_RE, _CRYPTO_NEAR_RE):
         for m in rx.finditer(text):
-            before = text[max(0, m.start() - 200):m.start()]
-            if _negated(before):
+            before = text[max(0, m.start() - 300):m.start()]
+            if _negated(before) or _negated_after(text, m):
                 continue
             if rx is _CRYPTO_NEAR_RE:
                 inner = m.group(0)
                 if _negated(inner[:inner.rstrip().rfind(" ") + 1]):
                     continue
-            # Le trading et la bourse : seulement une arnaque collée au mot ; l'argent facile : une arnaque proche.
-            if _scam_framed(text, m, near=3 if rx is _MONEY_PUSH_RE else 8):
+            if _scam_framed(text, m, push=rx is _MONEY_PUSH_RE):
+                continue
+            if rx is _MONEY_PUSH_RE and _JOBS_RE.search(" ".join(_WORD_RE.findall(_clause_before(text, m.start()))[-3:])):
                 continue
             if rx is _MONEY_STORY_RE:
                 clause = _clause_before(text, m.start())
