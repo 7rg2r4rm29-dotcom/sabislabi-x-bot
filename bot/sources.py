@@ -268,8 +268,9 @@ _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
 # audience avec l'IA, et les modes d'emploi. Lu sur le titre et le début du résumé (300 caractères).
 # Sert à réserver une part de la liste des threads et des vidéos du compte en français à ces
 # histoires, rares, qui restent bonnes une semaine (top_for("lesson", …)).
-_PERSON_EN = (r"(?:I|I'm|he|she|teens?|teenagers?|students?|moms?|dads?|mothers?|fathers?|creators?|"
-              r"influencers?|YouTubers?|freelancers?|retirees?|grandmas?|grandpas?|nurses?|teachers?|"
+# Les métiers au singulier seulement : « Nurses earn $90,000 a year » parle d'un salaire moyen.
+_PERSON_EN = (r"(?:I|I'm|he|she|teens?|teenagers?|student|moms?|dads?|mothers?|fathers?|creator|"
+              r"influencer|YouTuber|freelancer|retiree|grandmas?|grandpas?|nurse|teacher|"
               r"(?:this|a|an|one)\s+(?:man|woman|guy|girl|boy|dad|mom|teen|student|creator|retiree|nurse|teacher)|"
               r"\d{1,2}[- ]year[- ]olds?)")
 _EN_SIGNAL = (r"(?:[$£€]\s?\d|\bmillionaire\b|\bfortune\b|\b(?:followers|subscribers)\b|\bwent viral\b|"
@@ -284,15 +285,19 @@ PILLAR_RE = re.compile("|".join([
     r"\b\d{1,2}[- ]year[- ]olds?(?:\s+(?:boy|girl|kid|teen|student|creator|YouTuber|TikToker|influencer))?"
     r"(?:'s\b|\s+(?:has|have|now has|gained|grew|built|made|makes|earns?|earned|created|launched|coded|went|"
     r"became)\b)(?=[^.!?]{0,150}?" + _EN_SIGNAL + r")",
-    # De l'argent gagné par une personne (pas « Nvidia makes $30bn »).
+    # De l'argent gagné par une personne (pas « Nvidia makes $30bn »), avec l'IA dans la même phrase,
+    # avant ou après (pas « She earned $40,000 on Jeopardy », « He made $2 million selling NFTs »).
     r"\b" + _PERSON_EN + r"\s+(?:\w+\s+){0,2}?(?:makes?|made|earns?|earned|brings? in|pulls? in)\s+"
-    r"(?:over |more than |nearly |about |up to )?[$£€]\s?\d",
+    r"(?:over |more than |nearly |about |up to )?[$£€]\s?\d[\d.,]*(?=[^.!?]{0,150}?\b(?:" + _AI_TOOL + r"|" +
+    _AI_TOOL_FR + r")\b)",
+    r"\b(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b[^.!?]{0,100}?\b" + _PERSON_EN + r"\s+(?:\w+\s+){0,2}?"
+    r"(?:makes?|made|earns?|earned|brings? in|pulls? in)\s+(?:over |more than |nearly |about |up to )?[$£€]\s?\d",
     # Un mode d'emploi anglais, seulement avec un outil d'IA dans la même phrase.
     r"\b(?:how to (?:use|get|try|turn on|enable|set up|access|activate)|here'?s how|step[- ]by[- ]step|"
     r"\d+ ways to use)\b[^.]{0,80}?\b" + _AI_TOOL + r"\b",
     r"\b" + _AI_TOOL + r"\b[^.]{0,80}?\b(?:how to use|here'?s how|step[- ]by[- ]step|\d+ ways to use)\b",
     r"\bhow (?:I|she|he) (?:built|made|makes|grew|uses?|used|turned|earns?|earned)\b[^.!?]{0,80}?"
-    r"(?:\b" + _AI_TOOL + r"\b|[$£€]\s?\d)",
+    r"\b" + _AI_TOOL + r"\b",
     # Une personne qui a fait quelque chose avec l'IA (pas « content made or edited with AI »).
     r"\b" + _PERSON_EN + r"\s+(?:built|made|created|launched|coded|wrote)\s+(?:an? |his |her |their |my )?"
     r"[\w-]+(?:\s[\w-]+){0,2}\s+(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b",
