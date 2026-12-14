@@ -2679,6 +2679,10 @@ class Writer:
                                       self.state.recent_texts("thread"), 6)
         now = now_local()
         today = f"{_WEEKDAYS_EN[now.weekday()]} {_MONTHS_EN[now.month - 1]} {now.day}"
+        # Thread « formation » : ne rien écrire est permis (une méthode vendue, des étapes que les articles
+        # ne donnent pas) ; la dernière consigne lue le redit, au lieu d'exiger 4 à 7 tweets quoi qu'il arrive.
+        empty_ok = (", or an empty list of tweets when the angle above says so or the stories do not give the "
+                    "steps (never steps of your own)" if genre in LESSON_KINDS else "")
         return (
             f"Today is {today}.\n\n"
             "STORIES chosen by the editor (numbered — your ONLY source of facts; they are written for tech "
@@ -2689,7 +2693,7 @@ class Writer:
             f"{self._notes_block(notes)}{self._perf_block(perf)}{recent_b}"
             f"{self._p('THREAD_ANGLES')[genre]}\n\n"
             f"{self._photo_line()}"
-            f"Write the thread now: {THREAD_MIN_TWEETS} to {THREAD_MAX_TWEETS} tweets. Tweet 1 must work as a "
+            f"Write the thread now: {THREAD_MIN_TWEETS} to {THREAD_MAX_TWEETS} tweets{empty_ok}. Tweet 1 must work as a "
             "complete, striking post on its own (only tweet 1 reaches non-followers). Fill every field of "
             "the JSON."
         )

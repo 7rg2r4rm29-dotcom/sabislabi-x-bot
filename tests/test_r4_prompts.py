@@ -242,3 +242,24 @@ def test_french_reply_prompt_skips_the_closed_list(which, word):
 def test_english_reply_prompt_unchanged_for_p5():
     assert "The owner validates every reply before it goes out." in wmod.COMMENT_REPLY_PROMPT
     assert "haram" not in wmod.COMMENT_REPLY_PROMPT
+
+
+# ---------------------------------------------------------------------------
+# P6 : la dernière consigne d'un thread « formation » rappelle la liste vide
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("genre", ["method", "howto"])
+def test_lesson_thread_closing_line_allows_the_empty_list(settings, state, items, genre):
+    settings.post_language = "fr"
+    w, _llm = make_writer(settings, state, {})
+    user = w._thread_user(genre, items[:1], [], "")
+    closing = user[user.index("Write the thread now"):]
+    assert "empty list" in closing
+    assert closing.index("empty list") < closing.index("Fill every field")
+
+
+@pytest.mark.parametrize("genre", ["timely", "future", "weekly"])
+def test_story_thread_closing_line_unchanged(settings, state, items, genre):
+    w, _llm = make_writer(settings, state, {})
+    user = w._thread_user(genre, items[:1], [], "")
+    assert "empty list" not in user[user.index("Write the thread now"):]
+
