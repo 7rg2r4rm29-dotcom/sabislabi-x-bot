@@ -260,3 +260,48 @@ class TestReplyTypography:
         ("I love it, can't wait to try", False), ("Wow 🤯", False)])
     def test_light_language_check(self, text, french):
         assert wmod._looks_french(text) is french
+
+
+# ---------------------------------------------------------------------------
+# Tâche 6 : la tendance d'un post, pour le compte en français
+# ---------------------------------------------------------------------------
+from bot import trends  # noqa: E402
+from bot.utils import iso, now_local  # noqa: E402
+
+
+def stored(state, key: str, rows: list[dict]) -> None:
+    state.data.setdefault("trends", {})[key] = {"at": iso(now_local()), "rows": rows}
+
+
+class TestTrendMatch:
+    def test_french_google_searches_count(self, fr, state):
+        stored(state, "google_fr", [{"term": "mistral ai"}])
+        tw = trends.TrendWatch(fr, state)
+        assert tw.match(["Mistral AI lance une IA qui lit vos factures."]) == "mistral ai"
+
+    def test_english_account_reads_us_and_uk(self, settings, state):
+        stored(state, "google_gb", [{"term": "mistral ai"}])
+        stored(state, "google_fr", [{"term": "taylor swift"}])
+        tw = trends.TrendWatch(settings, state)
+        assert tw.match(["Mistral AI ships a new app."]) == "mistral ai"
+        assert tw.match(["Taylor Swift plays a robot."]) == ""          # la France n'est pas lue en anglais
+
+    @pytest.mark.parametrize("trend,post", [
+        ("Fête des Lumières", "Un robot plie le linge dans 100 foyers. Ce sont les premières machines de ce genre, "
+                              "et des milliers suivront."),
+        ("Jeu des trônes", "Ce jeu vidéo se joue sans manette. Des joueurs l'ont essayé hier."),
+    ])
+    def test_french_small_words_do_not_make_a_trend(self, fr, state, trend, post):
+        stored(state, "wiki", [{"title": trend}])
+        assert trends.TrendWatch(fr, state).match([post]) == ""
+
+    def test_accented_words_are_whole_words(self, fr, state):
+        assert trends._tokens("Fête des Lumières") == ["fête", "des", "lumières"]
+        stored(state, "wiki", [{"title": "Fête des Lumières"}])
+        assert trends.TrendWatch(fr, state).match(["Lyon : la Fête des Lumières sera pilotée par une IA."]) \
+            == "Fête des Lumières"
+
+    def test_english_stop_words_unchanged(self):
+        toks = set(trends._tokens("Des Moines gets a robot bus"))
+        assert trends.trend_matches("Des Moines", toks)
+        assert not trends.trend_matches("Des Moines", set(trends._tokens("Moines robot")))

@@ -26,6 +26,7 @@ import html
 import json
 import logging
 import re
+import unicodedata
 import xml.etree.ElementTree as ET
 from datetime import timedelta, timezone
 from typing import Callable
@@ -208,17 +209,26 @@ def x_most_liked(cache, now, hours: int = X_LIKED_HOURS, n: int = MAX_X) -> list
 _MATCH_STOP = frozenset("the and for with from that this what when where your you are was will has have new news live "
                         "today video videos game games score scores results update updates how why who vs day week "
                         "year world people movie movies show time season episode".split())
+# Compte en français : les petits mots français aussi (sinon « Fête des Lumières » collait à tout
+# post qui contient « des » et « premières »).
+_MATCH_STOP_FR = _MATCH_STOP | frozenset(
+    "les des une pour avec dans sur est que qui aux pas par plus son ses mais ont été cette ces tout tous "
+    "nouveau nouvelle nouvelles jour jours semaine année ans vidéo vidéos jeu jeux comment pourquoi quoi "
+    "monde direct aujourd hui saison épisode film films série séries résultats mise elle ils elles nous "
+    "vous leur leurs sont fait entre après avant sans sous chez".split())
 
 
 def _tokens(text) -> list[str]:
-    return re.findall(r"[a-z0-9]+", str(text or "").lower())
+    # Lettres accentuées comprises (comme filters._normalize_words) : « Lumières » est un mot.
+    return re.findall(r"[a-z0-9à-öø-ÿœ]+", unicodedata.normalize("NFC", str(text or "")).lower())
 
 
-def trend_matches(term: str, text_tokens: set[str]) -> bool:
+def trend_matches(term: str, text_tokens: set[str], french_account: bool = False) -> bool:
     """Le texte reprend-il cette tendance ? Un mot précis (5 lettres au moins) ; les deux mots
     d'une expression de deux mots ; deux tiers des mots d'une expression plus longue, ou son sigle
-    (« Grand Theft Auto VI » ↔ « GTA »)."""
-    tokens = [t for t in _tokens(term) if t not in _MATCH_STOP]
+    (« Grand Theft Auto VI » ↔ « GTA »). `french_account` : compte en français (petits mots français ignorés)."""
+    stop = _MATCH_STOP_FR if french_account else _MATCH_STOP
+    tokens = [t for t in _tokens(term) if t not in stop]
     sig = [t for t in tokens if len(t) >= 3 or t.isdigit()]
     if not sig:
         return False
@@ -464,10 +474,12 @@ class TrendWatch:
             if not tokens:
                 return ""
             now = now_local()
-            for key, field in (("google_us", "term"), ("google_gb", "term"), ("wiki", "title")):
+            # Les mêmes pays que ceux relevés et montrés à la rédaction en chef (France et US en français).
+            keys = [(f"google_{geo.lower()}", "term") for geo, _name in self._geos()] + [("wiki", "title")]
+            for key, field in keys:
                 for r in self._rows(key, now):
                     term = str(r.get(field) or "").replace("_", " ").strip()
-                    if term and trend_matches(term, tokens):
+                    if term and trend_matches(term, tokens, french_account=self.french):
                         return _short(term, 60)
         except Exception as e:  # noqa: BLE001
             log.warning("Tendances : rapprochement impossible (%s)", e)
