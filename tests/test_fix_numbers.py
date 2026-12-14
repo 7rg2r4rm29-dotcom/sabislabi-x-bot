@@ -198,6 +198,12 @@ def test_round_the_clock_is_not_a_figure(post):
     assert fr_check(post, "This warehouse robot works around the clock in the warehouse.") is None
 
 
+def test_quinze_jours_means_two_weeks():
+    assert fr_check("Elle arrive dans quinze jours.", "It ships in two weeks.") is None
+    assert fr_check("Elle arrive dans 15 jours.", "It ships in two weeks.") == "15"
+    assert fr_check("Elle arrive dans seize jours.", "It ships in two weeks.") == "seize"
+
+
 def test_french_clock_times_match_the_source_s_time():
     assert fr_check("Ça commence lundi à 19 h.", "The keynote starts Monday at 7 p.m. Paris time.") is None
     assert fr_check("À 14 h 30, la mise à jour arrive.", "The update arrives at 2:30 pm.") is None

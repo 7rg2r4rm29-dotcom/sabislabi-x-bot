@@ -1248,9 +1248,9 @@ _FR_ELISION_RE = re.compile(r"\b(?:l|d|qu|j|n|c|s)['’](?=\w)", re.I)
 # langue ne se devine pas avant de la lire telle quelle.
 _FR_FORMAT_RE = re.compile(rf"(?<![\d.,])\d{{1,3}}(?:[{french.SEP}]\d{{3}})+(?!\d)|(?<![\d.,])\d+,\d{{1,2}}(?!\d)")
 _THIS_YEAR_FR_RE = re.compile(r"\bcette année\b(?!\s*-?\s*là)")
-# Ce qui n'est pas un chiffre : « 24/7 » et ses formes françaises.
+# Ce qui n'est pas un chiffre : « 24/7 » et ses formes françaises, « quinze jours » (deux semaines).
 _NOT_FIGURES_FR_RE = re.compile(
-    rf"\b24/7\b|\b24[{french.SEP}]?h(?:eures)?[{french.SEP}]?(?:/|sur)[{french.SEP}]?24\b"
+    rf"\b24/7\b|\b15 jours\b|\b24[{french.SEP}]?h(?:eures)?[{french.SEP}]?(?:/|sur)[{french.SEP}]?24\b"
     rf"|\b7[{french.SEP}]?j(?:ours)?[{french.SEP}]?(?:/|sur)[{french.SEP}]?7\b"
     rf"|\b365[{french.SEP}]?j(?:ours)?[{french.SEP}]?(?:/|sur)[{french.SEP}]?365\b", re.I)
 # Une heure écrite à la française (« 14 h 30 », « à 19 h », « 17:30 »).
@@ -1371,7 +1371,8 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         return any(_same_value(value, v) for v in known)
 
     for m in _NOT_FIGURES_FR_RE.finditer(conv):
-        conv = blank(conv, *m.span())
+        if m.group(0) != "15 jours" or shown(*m.span()).lower().startswith("quinze"):
+            conv = blank(conv, *m.span())
     clock = None
     for m in _CLOCK_FR_RE.finditer(conv):
         h, mins = int(m.group(1)), m.group(2) or m.group(3)
