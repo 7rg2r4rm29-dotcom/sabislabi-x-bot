@@ -396,3 +396,13 @@ def test_ordinary_titles_are_not_lesson_stories(title, summary):
 @pytest.mark.parametrize("title,summary", LESSONS)
 def test_lesson_stories_from_people_and_how_tos(title, summary):
     assert sources.is_pillar(_item(title, summary))
+
+
+def test_long_runs_of_numbers_stay_fast():
+    import time
+    for text in (("1 " * 3000) + "€", "699 € " * 1000 + "au lieu de", ("12 ans " * 800)):
+        start = time.perf_counter()
+        sources.PILLAR_RE.search(text)
+        sources._SHOPPING_RE.search(text)
+        sources._WAS_PRICE_RE.search(text)
+        assert time.perf_counter() - start < 0.5

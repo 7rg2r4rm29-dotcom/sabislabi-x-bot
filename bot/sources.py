@@ -184,13 +184,14 @@ _AI_TOOL_FR = r"(?:IA|intelligence artificielle|ChatGPT|Claude|Gemini|Copilot|Mi
 _AGE_ONE_FR = (r"(?:\b(?:un|une|ce|cet|cette|le|la|l')\s?(?:ado(?:lescent)?e?|étudiante?|lycéen(?:ne)?|"
                r"collégien(?:ne)?|garçon|fille|retraitée?|youtubeu(?:r|se)|créat(?:eur|rice))\s+de\s+\d{1,2}\s+ans|"
                r"\bâgée?\s+de\s+\d{1,2}\s+ans|^\s*[àa]\s+\d{1,2}\s+ans\s*,\s*(?:il|elle)\b)")
-_AGE_SIGNAL_FR = (r"(?:" + _MONEY + r"|\b(?:fortune|millionnaire|milliardaire|abonnés|followers|vues|viral\w*|buzz|"
-                  r"cartonne\w*)\b|\b(?:crée|créé\w*|créent|conçu\w*|conçoit|lance|lancé\w*|code|codé\w*|"
-                  r"fabrique|fabriqué\w*|développe|développé\w*|réalise|réalisé\w*|invente|inventé\w*|écrit\w*|"
-                  r"programmé\w*|fait|faite?s|généré\w*)\b[^.!?]{0,60}?\b(?:avec|grâce à|par|via)\s+"
-                  r"(?:l'\s?|une?\s+|des\s+)?" + _AI_TOOL_FR + r"\b)")
-_AGE_FR = (r"(?:" + _AGE_ONE_FR + r"(?=[^.!?]{0,150}?" + _AGE_SIGNAL_FR + r")|" + _AGE_SIGNAL_FR +
-           r"[^.!?]{0,150}?" + _AGE_ONE_FR + r")")
+_AGE_SIGNAL_WORDS_FR = (r"(?:\b(?:fortune|millionnaire|milliardaire|abonnés|followers|vues|viral\w*|buzz|"
+                        r"cartonne\w*)\b|\b(?:crée|créé\w*|créent|conçu\w*|conçoit|lance|lancé\w*|code|codé\w*|"
+                        r"fabrique|fabriqué\w*|développe|développé\w*|réalise|réalisé\w*|invente|inventé\w*|écrit\w*|"
+                        r"programmé\w*|fait|faite?s|généré\w*)\b[^.!?]{0,60}?\b(?:avec|grâce à|par|via)\s+"
+                        r"(?:l'\s?|une?\s+|des\s+)?" + _AI_TOOL_FR + r"\b)")
+# Le montant seulement APRÈS l'âge : essayé à chaque chiffre d'un titre, il serait trop lent.
+_AGE_FR = (r"(?:" + _AGE_ONE_FR + r"(?=[^.!?]{0,150}?(?:" + _MONEY + r"|" + _AGE_SIGNAL_WORDS_FR + r"))|" +
+           _AGE_SIGNAL_WORDS_FR + r"[^.!?]{0,150}?" + _AGE_ONE_FR + r")")
 # Une audience, seulement celle d'un créateur : « son compte TikTok », « cette chaîne YouTube »
 # (ou un compte « 100 % IA »), un créateur ou une influenceuse (au singulier), « il/elle … abonnés …
 # l'IA », « abonnés sur sa chaîne ». Jamais une plateforme, une entreprise ou une institution
@@ -393,6 +394,8 @@ _SHOPPING_BLOCK_RE = re.compile(
     # hausse, « passe de 17,99 à 26,99 € », est écartée par _deal_hit).
     r"\b(?:tombe|tombent|chute|chutent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€|"
     r"\b(?:passe|passent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€\s+chez\b)", re.I)
+# Un prix écrit à la française : « 699 », « 1 099 », « 1.299 », « 489,99 ».
+_PRICE = r"(?:\d{1,3}(?:[\s.]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)"
 # Freinés seulement (titre ou début du résumé).
 _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|percent\b)|\b(?:deals (?:on|for)|"
                           r"discount(?:s|ed)?|price (?:cut|hike)s?|"
@@ -402,12 +405,12 @@ _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|perce
                           r"\b(?:tombe|tombent|chute|chutent)\s+à\s+\d[\d\s.,]*€|"
                           # « à 699 € au lieu de 899 € », « 699 € (au lieu de 899 €) » (seulement une
                           # baisse : voir _deal_hit).
-                          r"(?<![\w.,])\d[\d\s.,]*€\s*\(?\s*au\s+lieu\s+de\s+\d[\d\s.,]*€", re.I)
+                          r"(?<![\w.,])" + _PRICE + r"\s*€\s*\(?\s*au\s+lieu\s+de\s+" + _PRICE + r"\s*€", re.I)
 # Un prix qui change : « passe de 279 à 199 € » (l'ancien, puis le nouveau) ; « (à) 699 € (au lieu
 # de 899 €) » (le nouveau, puis l'ancien).
 _PRICE_MOVE_RE = re.compile(r"\b(?:passe|passent|tombe|tombent|chute|chutent)\s+de\s+(\d[\d\s.,]*?)\s*(?:€\s*)?"
                             r"à\s+(\d[\d\s.,]*?)\s*€", re.I)
-_WAS_PRICE_RE = re.compile(r"(?<![\w.,])(\d[\d\s.,]*?)\s*€\s*\(?\s*au\s+lieu\s+de\s+(\d[\d\s.,]*?)\s*€", re.I)
+_WAS_PRICE_RE = re.compile(r"(?<![\w.,])(" + _PRICE + r")\s*€\s*\(?\s*au\s+lieu\s+de\s+(" + _PRICE + r")\s*€", re.I)
 
 
 def _price(text: str) -> float | None:
