@@ -161,3 +161,26 @@ def test_price_drops_and_product_reviews_are_dropped(settings, state, title):
     assert reason and reason.startswith("bon plan")
     assert sources.audience_factor(_item(title)) < 1.0
 
+
+# ---------------------------------------------------------------------------
+# 4. Les levées de fonds françaises gardent leur frein ; l'anglais ne bouge pas
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("title", [
+    "Une start-up française lève 100 M€",
+    f"Mistral lève 600{NBSP}M€",
+    "Cette société lève 1,7 Md€ pour ses puces",
+    "Une société de Lyon lève 25 millions d'euros",
+    "La start-up de Xavier Niel ouvre un bureau à Lyon",
+])
+def test_french_funding_titles_are_insider_news(title):
+    assert sources.audience_factor(_item(title)) == pytest.approx(sources.INSIDER_PENALTY)
+
+
+@pytest.mark.parametrize("title,summary,factor", [
+    ("Humanoid robots are learning to fold laundry, and a start-up in Shenzhen says it can ship them", "", 1.6),
+    ("Pentagon picks an AI start-up for its new contract", "", 1.0),
+    ("New chip is twice as fast", "A start-up in Austin built it.", 1.0),
+])
+def test_english_start_up_scores_do_not_move(title, summary, factor):
+    assert sources.audience_factor(_item(title, summary)) == pytest.approx(factor)
+

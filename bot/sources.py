@@ -210,7 +210,11 @@ _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
     r"cloud", r"B2B", r"SaaS", r"startups?", r"partnerships?", r"integrations?", r"roadmap", r"tariffs?",
     r"compliance", r"procurement", r"governance",
     # … et en français.
-    r"levée de fonds", r"lève \d", r"valorisation", r"développeurs?", r"investisseurs?", r"en bourse",
+    r"levée de fonds", r"lève \d", r"lève\s+(?:plus\s+de\s+|près\s+de\s+)?\d[\d\s.,]*?\s?(?:Md|M|millions?|milliards?)",
+    # « start-up » seulement dit en français : en anglais, « a start-up in Shenzhen » garde son score.
+    r"(?:une|la|les|des|cette|sa|leur|jeunes?) start-ups?",
+    r"start-ups?\s+(?:français|américain|chinois|européen|parisien|lyonnais|britannique|allemand|israélien)\w*",
+    r"valorisation", r"développeurs?", r"investisseurs?", r"en bourse",
     r"rachat", r"rachète", r"régulat\w+", r"PDG", r"chiffre d['’]affaires", r"licenciements?", r"jeunes? pousses?",
     r"partenariats?", r"centres? de données", r"souveraineté",
 ]) + r")\b", re.I)
