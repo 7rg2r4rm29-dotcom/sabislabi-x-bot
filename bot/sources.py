@@ -183,11 +183,21 @@ _WOW_RE = re.compile(r"\b(?:" + "|".join([
     # Les mêmes mots, dans les flux en français.
     r"jeux? vidéo", r"manettes?", r"lunettes connectées", r"casques?", r"hologrammes?", r"sans (?:chauffeur|pilote)",
     r"voitures? (?:autonomes?|volantes?)", r"taxis? (?:autonomes?|volants?)", r"première mondiale",
-    r"pour la première fois", r"peut désormais", r"peuvent désormais", r"plus besoin", r"dévoile(?:nt)?",
-    r"remplace(?:nt|r)?", r"cerveau", r"implants?", r"prothèses?", r"arnaques?", r"piratée?s?", r"imprim\w+ en 3D",
+    r"pour la première fois", r"peut désormais", r"peuvent désormais", r"plus besoin",
+    r"dévoil(?:e|ent|é|ée|és|ées)", r"remplac(?:e|ent|er|é|ée|és|ées)", r"cerveau", r"implants?", r"prothèses?",
+    r"arnaques?", r"piratée?s?", r"imprim\w+ en 3D",
     r"science-fiction", r"prototypes?", r"votre (?:téléphone|voix|visage|voiture|maison|travail)", r"vos enfants",
-    r"abonnés", r"a gagné", r"gagne \d", r"\d+ ans", r"comment utiliser", r"voici comment", r"astuces?",
-    r"étape par étape", r"créée? (?:avec|par) (?:une? )?IA", r"générée? par (?:une? )?IA", r"influenceu\w+ (?:IA|virtuel\w*)",
+    # Une audience (pas les abonnés d'un opérateur), de l'argent gagné par quelqu'un (pas en Bourse),
+    # un âge (pas « 2 ans de mises à jour » ni « garantie 5 ans »).
+    r"millions? d'abonnés", r"\d+(?:[.,]\d+)? ?[MK] d'abonnés",
+    r"abonnés sur (?:TikTok|YouTube|Instagram|Twitch|Snapchat)",
+    r"a gagné(?![^.]{0,30}(?:%|en bourse|à wall street))",
+    r"gagne \d(?![\d\s.,]*%)(?![^.]{0,30}(?:en bourse|à wall street))",
+    r"(?<!plus )(?<!moins )(?<!près )de \d{1,2} ans", r"à \d{1,2} ans", r"âgée? de \d{1,2} ans",
+    r"(?<!y a )\d{1,2} ans(?=,)",
+    r"comment utiliser", r"voici comment", r"astuces?", r"étape par étape",
+    r"(?:créé|généré)(?:e|s|es)? (?:avec|par) (?:l'|une? )?IA", r"influenceu\w+ (?:IA|virtuel\w*)",
+    r"impression 3D", r"record du monde", r"quantiques?", r"exosquelettes?", r"humanoïdes?",
 ]) + r")\b", re.I)
 _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
     r"APIs?", r"SDKs?", r"developers?", r"devs", r"enterprises?", r"benchmarks?", r"funding",
@@ -201,7 +211,7 @@ _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
     r"compliance", r"procurement", r"governance",
     # … et en français.
     r"levée de fonds", r"lève \d", r"valorisation", r"développeurs?", r"investisseurs?", r"en bourse",
-    r"rachat", r"rachète", r"régulat\w+", r"PDG", r"chiffre d['’]affaires", r"licenciements?", r"start-?ups?",
+    r"rachat", r"rachète", r"régulat\w+", r"PDG", r"chiffre d['’]affaires", r"licenciements?", r"jeunes? pousses?",
     r"partenariats?", r"centres? de données", r"souveraineté",
 ]) + r")\b", re.I)
 # Le « second pilier » du compte (03/12/2026) : une vraie personne qui gagne de l'argent ou une

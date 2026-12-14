@@ -388,3 +388,42 @@ def test_every_press_feed_is_a_press_site_for_images():
 def test_usual_french_media_are_press_sites(url):
     from bot import visuals
     assert visuals.is_press_url(url) and not visuals.is_source_url(url)
+
+
+# Score des titres français : un âge, une audience, de l'argent gagné par quelqu'un — pas un opérateur,
+# la Bourse ni une garantie ; les jumeaux français des mots anglais.
+@pytest.mark.parametrize("title,factor", [
+    ("Free offre un nouveau service à tous ses abonnés Freebox", 1.0),
+    ("SFR augmente encore ses prix : les abonnés vont payer 3 € de plus", 1.0),
+    ("Canal+ perd 200 000 abonnés en un trimestre", 1.0),
+    ("L'action Nvidia gagne 4 % à Wall Street après ses résultats", 1.0),
+    ("Apple a gagné 3 % à Wall Street après ses résultats", 1.0),
+    ("Windows 10 : Microsoft promet encore 2 ans de mises à jour de sécurité", 1.0),
+    ("Garantie 5 ans sur les TV OLED", 1.0),
+    ("Le PDG de Nvidia promet des puces 10 fois plus puissantes d'ici 5 ans", sources.INSIDER_PENALTY),
+    ("Un ado de 14 ans a fait fortune avec une appli", sources.WOW_BOOST),
+    ("À 17 ans, elle crée une appli qui cartonne", sources.WOW_BOOST),
+    ("Ce créateur a 3 millions d'abonnés sur TikTok", sources.WOW_BOOST),
+    ("Elle gagne 3 000 € par mois avec ses vidéos", sources.WOW_BOOST),
+    ("Samsung a dévoilé des lunettes qui traduisent en direct", sources.WOW_BOOST),
+    ("Une maison construite par impression 3D en deux jours", sources.WOW_BOOST),
+    ("Record du monde : ce train roule à 600 km/h", sources.WOW_BOOST),
+    ("Un ordinateur quantique résout un problème en cinq minutes", sources.WOW_BOOST),
+    ("Un exosquelette redonne la marche à un paralysé", sources.WOW_BOOST),
+    ("Des vidéos générées par l'IA trompent des millions d'internautes", sources.WOW_BOOST),
+    ("Cette chanson créée par l'IA est numéro 1 des ventes", sources.WOW_BOOST),
+    ("L'IA a remplacé 300 employés dans cette banque", sources.WOW_BOOST),
+    ("Ce robot humanoïde fait la vaisselle", sources.WOW_BOOST),
+])
+def test_french_scoring_words(title, factor):
+    assert sources.audience_factor(_item(title)) == pytest.approx(factor)
+
+
+@pytest.mark.parametrize("title,summary,factor", [
+    # ce que répondait la version d'avant le travail en français
+    ("Humanoid robots are learning to fold laundry, and a start-up in Shenzhen says it can ship them", "", 1.6),
+    ("Pentagon picks an AI start-up for its new contract", "", 1.0),
+    ("New chip is twice as fast", "A start-up in Austin built it.", 1.0),
+])
+def test_start_up_does_not_change_english_scores(title, summary, factor):
+    assert sources.audience_factor(_item(title, summary)) == pytest.approx(factor)
