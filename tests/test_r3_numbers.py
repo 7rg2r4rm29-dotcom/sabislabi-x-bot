@@ -169,3 +169,18 @@ def test_an_audience_count_never_backs_an_amount_of_money(post, src, shown):
 ])
 def test_amounts_given_by_the_source_still_pass(post, src):
     assert fr_check(post, src) is None
+
+
+# ---------------------------------------------------------------------------
+# 5 — un morceau refusé est cité avec tout son groupe
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("post, src, shown", [
+    ("L'iPhone 17 512 Go coûte 969 $.", "The iPhone 17 with 256GB of storage costs $969.", "17 512"),
+    ("L'iPhone 17 512 Go coûte 969 $.", "The iPhone 17 with 256GB of storage costs $969.", "17 512"),
+    ("L'iPhone 17 512 Go.", "L'iPhone 17 a 256 Go.", "17 512"),
+    ("La PS6 825 Go.", "La PS5 a 825 Go.", "6 825"),
+    ("La Freebox 8 000 Go de stockage.", "La Freebox a 8 To.", "8 000"),
+    ("OpenAI 12 500 To de données.", "OpenAI a utilisé 500 To de données.", "12 500"),
+])
+def test_a_refused_piece_is_shown_with_its_whole_group(post, src, shown):
+    assert fr_check(post, src) == shown
