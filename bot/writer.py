@@ -1906,15 +1906,22 @@ class Writer:
     def _echoes_recent(self, text: str) -> str | None:
         """Mêmes trois premiers mots, ou même dernière ligne, qu'un des derniers posts : une
         formule qui revient saute aux yeux sur le profil du compte (et sent la machine)."""
-        # Lettres accentuées comprises (comme filters._normalize_words) : « Bientôt, vous » fait deux
-        # mots, pas « bient t vous ».
+        # Compte en français : lettres accentuées comprises (comme filters._normalize_words) :
+        # « Bientôt, vous » fait deux mots, pas « bient t vous ». Le compte anglais lit comme avant.
+        if getattr(self, "fr", False):
+            word, other = r"[a-z0-9à-öø-ÿœ']+", r"[^a-z0-9à-öø-ÿœ ]+"
+            norm = lambda t: unicodedata.normalize("NFC", t or "")  # noqa: E731
+        else:
+            word, other = r"[a-z0-9']+", r"[^a-z0-9 ]+"
+            norm = lambda t: t or ""  # noqa: E731
+
         def opening(t: str) -> str:
-            words = re.findall(r"[a-z0-9à-öø-ÿœ']+", unicodedata.normalize("NFC", t or "").lower())
+            words = re.findall(word, norm(t).lower())
             return " ".join(words[:3]) if len(words) >= 3 else ""
 
         def closing(t: str) -> str:
-            lines = [ln.strip() for ln in unicodedata.normalize("NFC", t or "").splitlines() if ln.strip()]
-            return re.sub(r"[^a-z0-9à-öø-ÿœ ]+", "", lines[-1].lower()).strip() if len(lines) >= 2 else ""
+            lines = [ln.strip() for ln in norm(t).splitlines() if ln.strip()]
+            return re.sub(other, "", lines[-1].lower()).strip() if len(lines) >= 2 else ""
 
         recent: list[str] = []
         for k in ("tip", "news", "reactive", "explainer"):

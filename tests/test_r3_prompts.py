@@ -223,3 +223,36 @@ class TestEmptyWeeklyFeedback:
         fb = _retry_feedback(llm, genre)
         assert "tell another of the stories you were given, in 4 to 7 tweets" in fb
         assert "tell the week" not in fb
+
+
+# ---------------------------------------------------------------------------
+# 5. Débuts et fins de posts : le compte anglais les lit comme avant (sans accents)
+# ---------------------------------------------------------------------------
+class _RecentState:
+    def __init__(self, recent):
+        self.recent = recent
+
+    def recent_texts(self, kind):
+        return self.recent if kind == "news" else []
+
+    def items(self, **kw):
+        return []
+
+
+def _echo(new: str, old: str, fr: bool) -> str | None:
+    w = type("W", (), {})()
+    w.state, w.fr = _RecentState([old]), fr
+    return wmod.Writer._echoes_recent(w, new)
+
+
+class TestEchoesByLanguage:
+    def test_english_account_as_before(self):
+        assert _echo("Pokémon Go is back with AI.\nWild.", "Pokémon Go was hacked.\nScary.", fr=False)
+        assert _echo("A robot opens doors.\nNaïve, maybe.", "Cars now drive alone.\nNave, maybe.", fr=False)
+        assert _echo("A robot opens doors.\nOk.", "Cars now drive alone.\nNo.", fr=False) is None
+
+    def test_french_account_reads_accents(self):
+        assert _echo("Pokémon Go est de retour.\nFou.", "Pokémon Go a été piraté.\nDingue.", fr=True) is None
+        assert _echo("Bientôt, vous parlerez à votre frigo.\nFou.",
+                     "Bientôt, vous conduirez sans mains.\nDingue.", fr=True) is None
+        assert _echo("Bientôt, vous parlerez.\nFou.", "Bientôt, vous parlerez au robot.\nDingue.", fr=True)
