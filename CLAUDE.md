@@ -181,7 +181,10 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
   - lecteur d'article (`fetch_article_text`, `article_text`) : il garde l'histoire qui suit le titre
     `<h1>`, jamais l'histoire suivante de la page.
 - `bot/writer.py` :
-  - rédaction en chef (`_pick`, 120 titres au plus), puis lecture des articles retenus ;
+  - rédaction en chef (`_pick`, 120 titres au plus), puis lecture des articles retenus ; depuis le
+    14/12/2026, elle voit aussi le début de chaque post des 7 derniers jours (`_week_block`, 50 lignes
+    et 6 000 caractères au plus, sans redire les textes déjà montrés en entier) avec la règle de ne pas
+    raconter deux fois la même histoire dans la semaine, sauf vraie suite (`WEEK_RULE`) ;
   - rédaction (`post-<kind>`, `thread-<genre>`, `hook_options` puis `hook`) ;
   - garde-fous : `filters.publish_problem` (avec `blocked_topic`), `ungrounded_number`, `_echoes_recent` ;
   - relecture par affirmation (`_factcheck`, `_review_post`) ; depuis le 01/12/2026 le relecteur reçoit
@@ -218,22 +221,54 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     `FACTCHECK_FRENCH` (relecteur), deux genres de thread (`method` « sa méthode, étape par étape »,
     `howto` « une chose utile à faire avec l'IA » : `THREAD_ANGLES_FR`, `PICK_BRIEFS_FR`), deux formes
     d'accroche (`SOMEONE DID IT`, `HOW TO` : `HOOK_SHAPES_FR`), deux sujets (`ai-money`, `how-to`).
-    `Writer.thread_plan` en français : un thread « formation » toujours candidat (les deux genres
-    alternent), face à une histoire (`timely` / `future` alternent) ; le week-end, la semaine en revue
-    d'abord. La rédaction en chef rend une liste vide quand aucune histoire d'argent n'est solide ;
+    `Writer.thread_plan` en français : une liste dans l'ordre — la formation, l'histoire préférée,
+    l'autre histoire (`timely` / `future`) — coupée au nombre de candidats (3 par défaut) ; le genre de
+    formation essayé en dernier est noté (`lesson_tried`, `_next_lesson`), pour que `method` et `howto`
+    alternent même les jours où rien ne part ; un candidat formation sans histoire solide s'arrête
+    tout de suite, sans réécriture ; le week-end, la semaine en revue d'abord. La rédaction en chef
+    rend une liste vide quand aucune histoire d'argent n'est solide. Les histoires du second pilier
+    (`sources.PILLAR_RE`, `is_pillar` : une personne qui gagne de l'argent ou une audience avec l'IA,
+    le mode d'emploi d'un outil d'IA) passent en tête des listes des threads et des vidéos
+    (`top_for("lesson")`, un tiers de la liste au plus, fraîcheur d'une semaine) ;
+  - **sujets ouverts** (`OPEN_TOPICS`, vrai sur le serveur, faux par défaut ; décision du propriétaire
+    du 08/12/2026, section 1) : `filters.configure(settings)` au démarrage, `filters.open_topics()`.
+    Le code ne refuse plus que la liste du propriétaire, le suicide et les violences sexuelles
+    (`ALWAYS_RE`), les paris, les promesses de gain (`french.HYPE_RE`), le nom d'un média et le jargon ;
+    les réponses aux commentaires et le radar gardent les contrôles fermés (`strict=True`). Consignes :
+    `prompts_fr.OFF_LIMITS_OPEN`, `STRATEGY_OFF_LIMITS_OPEN`, et un troisième avis du relecteur, `safe`
+    (`FACTCHECK_SAFETY`), qui refuse dans le doute ;
+  - réponses aux commentaires en français : la réponse passe le contrôle fermé (`_reply_problem`) et
+    la consigne d'argent (`COMMENT_REPLY_MONEY` : rien promettre, rien inventer d'une méthode) ; aucune
+    réponse, sans appel à Claude, quand notre post est hors ligne ou que le commentaire touche la liste
+    du propriétaire ; ponctuation française, sauf si le commentaire est clairement en anglais
+    (`writer._not_english`) ;
   - contrôles : typographie (`french.typography`, dans `Writer._vet`), chiffres à la française
     (`french.numbers_to_english` ; `ungrounded_number(…, french_text=True)` ; « 250 000 $ » est un
-    chiffre, pas deux : `publish_problem(…, french_text=True)`) ;
+    chiffre, pas deux : `publish_problem(…, french_text=True)`). Depuis le 14/12/2026
+    (`_ungrounded_french`) : chaque source est lue dans sa langue ; nombres en lettres, « 12 M€ »,
+    « 1,2 Md€ », « 50 k€ » ; « 3 billions » refusé (faux ami : 3 milliards) ; un montant dans une autre
+    devise que la source refusé ; un nombre d'abonnés ou de vues de la source ne vaut jamais un
+    montant ; « iPhone 17 256 Go » fait deux nombres, « 3 500 € » un seul ; les heures (« à 19 h » =
+    « 7 p.m. ») ; titre, résumé et texte de l'article ne se collent plus. Reprise trop proche d'une
+    source jugée sans les mots-outils français (`is_too_similar(…, french_text=True)`) ;
   - voix et vidéos : voix `ff_siwis` (la seule voix française du modèle), `voice.spoken_fr` (« l'IA »
     → « l'I A », « ChatGPT » → « Tchat G P T », « 3x » → « 3 fois », « 14 h 30 »), synthèse à partir
     des sons une fois retirées les balises « (en)…(fr) » que le phonétiseur met autour des mots
-    anglais (`run_job`, `clean_switch`) ; à l'écran : `Scene.lang`, « ON VOUS EXPLIQUE », « Abonnez-
-    vous : le futur, expliqué simplement. » ;
+    anglais (`run_job`, `clean_switch`) ; « 25 °C » → « 25 degrés », guillemets « » retirés pour la
+    voix ; à l'écran : `Scene.lang`, « ON VOUS EXPLIQUE », « Abonnez-vous : le futur, expliqué
+    simplement. » ; le contrôle d'une vidéo lit chaque écran à part, une ligne par élément, et une
+    étiquette reste séparée de son texte (« 13 jours — Anis Ayari », `_screen_texts` ; le 14/12, la
+    vidéo du GTA marseillais avait été refusée six fois, dont une parce que « 13 jours Anis Ayari »
+    collés se lisaient comme une phrase) ;
   - tendances : Google Trends France (et US), Wikipédia en français (`GOOGLE_GEOS_FR`, `WIKI_URL_FR`) ;
-  - sources : 12 flux tech français (Numerama, 01net, Journal du Geek, Presse-citron, Siècle Digital,
-    Blog du Modérateur, Clubic, Les Numériques, ZDNet France, BFM Tech, 20 Minutes, Le Parisien) et 8
+    le rapprochement d'un post avec une tendance lit les accents et ignore les mots-outils français
+    (`trends._MATCH_STOP_FR`) ;
+  - sources : 11 flux tech français (Numerama, Journal du Geek, Presse-citron, Siècle Digital, Blog du
+    Modérateur, Clubic, Les Numériques, ZDNet France, BFM Tech, 20 Minutes, Le Parisien ; 01net retiré
+    le 14/12/2026 : son site refusait tous les relevés depuis le 08/12, 169 échecs, page de contrôle
+    anti-robots qu'on ne contourne jamais ; il reste dans `french.NEWS_OUTLETS`, donc jamais cité) et 8
     flux « créateurs et modes d'emploi » filtrés sur l'IA (Business Insider, Fast Company, Tubefilter,
-    Social Media Today, MakeUseOf, How-To Geek, Lifehacker, Digital Trends) : 68 flux en tout ; mots
+    Social Media Today, MakeUseOf, How-To Geek, Lifehacker, Digital Trends) : 67 flux en tout ; mots
     français dans le tri (`_WOW_RE`, `_INSIDER_RE`) et les bons plans ; threads et vidéos puisent dans
     7 jours d'actu (`scheduler.news_hours`, `LESSON_NEWS_HOURS`) ;
   - `STATS_SINCE` (`utils.line_start`, posé à l'installation) : « ce qui marche », le choix des formats
@@ -272,6 +307,10 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     autre chose (`STYLE_TEST_SHARE`, noté `meta.style_test`) ; « à chaud » et 🔄 suivent toujours, et
     depuis le 01/12/2026 les threads et les vidéos aussi (`NEVER_A_TEST` : ce sont nos deux meilleurs
     formats et les plus chers ; seuls les posts simples servent d'essai).
+  - **appuyer sur ce qui décolle** (consigne du propriétaire, 08/12/2026 ; `Analytics.momentum_notes`,
+    dans `Bot._context`) : la rédaction en chef voit nos posts des 72 dernières heures qui font au moins
+    1,8 fois notre post moyen et 50 vues (3 au plus, `MOMENTUM_*`), pour reprendre le même genre
+    d'histoire tant que ça marche ; jamais pour un post d'essai, qui cherche autre chose.
 - **Le format suit les résultats** (`FORMAT_AUTO`, vrai sur le serveur, faux par défaut ; consigne du
   propriétaire, 24/11/2026 : « en fonction des résultats des posts et des trends tu analyses tout le
   temps pour ajuster […] visuel ou textuel, peu importe, choisis la meilleure option à chaque fois […]
