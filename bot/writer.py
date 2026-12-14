@@ -1280,6 +1280,17 @@ _HAY_MONEY_BEFORE_RE = re.compile(
 _HAY_MONEY_AFTER_RE = re.compile(
     r"(?<![\d.])(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?"
     r"[\s-]?(?:d['’]|de\s|of\s)?(?:us\s|american\s|américains?\s)?" + _CURRENCY_WORD + r"(?!\w)")
+# Une fourchette ou une liste donne sa devise à chacun de ses montants : « de 10.99 à 12.99 euros »,
+# « entre 300 et 500 euros », « $10 to 20 ».
+_HAY_AMOUNT = r"\d+(?:\.\d+)?(?:\s?(?:thousand|million|billion|trillion)\b|(?:k|m|mn|b|bn|tn)\b)?"
+_HAY_LINK = r"(?:\s?[-–]\s?|,\s?|\s(?:à|et|ou|to|and|or)\s)"
+_HAY_RANGE_AFTER_RE = re.compile(
+    rf"(?<![\d.])(?:{_HAY_AMOUNT}{_HAY_LINK})+(?={_HAY_AMOUNT}[\s-]?(?:d['’]|de\s|of\s)?"
+    rf"(?:us\s|american\s|américains?\s)?(?P<cur>euros?|eur|dollars?|usd|pounds?(?: sterling)?|livres? sterling"
+    rf"|gbp|€|\$|£)(?!\w))")
+_HAY_RANGE_TAIL_RE = re.compile(
+    _HAY_LINK + r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?(?![\d.])")
+_HAY_AMOUNT_RE = re.compile(r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?")
 _HAY_CURRENCY_RE = {"EUR": re.compile(r"€|\beuros?\b|\beur\b"),
                     "USD": re.compile(r"\$|\bdollars?\b|\busd\b"),
                     "GBP": re.compile(r"£|\bpounds?\b|\blivres? sterling\b|\bgbp\b")}
@@ -1353,9 +1364,18 @@ def _hay_money(hay: str) -> tuple[list[tuple[float, str]], set[str]]:
             pairs.append((base * _SCALES[letter], code))
 
     for m in _HAY_MONEY_BEFORE_RE.finditer(hay):
-        add(m.group(2), m.group(3), m.group(4), m.group(5), _currency_code(m.group(1)))
+        code = _currency_code(m.group(1))
+        add(m.group(2), m.group(3), m.group(4), m.group(5), code)
+        pos = m.end()
+        while tail := _HAY_RANGE_TAIL_RE.match(hay, pos):     # « $10 to 20 »
+            add(tail.group(1), tail.group(2), tail.group(3), tail.group(4), code)
+            pos = tail.end()
     for m in _HAY_MONEY_AFTER_RE.finditer(hay):
         add(m.group(1), m.group(2), m.group(3), m.group(4), _currency_code(m.group(5)))
+    for m in _HAY_RANGE_AFTER_RE.finditer(hay):                  # « entre 300 et 500 euros »
+        code = _currency_code(m.group("cur"))
+        for a in _HAY_AMOUNT_RE.finditer(m.group(0)):
+            add(a.group(1), a.group(2), a.group(3), a.group(4), code)
     named = {code for code, rx in _HAY_CURRENCY_RE.items() if rx.search(hay)}
     return pairs, named
 
@@ -1416,11 +1436,10 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         pairs, named = money_cache
         if any(c == code and _same_value(value, v) for v, c in pairs):
             continue
-        # Refusé si la source donne ce montant dans une autre devise, ne parle jamais de cette
-        # devise, ou donne ses sommes dans cette devise sans celle-ci (« 3 Md$ » pour « $250,000 »
-        # et « 3 billion views »). Une source qui écrit la somme en lettres ne bloque rien.
-        if any(c != code and _same_value(value, v) for v, c in pairs) or (named and code not in named) \
-                or any(c == code for _, c in pairs):
+        # Refusé seulement si la source donne ce montant dans une autre devise, ou ne parle que
+        # d'autres devises. Un montant écrit sans sa devise (« passe de 10,99 à 12,99 euros », « up
+        # from 1.5 billion ») passe. Une source qui écrit la somme en lettres ne bloque rien.
+        if any(c != code and _same_value(value, v) for v, c in pairs) or (named and code not in named):
             return f"{written} : devise différente des sources"
     return None
 

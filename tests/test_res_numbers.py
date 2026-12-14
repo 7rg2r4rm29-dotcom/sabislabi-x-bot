@@ -83,3 +83,35 @@ def test_numbers_to_english_keeps_a_model_number_apart_from_its_size():
     assert french.numbers_to_english("Il a 17 500 abonnés") == "Il a 17500 abonnés"
     assert french.numbers_to_english("Les 12 500 Go du serveur") == "Les 12500 Go du serveur"
     assert french.join_thousands("l'iPhone 17 256 Go") == "l'iPhone 17256 Go"     # compte des chiffres inchangé
+
+
+# ---------------------------------------------------------------------------
+# 2 — la devise : une fourchette ou une liste donne sa devise à chacun de ses montants
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("post, src", [
+    ("Netflix passe de 10,99 € à 12,99 €.",
+     "Netflix : l'abonnement passe de 10,99 à 12,99 euros par mois pour les abonnés."),
+    ("Comptez entre 300 € et 500 €.", "Le casque coûtera entre 300 et 500 euros selon les versions."),
+    ("1,5 milliard de dollars l'an dernier.",
+     "The startup raised $2 billion this year, up from 1.5 billion last year, the company said."),
+    ("Le forfait Premium passe à 24,99 $.",
+     "Netflix raises its Standard plan to $17.99 and Premium to 24.99 a month, the company said."),
+])
+def test_a_price_given_once_for_several_amounts_is_accepted(post, src):
+    assert fr_check(post, src) is None
+
+
+def test_a_range_gives_its_currency_to_each_amount():
+    src = "The phone costs $999 in the US and between 900 and 1,000 euros in France, the company said."
+    assert fr_check("Il coûte 900 € en France.", src) is None
+    assert fr_check("Il coûte 900 $.", src) == "900 $ : devise différente des sources"
+    src = "Plans cost $10 to 20 a month, or 15 euros in France, the company said."
+    assert fr_check("Le forfait coûte 20 $.", src) is None
+    assert fr_check("Le forfait coûte 20 €.", src) == "20 € : devise différente des sources"
+
+
+def test_a_different_currency_is_still_refused():
+    assert fr_check("Comptez 300 $.", "Le casque coûtera entre 300 et 500 euros selon les versions.") \
+        == "300 $ : devise différente des sources"
+    assert fr_check("Il a gagné 250 000 €.", "Teen made $250,000 with an AI app") \
+        == "250 000 € : devise différente des sources"

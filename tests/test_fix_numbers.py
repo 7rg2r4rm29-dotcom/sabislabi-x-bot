@@ -160,7 +160,10 @@ def test_french_shorthand_amounts_are_checked():
     assert fr_check("Il a gagné 2 M$.", src) == "2 M$"
     assert fr_check("Il gagne 5 k€ par mois.", src) == "5 k€"
     assert fr_check("Ses revenus ont fait x20.", src) == "x20"
-    assert fr_check("3 Md$ de revenus.", src) is not None           # 3 milliards de vues, pas de dollars
+    # la source donne 3 milliards (de vues) sans devise et ne parle que de dollars : le contrôle du code
+    # laisse passer, comme une fourchette « de 10,99 à 12,99 euros » ; le sens reste à la relecture
+    assert fr_check("3 Md$ de revenus.", src) is None
+    assert fr_check("3 Md€ de revenus.", src) is not None           # la source ne parle que de dollars
     euro = "Une levée de 12 M€, puis 1,2 Md€ et une aide de 50 k€."
     for post in ("Elle lève 12 millions d'euros.", "Puis 1,2 milliard d'euros.", "Une aide de 50 000 €.",
                  "Elle lève 12 M€.", "Puis 1,2 Md€."):
