@@ -1524,8 +1524,12 @@ class Writer:
         recent = [t for t in recent if t.strip()[:500] not in older]   # plus vieux qu'une semaine : rien à éviter
         full = self._recent_block("Posts this account published or scheduled recently (never pick the same "
                                   "story again):", recent, 10)
-        week = self._week_block(full)
-        recent_b = week + full + (WEEK_RULE if (week or full) else "")
+        shown = {r.strip()[:500] for r in list(dict.fromkeys(
+            r.strip() for r in recent if isinstance(r, str) and r.strip()))[-10:]}
+        week = self._week_block(shown)
+        # La semaine en revue reprend justement les histoires de la semaine : la liste reste, la règle non.
+        rule = WEEK_RULE if brief != "thread-weekly" else ""
+        recent_b = week + full + (rule if (week or full) else "")
         context = (self.editor_context or "").strip()
         context_b = f"{context[:EDITOR_CONTEXT_MAX]}\n\n" if context else ""
         avoid_b = f"{avoid.strip()}\n\n" if (avoid or "").strip() else ""
@@ -1717,12 +1721,14 @@ class Writer:
             (old if dt is not None and dt < limit else fresh).add(p["text"].strip()[:500])
         return old - fresh
 
-    def _week_block(self, shown: str) -> str:
-        """Les posts publiés ou programmés ces 7 derniers jours, une ligne chacun (la première
-        ligne, 140 caractères au plus), du plus ancien au plus récent : la rédaction en chef ne
+    def _week_block(self, shown: set[str]) -> str:
+        """Les posts publiés ou programmés ces 7 derniers jours, une ligne chacun (le début du
+        post, ses lignes jointes par « / », 140 caractères au plus : le nom de l'entreprise ou du
+        produit est souvent en 2e ligne), du plus ancien au plus récent. La rédaction en chef ne
         voyait que les 10 derniers (un jour et demi), et la même histoire revenait trois jours
         après (l'alerte arnaque de WhatsApp les 08 et 12/12/2026). Ceux déjà montrés en entier
-        (`shown`) n'y sont pas. Borné en lignes et en caractères : les plus anciens sautent."""
+        (`shown` : leurs 500 premiers caractères) n'y sont pas. Borné en lignes et en
+        caractères : les plus anciens sautent."""
         limit = now_local() - timedelta(days=WEEK_DAYS)
         rows: list[tuple[str, str]] = []
         for p in self.state.data.get("published") or []:
@@ -1743,18 +1749,19 @@ class Writer:
         lines: list[str] = []
         for day, text in reversed(rows):                 # le plus récent d'abord, pour garder le dernier
             key = text.strip()[:500]
-            first = next((ln.strip() for ln in text.splitlines() if ln.strip()), "")
-            if not key or key in seen or (shown and first[:140] in shown):
+            if not key or key in seen or key in shown:
                 continue
             seen.add(key)
-            line = f"- [{day}] {first[:140]}" if day else f"- {first[:140]}"
+            head = " / ".join(ln.strip() for ln in text.splitlines() if ln.strip())
+            head = head if len(head) <= 140 else head[:139].rstrip() + "…"
+            line = f"- [{day}] {head}" if day else f"- {head}"
             if len(lines) >= WEEK_LINES_MAX or sum(len(x) + 1 for x in lines) + len(line) > WEEK_CHARS_MAX:
                 break
             lines.append(line)
         if not lines:
             return ""
         return ("Stories this account already told this week (published or scheduled in the last "
-                f"{WEEK_DAYS} days, oldest first, first line only):\n" + "\n".join(reversed(lines)) + "\n\n")
+                f"{WEEK_DAYS} days, oldest first, start of each post):\n" + "\n".join(reversed(lines)) + "\n\n")
 
     def recent_all(self) -> list[str]:
         """Textes récents de TOUS les types de posts + ceux en attente ou programmés,

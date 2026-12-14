@@ -374,7 +374,59 @@ def test_context_survives_a_failing_momentum(settings, state, budget, parts):
     assert "WHAT WORKS" in bot.writer.contexts[-1]
 
 
-def test_momentum_never_raises(an, state):
+def test_momentum_never_raises(an, state, monkeypatch):
     at(13, 12, 0)
     state.data["published"] = [{"kind": "news", "created_at": "pas une date", "metrics": {"impressions": "x"}}]
     assert an.momentum_notes() == ""
+
+    def boom():
+        raise RuntimeError("panne")
+    monkeypatch.setattr(an, "_momentum_notes", boom)          # le chemin de l'exception lui-même
+    assert an.momentum_notes() == ""
+
+
+
+# ---------------------------------------------------------------------------
+# Après la relecture : noms en 2e ligne, semaine en revue, doublons, source anglaise
+# ---------------------------------------------------------------------------
+def test_week_line_carries_the_name_from_the_second_line(settings, state):
+    """Le style du compte met l'accroche en 1re ligne et le nom en 2e : la ligne de la semaine
+    doit montrer le début du post entier, sinon « Amazon » n'apparaît nulle part."""
+    at(13, 14, 0)
+    state.data["published"].append({"tweet_id": "9", "kind": "reactive", "item_id": None, "slot_key": None,
+                                    "text": "Un robot à quatre pattes qui porte votre colis.\n\nAmazon le teste.",
+                                    "created_at": "2026-12-08T15:42:00+01:00", "metrics": None})
+    for i in range(12):                                   # 12 posts plus récents : il n'est pas montré en entier
+        state.data["published"].append({"tweet_id": str(100 + i), "kind": "news", "item_id": None, "slot_key": None,
+                                        "text": f"Autre histoire {i}.", "metrics": None,
+                                        "created_at": f"2026-12-12T{8 + i:02d}:00:00+01:00"})
+    state.flush()
+    user = editor_message(settings, state)
+    week = user.split("already told this week")[1].split("\n\n")[0]
+    assert "Un robot à quatre pattes qui porte votre colis. / Amazon le teste." in week
+
+
+def test_weekly_recap_gets_the_list_without_the_ban(settings, state):
+    load_posts(state, at(12, 15, 0))
+    user = editor_message(settings, state, brief="thread-weekly")
+    assert "already told this week" in user and WHATSAPP_0812 in user
+    assert "is never picked again" not in user
+    assert "is never picked again" in editor_message(settings, state, brief="news")
+
+
+def test_week_list_dedupes_by_text_not_by_substring(settings, state):
+    """Un post dont la 1re ligne se retrouve DANS un autre post montré en entier reste listé."""
+    load_posts(state, at(12, 23, 30))
+    state.data["published"].insert(0, {"tweet_id": "8", "kind": "news", "item_id": None, "slot_key": None,
+                                       "text": "Record du monde.\n\nUne IA a résolu en 2 heures un problème de maths.",
+                                       "created_at": "2026-12-09T08:00:00+01:00", "metrics": None})
+    state.flush()
+    user = editor_message(settings, state)
+    assert "Une IA a résolu en 2 heures un problème de maths." in user
+
+
+def test_french_post_against_english_source_keeps_its_own_small_words():
+    src = "Sony PlayStation 5 Pro launches November 7 at $799.99 — preorders open today in the US."
+    tweet = "Sony PlayStation 5 Pro : 799,99 dollars, le 7 novembre."
+    assert not filters.is_too_similar(tweet, [src])
+    assert not filters.is_too_similar(tweet, [src], french_text=True)

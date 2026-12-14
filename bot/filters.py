@@ -45,17 +45,19 @@ il ils elle elles on lui y en à si
 def is_too_similar(candidate: str, sources: list[str], threshold: float = 0.7,
                    french_text: bool = False) -> bool:
     """Part des mots du texte déjà présents dans une source. `french_text` : les petits mots
-    du français ne comptent ni d'un côté ni de l'autre."""
+    du français que la source partage avec le texte ne comptent pas ; ceux qu'elle n'a pas
+    (une source en anglais) comptent encore, sinon un post fait de noms et de chiffres repris
+    d'un article anglais devenait « trop proche »."""
     cand = _normalize_words(candidate)
-    if french_text:
-        cand -= _FR_FUNCTION_WORDS
-    if len(cand) < 3:
+    if len(cand - _FR_FUNCTION_WORDS if french_text else cand) < 3:
         return False
     for src in sources:
         sw = _normalize_words(src)
+        mine = cand
         if french_text:
-            sw -= _FR_FUNCTION_WORDS
-        if sw and len(cand & sw) / len(cand) > threshold:
+            mine = cand - (_FR_FUNCTION_WORDS & sw)
+            sw = sw - _FR_FUNCTION_WORDS
+        if sw and mine and len(mine & sw) / len(mine) > threshold:
             return True
     return False
 
