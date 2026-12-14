@@ -427,3 +427,41 @@ def test_french_scoring_words(title, factor):
 ])
 def test_start_up_does_not_change_english_scores(title, summary, factor):
     assert sources.audience_factor(_item(title, summary)) == pytest.approx(factor)
+
+
+# Résumés et articles des sites français : la signature WordPress et les encarts « À lire aussi ».
+@pytest.mark.parametrize("raw,expected", [
+    ("<p>Un robot plie le linge tout seul.</p><p>L’article Un robot plie le linge est apparu en premier sur "
+     "Journal du Geek.</p>", "Un robot plie le linge tout seul."),
+    ("Un robot plie le linge tout seul. L'article Un robot plie le linge est apparu en premier sur Numerama.",
+     "Un robot plie le linge tout seul."),
+    ("Un robot plie le linge tout seul. Lire la suite", "Un robot plie le linge tout seul."),
+    ("Un robot plie le linge tout seul. […] Lire la suite de l'article", "Un robot plie le linge tout seul."),
+    ("Un robot plie le linge tout seul… Lire l'article", "Un robot plie le linge tout seul"),   # comme en anglais
+    # une phrase ordinaire reste
+    ("Il faut lire la suite des instructions pour monter le robot.",
+     "Il faut lire la suite des instructions pour monter le robot."),
+])
+def test_french_feed_signature_is_removed_from_summaries(raw, expected):
+    assert sources.clean_summary(raw) == expected
+
+
+_FR_P1 = ("Des ingénieurs ont appris à une main robotique à marcher sur le bout de ses doigts, à se relever "
+          "après une chute et à taper sur un clavier tout en gardant l'équilibre sur ses autres doigts.")
+_FR_P2 = ("L'équipe a entraîné la main dans un simulateur pendant l'équivalent de dix ans de pratique, puis "
+          "a installé le logiciel sur la vraie main en un seul après-midi de travail.")
+_FR_P3 = ("La main pèse à peu près autant qu'un paquet de sucre et fonctionne avec une petite batterie qui "
+          "tient une heure, assez pour aller chercher un objet et revenir seule.")
+_FR_OTHER = ("Des robots humanoïdes apprennent à plier le linge en un temps record, et une entreprise de "
+             "Shenzhen dit que ses machines seront dans les maisons l'an prochain. ") * 3
+
+
+@pytest.mark.parametrize("heading", ["À lire aussi", "A lire aussi", "Sur le même sujet", "Lire aussi",
+                                     "Les dernières actualités", "Articles similaires"])
+def test_french_end_headings_stop_the_article(heading):
+    page = (f"<!doctype html><html><head><title>T</title></head><body><article><h1>Une main qui marche</h1>"
+            f"<p>{_FR_P1}</p><p>{_FR_P2}</p><p>{_FR_P3}</p><h2>{heading}</h2><p>{_FR_OTHER}</p></article>"
+            f"</body></html>")
+    text = sources.article_text(page)
+    assert "dix ans de pratique" in text and "paquet de sucre" in text
+    assert "plier le linge" not in text
