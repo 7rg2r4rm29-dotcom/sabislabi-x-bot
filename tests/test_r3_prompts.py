@@ -148,3 +148,42 @@ class TestCommentPreCheck:
     def test_the_reply_still_passes_the_strict_check(self, any_fr, state, bad):
         w, llm = make_writer(any_fr, state, {"comment-reply": reply(bad)})
         assert w.draft_comment_reply(MY_POST, "bob", "Je suis mort 😂 j'en veux un") is None
+
+
+# ---------------------------------------------------------------------------
+# 3. Tendances : un seul mot trop courant ne suffit pas
+# ---------------------------------------------------------------------------
+class TestGenericSingleWordTrends:
+    @staticmethod
+    def match(term: str, text: str, french_account: bool = True) -> bool:
+        from bot import trends
+        return trends.trend_matches(term, set(trends._tokens(text)), french_account=french_account)
+
+    @pytest.mark.parametrize("term,text", [
+        ("Le Monde", "Ce robot est le plus rapide au monde.\nIl court 40 km/h."),
+        ("Une semaine", "Le nouveau jeu de Nintendo arrive cette semaine.\nAvec une IA qui parle."),
+        ("La Saison", "Netflix teste une série écrite par une IA.\nLa saison 1 arrive en mars."),
+        ("Série", "Netflix teste une série écrite par une IA.\nLa saison 1 arrive en mars."),
+        ("Vidéo", "Cette vidéo a été faite par une IA."),
+        ("Résultats", "Les résultats de l'essai sont bons."),
+        ("Nouvelle", "Une nouvelle appli traduit votre chat."),
+        ("France", "Le robot arrive en France en mars."),
+        ("Le Match", "Ce robot a gagné son match de ping-pong."),
+        ("Hiver", "Du sucre pour tout l'hiver."),
+    ])
+    def test_a_generic_word_alone_does_not_match(self, term, text):
+        assert not self.match(term, text)
+
+    @pytest.mark.parametrize("term,text", [
+        ("Coupe du monde", "La Coupe du monde 2030 sera filmée par des drones."),
+        ("Semaine de 4 jours", "Cette entreprise passe à la semaine de 4 jours grâce à l'IA."),
+        ("Nintendo", "Le nouveau jeu de Nintendo arrive cette semaine."),
+        ("Netflix", "Netflix teste une série écrite par une IA."),
+        ("Stranger Things saison 5", "La saison 5 de Stranger Things utilise des effets faits par IA."),
+    ])
+    def test_real_trends_still_match(self, term, text):
+        assert self.match(term, text)
+
+    def test_english_unchanged(self):
+        assert self.match("Nintendo", "Nintendo has a new game.", french_account=False)
+        assert self.match("France", "This robot is coming to France.", french_account=False)

@@ -216,6 +216,13 @@ _MATCH_STOP_FR = _MATCH_STOP | frozenset(
     "les des une pour avec dans sur est que qui aux pas par plus son ses mais ont été cette ces tout tous "
     "comment pourquoi quoi aujourd hui elle ils elles nous vous leur leurs sont fait entre après avant "
     "sans sous chez".split())
+# Compte en français : des mots qui comptent dans une expression (« Coupe du monde », « Semaine de 4
+# jours ») mais trop courants pour faire, seuls, une tendance : « Le Monde » (le journal) collait à
+# « le plus rapide au monde », « Une semaine » à « cette semaine », « Série » à tout post sur Netflix.
+_GENERIC_ALONE_FR = frozenset(
+    "monde mondial mondiale semaine semaines saison saisons série séries vidéo vidéos nouvelle nouvelles "
+    "nouveau nouveaux année années résultat résultats épisode épisodes film films jeu jeux match matchs "
+    "france direct journée hiver printemps automne".split())
 
 
 def _tokens(text) -> list[str]:
@@ -233,6 +240,8 @@ def trend_matches(term: str, text_tokens: set[str], french_account: bool = False
     if not sig:
         return False
     if len(sig) == 1:
+        if french_account and sig[0] in _GENERIC_ALONE_FR:
+            return False
         return len(sig[0]) >= 5 and sig[0] in text_tokens
     hits = sum(1 for t in sig if t in text_tokens)
     if hits >= (len(sig) if len(sig) == 2 else -(-len(sig) * 2 // 3)):
