@@ -363,7 +363,10 @@ FAITH_RE = _any([
     r"\bapéritifs?\b", r"\bivres?\b(?! de (?:joie|bonheur|fatigue|colère|rage))", r"\bivresse\b", r"\bsao[uû]le?s?\b", r"\bsoûle?s?\b", r"\bbourrée?s?\b(?! d[e'’])",
     r"\bwhisk(?:y|ies)\b", r"\bvodka\b", r"\brhums?\b", r"\bpastis\b", r"\bcidres?\b",
     r"\bcocktails?\b(?! d(?:e |['’]))", r"\bvigneron\w*", r"\bvignobles?\b", r"\bviticult\w+", r"\bœnolog\w+",
-    r"\bsommeli[eè]r\w*", r"\bbrasseries?\b", r"\bbrasseurs?\b", r"\bdistilleries?\b", r"\bliqueurs?\b",
+    # Une brasserie, en français, c'est d'abord un restaurant : seule la brasserie de bière est refusée.
+    r"\bsommeli[eè]r\w*", r"\bmicro-?brasseries?\b",
+    r"\bbrasseries? (?:artisanales?|industrielles?|de bi[èe]res?|brassicoles?|ind[ée]pendantes?|locales?)\b",
+    r"\bbrasseurs?\b(?! d['’](?:affaires|idées)| de vent\b)", r"\bdistilleries?\b", r"\bliqueurs?\b",
     r"\bspiritueux\b", r"\bgueule de bois\b", r"\bsaké\b", r"\bcognac\b", r"\bheineken\b", r"\bpintes?\b",
     r"\b(?:le|du|de|un|des|les|au|ce|son) rosés?\b",
     # « Millésime » seulement pour le vin : la presse tech dit aussi « le millésime 2026 de l'iPhone ».
@@ -416,10 +419,18 @@ FAITH_RE = _any([
     r"r[ée]mun[ée]r[ée]e?s?\b", r"\blivrets? (?-i:A)\b", r"\blivrets? (?:d['’][ée]pargne|[àa] \d)",
     r"\bint[ée]r[êe]ts? (?:bruts?|nets?|annuels?|mensuels?|vers[ée]s?|garantis?|cumul[ée]s?)\b",
     r"\b\d+(?:[,.]\d+)? ?% d['’]int[ée]r[êe]ts?\b", r"\br[ée]mun[ée]r[ée]e?s? [àa] \d+(?:[,.]\d+)? ?%",
-    r"\b(?:un|le|ce|son|leur|votre|ton|des|les|ses|vos|leurs|du|nos|notre|mon|mes|aucun|chaque) pr[êe]ts?\b(?![- ][àa]\b)",
+    # « Le prêt de consoles » (à la médiathèque) passe ; « un prêt de 50 000 € », « un prêt de la banque » non.
+    r"\b(?:un|le|ce|son|leur|votre|ton|des|les|ses|vos|leurs|du|nos|notre|mon|mes|aucun|chaque) pr[êe]ts?\b"
+    r"(?![- ][àa]\b| (?:de|des|du)\b(?! \d| l['’]argent\b| (?:la |sa |leur |une )?banques?\b| cr[ée]dit\b| l['’][ÉEé]tat\b)"
+    r"| d['’](?!argent\b|un montant\b))",
     r"\bpr[êe]ts? (?:immobiliers?|personnels?|bancaires?|[ée]tudiants?|conso|auto|[àa] la consommation|[àa] taux\b|"
     r"accord[ée]s?|(?:avec|[àa]) int[ée]r[êe]ts?)",
-    r"\bemprunts?\b", r"\btaux d['’]intérêts?\b", r"\bintérêts? (?:bancaires?|composés?|d['’]emprunt|du prêt|du crédit)\b",
+    # L'emprunt d'argent, pas « les emprunts de mots » ni « l'emprunt de livres ».
+    r"\bemprunts? (?:bancaires?|immobiliers?|obligataires?|toxiques?|[àa] taux\b|d['’][ÉEé]tat\b|sur \d+ ans\b)",
+    r"\b(?:(?:un|son|leur|cet|les|ses|leurs|nouvel|gros|grand|nos|vos|votre|notre) |l['’])emprunts?\b"
+    r"(?! (?:de|des|du|au|aux|à)\b(?! \d| (?:la |sa |leur |une )?banques?\b| (?:l['’])?(?:ménages|particuliers|"
+    r"entreprises|[ÉEé]tats?)\b)| d['’](?!un montant\b|[ÉEé]tat\b))",
+    r"\btaux d['’]intérêts?\b", r"\bintérêts? (?:bancaires?|composés?|d['’]emprunt|du prêt|du crédit)\b",
     r"\b(?:sur)?endett\w+", r"\bklarna\b", r"\bcofidis\b", r"\bcetelem\b", r"\bsofinco\b", r"\bafterpay\b",
 ])
 

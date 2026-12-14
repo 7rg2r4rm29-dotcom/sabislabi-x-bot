@@ -321,3 +321,37 @@ def test_unaccented_and_amount_in_the_middle(mode, text):
 ])
 def test_unaccented_ordinary_words_pass(open_fr, text):
     assert passes(text), text
+
+
+# ---------------------------------------------------------------------------
+# G7 : mots trop larges (brasserie = restaurant, « lenders » = banques, prêt et emprunt d'objets ou de mots)
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("text", [
+    "Un robot sert le café dans une brasserie parisienne",
+    "Should India's bank customers be worried about their money? Global attacks are fuelling customer "
+    "fears, even as lenders strengthen safeguards.",
+    "Le prêt de consoles dans les médiathèques cartonne",
+    "Les emprunts de mots anglais dans le français de ChatGPT",
+    "L'emprunt de livres numériques explose à la bibliothèque",
+    "Un emprunt à l'anglais que l'IA adore",
+    "Ce brasseur d'affaires lance une start-up IA",
+])
+def test_over_blocks_now_pass(open_fr, text):
+    assert passes(text), text
+
+
+@pytest.mark.parametrize("text", [
+    "Une brasserie artisanale confie ses recettes à une IA",
+    "Ce brasseur utilise l'IA pour sa nouvelle recette",
+    "La BCE garde ses taux d'intérêt inchangés, la tech respire",
+    "Il a contracté un prêt de 50 000 € pour ses serveurs",
+    "Un prêt de la banque pour acheter des GPU",
+    "Elle a obtenu un prêt d'argent grâce à une IA",
+    "Des emprunts toxiques détectés par une IA",
+    "L'emprunt de 2 milliards de la start-up inquiète",
+    "Il contracte un emprunt pour financer ses serveurs",
+    "Apple will let lenders lock apps if users miss a payment",
+    "Apple gives participating lenders the ability to lock down apps",
+])
+def test_narrowed_words_still_refuse_the_real_subject(mode, text):
+    assert refused_everywhere(text), (mode, text)

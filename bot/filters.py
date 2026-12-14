@@ -235,7 +235,13 @@ _FAITH_RE = re.compile("|".join([
     r"\bbirth charts?\b", r"\bstar signs?\b", r"\bdivination\b",
     r"\b(?:personal|student|car|auto|home|bank|business|consumer|instant|quick) loans?\b",
     r"\bloans? (?:approved|granted|officers?|sharks?|apps?|applications?)\b", r"\bmortgages?\b",
-    r"\binterest rates?\b", r"\bBNPL\b", r"\bklarna\b", r"\bafterpay\b", r"\blenders?\b",
+    r"\binterest rates?\b", r"\bBNPL\b", r"\bklarna\b", r"\bafterpay\b",
+    # « Lenders » seul désigne souvent les banques (une histoire de sécurité, par exemple) : refusé quand
+    # il s'agit bien de prêter.
+    r"\b(?:payday|online|consumer|BNPL|predatory|subprime|mortgage|digital|instant|student|car|auto|participating|"
+    r"private|money|loan|third-party) lenders?\b",
+    r"\blenders? (?:to |can |will |could |may |now )?(?:restrict|lock|approv|charg|offer|issu|repossess|lend|financ|"
+    r"den(?:y|ie)|reject|disabl)\w*",
     r"\binstal?lment (?:plans?|loans?|payments?)\b", r"\bcredit card debt\b",
     # Prêts et crédit en anglais (« Payday » seul est aussi un jeu vidéo ; « on loan » se dit d'un tableau prêté).
     r"(?<!\bon )\bloans?\b", r"\bmoneylenders?\b",
