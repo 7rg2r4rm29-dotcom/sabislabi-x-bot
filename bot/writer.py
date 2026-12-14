@@ -878,13 +878,14 @@ How to reply:
 OUTPUT — reply: true or false; reason: one short line in FRENCH for the owner; text: the reply ("" when reply is false)."""
 
 # ---------------------------------------------------------------------------
-# Vérification de la photo de l'actu
+# Vérification de la photo de l'actu (les deux langues : la liste du propriétaire vaut aussi pour
+# l'image, qu'aucun filtre de texte ne voit — relecture du 14/12/2026)
 # ---------------------------------------------------------------------------
 _MEDIA_RULES = """- It shows what the post is about: the person, the product, the robot, the device, the vehicle, the app, the game, the official image of the announcement, or the lab or place the story is about. Not a generic picture that could illustrate any story.
 - It is a real photo, a video frame or an official visual. NOT a screenshot of an article or of a website page, not a collage of headlines, not a chart or a table full of small text, not a meme.
 - It will be posted as the account's OWN picture: no other news outlet's name, logo, watermark, banner, headline or caption burned into it (TechCrunch, The Verge, BBC, CNN, M6 Info, a "BREAKING" banner…), and no photo-agency watermark either (Getty Images, AFP, Reuters…), even small in a corner. The company's own logo, product name or official title card is fine.
 - Clean at phone size: sharp, not tiny, not mostly empty, no big black bars, no text cut off at the edges.
-- Nothing this account never shows: violence, weapons, the military, the police, alcohol, gambling, nudity or anything suggestive, crypto.
+- Nothing this account never shows: violence, weapons, the military, the police, alcohol, gambling, nudity or anything suggestive, crypto, pork (ham, bacon, a pork dish), drugs (cannabis, drug use), astrology (zodiac signs, horoscopes, tarot cards), an advert for a loan or a credit card.
 - Nothing in it contradicts the post."""
 
 PHOTO_CHECK_PROMPT = """You check a picture before it goes out with a post on an X account that gives tech news itself, the way a news-alert account does: the post states the news, the picture shows what it is about, posted as the account's own. The picture was taken from the official page of the organization behind the news or from the article that reported it. Be strict: when you say no, the post simply goes out as text — and a wrong picture hurts the account more than no picture.

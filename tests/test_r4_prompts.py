@@ -186,3 +186,17 @@ def test_preview_without_the_agent_has_no_strategy(settings, tmp_path, clock, mo
     settings.strategy_enabled = False                  # comme le bot : pas d'agent, pas de consignes
     contexts = _preview_contexts(settings, tmp_path, monkeypatch)
     assert contexts and "STRATEGY FOR CHOOSING" not in contexts[0] and "TAKING OFF" in contexts[0]
+
+
+# ---------------------------------------------------------------------------
+# P3 : la photo et la vidéo, elles aussi, sans porc, drogue, astrologie ni publicité de crédit
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("name", ["PHOTO_CHECK_PROMPT", "VIDEO_CHECK_PROMPT"])
+@pytest.mark.parametrize("word", ["pork", "drugs", "astrology", "zodiac", "tarot", "loan", "credit"])
+def test_media_checks_carry_the_owner_s_list(name, word):
+    assert word in getattr(wmod, name)
+
+
+def test_media_checks_keep_their_old_list():
+    for word in ("violence", "weapons", "the military", "the police", "alcohol", "gambling", "nudity", "crypto"):
+        assert word in wmod._MEDIA_RULES
