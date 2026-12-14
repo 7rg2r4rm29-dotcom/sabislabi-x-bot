@@ -1491,8 +1491,10 @@ def _hay_count_re(texts: list[str]) -> re.Pattern:
 def _is_duration(conv: str, m: re.Match) -> bool:
     """« N h » ou « N heures » (sans minutes) du post est-il une durée ? Oui avec un mot de durée
     juste après (« d'affilée », « de route », « par jour »), sinon non après un mot d'heure (« à »,
-    « dès », « à partir de », « de 9 h à … »), sinon oui avec un mot de durée juste avant (« pendant »,
-    « batterie de », « a codé »). Le reste (« le JT de 20 h », « mardi 19 h ») est une heure."""
+    « dès », « à partir de », « de 9 h à … », « le JT de 20 h », « le 20 h », « mardi 19 h »), sinon oui
+    avec un mot de durée juste avant (« pendant », « batterie de », « a codé », « travaille ») ou après
+    « un/une/des NOM de » (« un live de 12 heures »). « 15 heures de match » est toujours une durée. Le
+    reste (« prévu 15 h », « ce soir 21 h ») est une heure."""
     if _DURATION_AFTER_RE.match(conv, m.end()):
         return True
     before = conv[max(0, m.start() - 40):m.start()]
