@@ -2582,8 +2582,8 @@ class Writer:
             if obj is None:
                 return None
             raw = obj.get("tweets")
-            if genre in LESSON_KINDS and not [t for t in (raw if isinstance(raw, list) else [])
-                                              if isinstance(t, str) and t.strip()]:
+            empty = not [t for t in (raw if isinstance(raw, list) else []) if isinstance(t, str) and t.strip()]
+            if genre in LESSON_KINDS and empty:
                 # Thread « formation » sans aucun tweet : le rédacteur juge l'histoire indigne (vendeur
                 # de formation, chiffres de sa propre pub, trop peu d'étapes). On ne le relance pas.
                 log.info("Candidat thread [%s] : le rédacteur renonce à l'histoire (%s)", genre,
@@ -2604,7 +2604,14 @@ class Writer:
                 return cand
             log.warning("Candidat thread [%s] refusé (essai %d/%d) : %s", genre, attempt, THREAD_ATTEMPTS,
                         problem[:200])
-            feedback = self._feedback(_numbered(cand.texts), problem)
+            if empty and self.fr:
+                # Thread « histoire » sans aucun tweet : on le relance (le 10/12, un candidat vide au
+                # premier essai est passé au troisième), sans le pousser vers l'histoire qu'il a écartée.
+                feedback = ("\n\nYOUR PREVIOUS ANSWER HAD NO TWEETS. If the story you set aside is not fit, tell "
+                            "another of the stories you were given, in 4 to 7 tweets; if none of them is fit, "
+                            "return no tweets again (an empty list).\n")
+            else:
+                feedback = self._feedback(_numbered(cand.texts), problem)
         return None
 
     def _parse_thread(self, genre: str, obj: dict, items: list[NewsItem], notes: list[str],
