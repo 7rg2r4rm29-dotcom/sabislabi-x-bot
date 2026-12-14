@@ -244,7 +244,7 @@ _FAITH_RE = re.compile("|".join([
     r"den(?:y|ie)|reject|disabl)\w*",
     r"\binstal?lment (?:plans?|loans?|payments?)\b", r"\bcredit card debt\b",
     # Prêts et crédit en anglais (« Payday » seul est aussi un jeu vidéo ; « on loan » se dit d'un tableau prêté).
-    r"(?<!\bon )\bloans?\b", r"\bmoneylenders?\b",
+    r"(?<!\bon )(?<!\blibrary )\bloans?\b(?! (?:its|his|her|their|our|your)\b)", r"\bmoneylenders?\b",
     r"\b(?:peer-to-peer|p2p|online|consumer|mortgage|student|predatory|subprime|AI|digital|instant) lending\b",
     r"\blending (?:startups?|platforms?|apps?|business(?:es)?|markets?|firms?|compan(?:y|ies)|services?|products?|"
     r"rates?|money|decisions?|giants?|fintechs?|standards?|practices?)\b",

@@ -160,7 +160,7 @@ THREAD_ANGLES = {
         "- Then ONE step per tweet, in the order the article gives them: the tool, what they asked it, what "
         "they did with the result. Plain words; what one types goes between « ». Only steps the article "
         "describes. Three or four steps, so that the thread holds in 7 tweets in all: when the article gives "
-        "more, keep the ones that matter most, or put two short ones in the same tweet.\n"
+        "more, keep the ones that matter most.\n"
         "- One tweet: what it took and what is uncertain — the time, the failures, an audience they "
         "already had, the costs — as the article tells it. When the article says nothing about what it "
         "took, say only that the figures come from him or her (« d'après lui », « selon elle »).\n"

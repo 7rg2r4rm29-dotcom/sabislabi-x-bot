@@ -479,10 +479,17 @@ class Analytics:
         recent = [p for p in self._posts(BEST_DAYS) if (p.get("text") or "").strip()
                   and post_score(p) >= base * WORKS and p.get("topic") not in OFF_LINE_TOPICS]
         recent.sort(key=post_score, reverse=True)
-        best = [{"text": str(p.get("text") or ""), "kind": p.get("kind"),
-                 "impressions": _m(p, "impressions"), "likes": _m(p, "likes"), "replies": _m(p, "replies"),
-                 "reposts": _m(p, "reposts") + _m(p, "quotes"), "bookmarks": _m(p, "bookmarks"),
-                 "lift": round(post_score(p) / base, 2)} for p in recent[:STYLE_EXAMPLES]]
+        def card(p: dict) -> dict:
+            return {"text": str(p.get("text") or ""), "kind": p.get("kind"),
+                    "impressions": _m(p, "impressions"), "likes": _m(p, "likes"), "replies": _m(p, "replies"),
+                    "reposts": _m(p, "reposts") + _m(p, "quotes"), "bookmarks": _m(p, "bookmarks"),
+                    "lift": round(post_score(p) / base, 2)}
+
+        best = [card(p) for p in recent[:STYLE_EXAMPLES]]
+        # Modèles pour un post SIMPLE, pris dans tout le classement : un thread parmi les meilleurs laisse
+        # sa place au post suivant au lieu de retirer un modèle.
+        models = [card(p) for p in recent if p.get("kind") != "thread"
+                  and not _POINTS_BELOW.search(str(p.get("text") or ""))][:STYLE_EXAMPLES]
         return {
             "baseline": base,
             "posts": len(posts),
@@ -491,6 +498,7 @@ class Analytics:
             "kinds": table(lambda p: p.get("kind")),
             "formats": table(lambda p: fmt_of(p).get("media")),
             "best": best,
+            "models": models,
         }
 
     # ==================================================================
@@ -838,7 +846,10 @@ class Analytics:
         lines: list[str] = []
         # Modèles pour un post SIMPLE : jamais le 1er tweet d'un thread, ni un texte qui renvoie plus bas
         # (« … ci-dessous. », « 4 more below. ») — un post seul ne renvoie à rien (relecture du 14/12/2026).
-        best = [b for b in ww["best"] if b.get("kind") != "thread" and not _POINTS_BELOW.search(b.get("text") or "")]
+        best = ww.get("models")
+        if best is None:
+            best = [b for b in ww["best"] if b.get("kind") != "thread"
+                    and not _POINTS_BELOW.search(b.get("text") or "")]
         if best:
             lines.append("OUR BEST RECENT POSTS — insist on what works: write in the same style (the same kind of "
                          "first line, the same length and rhythm, the same plain words), never copy their words:")

@@ -167,9 +167,11 @@ def _whole_lines(text: str, room: int) -> str:
 def editor_context(*, strategy: str = "", momentum: str = "", notes: str = "", trends: str = "",
                    cap: int = EDITOR_CONTEXT_MAX) -> str:
     """Les blocs de la rédaction en chef, dans l'ordre des priorités, `cap` caractères au plus."""
-    head = "\n\n".join(b.strip() for b in (strategy, momentum, notes) if b and b.strip())
-    head = _whole_lines(head, cap)
+    full = "\n\n".join(b.strip() for b in (strategy, momentum, notes) if b and b.strip())
+    head = _whole_lines(full, cap).rstrip()
     trends = (trends or "").strip()
+    if len(full) > cap:                 # la tête a déjà été coupée : rien de moins important après elle
+        trends = ""
     room = cap - len(head) - (2 if head else 0)
     if len(trends) > room:
         trends = _whole_lines(trends, room)
@@ -2790,8 +2792,14 @@ class Writer:
         today = f"{_WEEKDAYS_EN[now.weekday()]} {_MONTHS_EN[now.month - 1]} {now.day}"
         # Thread « formation » : ne rien écrire est permis (une méthode vendue, des étapes que les articles
         # ne donnent pas) ; la dernière consigne lue le redit, au lieu d'exiger 4 à 7 tweets quoi qu'il arrive.
-        empty_ok = (", or an empty list of tweets when the angle above says so or the stories do not give the "
-                    "steps (never steps of your own)" if genre in LESSON_KINDS else "")
+        # « Sa méthode » a son propre repli (l'histoire racontée en entier) : le vide seulement quand l'angle le dit.
+        if genre == "method":
+            empty_ok = ", or an empty list of tweets when the angle above says so (never steps of your own)"
+        elif genre in LESSON_KINDS:
+            empty_ok = (", or an empty list of tweets when the angle above says so or the stories do not give the "
+                        "steps (never steps of your own)")
+        else:
+            empty_ok = ""
         return (
             f"Today is {today}.\n\n"
             "STORIES chosen by the editor (numbered — your ONLY source of facts; they are written for tech "

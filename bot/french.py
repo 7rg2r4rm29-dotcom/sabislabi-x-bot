@@ -342,16 +342,33 @@ BETTING_RE = _any([
 _VICTIM_NOUNS = (r"(?:(?:jeunes? )?femmes?|(?:jeunes? )?filles?|fillettes?|adolescente?s?|ados?|enfants?|gamine?s?|"
                  r"mineure?s?|joueuses?|[ée]tudiantes?|patientes?|[ée]l[èe]ves?|coll[ée]giennes?|lyc[ée]ennes?|"
                  r"[ée]pouses?|compagnes?|ni[èe]ces?|cousines?|s(?:œ|oe)urs?|belles?-filles?|petites?-filles?|"
-                 r"touristes?|b[ée]b[ée]s?|gar[çc]ons?|m[èe]res?|salari[ée]es?|employ[ée]es?)")
+                 r"touristes?|b[ée]b[ée]s?|gar[çc]ons?|m[èe]res?|salari[ée]es?|employ[ée]es?|(?:jeunes? )?hommes?|"
+                 r"infirmi[èe]res?|actrices?|influenceuses?|youtubeuses?|streameuses?|chanteuses?|mannequins?|"
+                 r"d[ée]tenue?s?)")
 _VICTIMS = r"(?:" + _VICTIM_NOUNS[3:-1] + r"|personnes?|victimes?)"     # après le verbe seulement
 _RAPED = r"viol(?:ée|ee|é|e)s?"
+# Après le nom, seulement le participe, jamais derrière un auxiliaire : « une joueuse viole le règlement »
+# et « une joueuse a violé le règlement » (elle l'enfreint) passent. « Viole » sans accent reste un participe
+# quand rien ne le suit comme un complément (« Un enfant viole : … », « une femme viole par … »).
+_RAPED_PP = (r"(?:viol(?:ée|ee|é)s?|violes?(?! (?:le|la|les|l['’]|un|une|des|du|ses|son|sa|leurs?|cette|ce|cet|ces|"
+             r"toutes?|tous|à nouveau|encore|régulièrement|ouvertement)\b))")
+_NOT_AUX = r"(?!(?:a|ont|avait|avaient|aurait|auraient|avoir)\b)"
+# Les droits, la vie privée ou les données de quelqu'un peuvent être « violés » : ce n'est pas la personne.
+_NOT_RIGHTS = (r"(?<!droits des )(?<!droits de l')(?<!droits de l’)(?<!droit des )(?<!privée des )(?<!privee des )"
+               r"(?<!privée de )(?<!privee de )(?<!données des )(?<!donnees des )(?<!données de )(?<!donnees de )")
 ALWAYS_RE = _any([
     r"\bsuicid\w+\b(?! squad\b)", r"\bautomutil\w+", r"\bse donner la mort\b", r"\bmis fin à ses jours\b", r"\bviols?\b",
     r"\bvioleurs?\b", r"\bagress\w+ sexuel\w+", r"\bviolences? sexuelles?\b", r"\babus sexuels?\b",
     r"\bp[ée]do(?:porn|crimin|phil)\w*", r"\binceste\w*", r"\battouchements?\b",
     # « 2 millions de personnes violées » peut parler de leurs données : « personnes » ne compte qu'après le verbe.
-    r"(?<!droits des )\b" + _VICTIM_NOUNS + r" (?:[\w-]+ )?" + _RAPED + r"\b",
-    r"\b" + _VICTIM_NOUNS + r" (?:a|ont|avait|avaient|aurait|auraient) [ée]t[ée] " + _RAPED + r"\b",
+    _NOT_RIGHTS + r"\b" + _VICTIM_NOUNS + r" (?:" + _NOT_AUX + r"[\w-]+ )?" + _RAPED_PP + r"\b",
+    _NOT_RIGHTS + r"\b" + _VICTIM_NOUNS + r" (?:a|ont|avait|avaient|aurait|auraient) [ée]t[ée] " + _RAPED + r"\b",
+    # « Il a été violé », « elle a été violée », « il l'a violée », « l'accuse de l'avoir violée ».
+    r"\b(?:il|elle|ils|elles) (?:a|ont|avait|avaient|aurait|auraient) [ée]t[ée] " + _RAPED + r"\b",
+    r"\bl['’](?:a|ont|avait|avaient|aurait|auraient|avoir) viol(?:ée|ee)\b",
+    # Images d'abus sur enfants.
+    r"\babus (?:sur|envers|contre) (?:des |les |un |une |de |d['’])?(?:jeunes? )?(?:enfants?|mineure?s?|fillettes?|"
+    r"b[ée]b[ée]s?)\b", r"\babus d['’]enfants?\b",
     r"\b(?:violer|violée?s?|violee?s?|viole|violait|violaient|violant|violera|violeront)\b (?:(?:une?|des|la|le|les|"
     r"sa|son|ses|leurs?|deux|trois|quatre|cinq|plusieurs|\d+) |l['’])(?:[\w-]+ )?" + _VICTIMS + r"\b",
     r"\b(?:fait|faite|faites|faits|faire|font|fais|faisait|fera|feront) violer\b",
@@ -360,9 +377,14 @@ ALWAYS_RE = _any([
     # (ou au féminin, « tuee »). « Se tuer à la tâche » (trop travailler) passe aussi.
     r"\b(?:s['’](?:est |était |être |étant |étaient )?|se (?:sont |seraient |serait )?)(?:donn|[ôo]t)"
     r"(?:é|ée|és|ées|e|ee|er|ent|ait|aient|ant)s? la (?:vie|mort)\b",
-    r"\b(?:mis|mise|mettre|met|mets|mettent|mettait|mettaient|mettra|mettant) fin [àa] (?:ses|sa|son|leurs?) "
-    r"(?:jours|vies?|existence)\b(?! (?:de|d['’]|du|des|professionnelle|publique|politique|sportive|sociale|en ligne)\b)",
+    # « Sony met fin à son existence » (un jeu arrêté) et « sa vie commerciale » passent : seuls « ses jours »
+    # et « sa vie » comptent.
+    r"\b(?:mis|mise|mettre|met|mets|mettent|mettait|mettaient|mettra|mettant) (?:fin|un terme) [àa] (?:ses|sa|leurs?) "
+    r"(?:jours|vies?)\b(?! (?:de|d['’]|du|des|professionnelle|publique|politique|sportive|sociale|commerciale|"
+    r"numérique|virtuelle|active|en ligne)\b)",
     r"\b(?:s['’](?:est|était|étant|être)|se (?:sont|seraient|serait)) (?:pendu(?:e|s|es)?|tu(?:é|ée|és|ées|ee|ees))\b",
+    # « Il s'est tue » sans accent (souvent en capitales) : avec « il », ce n'est pas « se taire » (« il s'est tu »).
+    r"\bils? (?:s['’](?:est|était)|se (?:sont|seraient|serait)) tues?\b",
     r"\bretrouv(?:é|ée|és|ées|e|ee|es|ees) pendu(?:e|s|es)?\b", r"\bse pend(?:re|ent|ait|aient)?\b(?! (?:au|à son|à sa) cou\b)",
     r"\bse tu(?:e|ent|er|ait|aient|era|eront)\b(?! [àa] (?:la t[âa]che|petit feu|le dire|répéter|expliquer|travailler)\b)",
 ])
@@ -422,7 +444,7 @@ FAITH_RE = _any([
     # « vin » et « champagne » en minuscules ou TOUT EN CAPITALES (« Vin Diesel », la Champagne, le VIN d'une
     # voiture en anglais passent).
     r"\bbi[èe]res?\b", r"(?-i:(?<![-\w])vins?\b)", r"(?-i:\b(?:LE|LES|DU|DES|UN|AU|AUX|DE|À|SON|SES|CE|CES|BON|"
-    r"GRAND|GRANDS) VINS?\b)", r"(?-i:\bVINS? (?:ROUGES?|BLANCS?|ROSÉS?|CHAUDS?|NATURES?|BIO)\b)",
+    r"GRAND|GRANDS) VINS?\b(?! DIESEL\b))", r"(?-i:\bVINS? (?:ROUGES?|BLANCS?|ROSÉS?|CHAUDS?|NATURES?|BIO)\b)",
     r"(?-i:\b(?:champagnes?|CHAMPAGNES?)\b)", r"\balcool\w*", r"\bapéro\w*",
     r"\bapéritifs?\b", r"\bivres?\b(?! de (?:joie|bonheur|fatigue|colère|rage))", r"\bivresse\b", r"\bsao[uû]le?s?\b", r"\bsoûle?s?\b", r"\bbourrée?s?\b(?! d[e'’])",
     r"\bwhisk(?:y|ies)\b", r"\bvodka\b", r"\brhums?\b", r"\bpastis\b", r"\bcidres?\b",
@@ -430,9 +452,9 @@ FAITH_RE = _any([
     # Une brasserie, en français, c'est d'abord un restaurant : seule la brasserie de bière est refusée.
     r"\bsommeli[eè]r\w*", r"\bmicro-?brasseries?\b",
     r"\bbrasseries? (?:artisanales?|industrielles?|de bi[èe]res?|brassicoles?|ind[ée]pendantes?|locales?)\b",
-    r"\bbrasseurs?\b(?! d['’](?:affaires|idées)| de vent\b)", r"\bdistilleries?\b", r"\bliqueurs?\b",
+    r"\bbrasseurs?\b(?! d['’](?:affaires|idées|air)| de vent\b)", r"\bdistilleries?\b", r"\bliqueurs?\b",
     r"\bspiritueux\b", r"\bgueule de bois\b", r"\bsaké\b", r"\bcognac\b", r"\bheineken\b", r"\bpintes?\b", r"\bbeaujolais\b",
-    r"\b(?:le|du|de|un|des|les|au|ce|son) rosés?\b",
+    r"\b(?:le|du|de|un|des|les|ce|son) rosés?\b",
     # « Millésime » seulement pour le vin : la presse tech dit aussi « le millésime 2026 de l'iPhone ».
     r"\bmill[ée]sim\w* (?:de |d['’]|du )?(?:bordeaux|bourgogne|champagne|vins?|crus?|rouges?|blancs?|rosés?|grands? crus?)\b",
     r"\b(?:grands?|vieux|beaux) mill[ée]simes?\b",
@@ -447,7 +469,7 @@ FAITH_RE = _any([
     r"\bkétamine\b", r"\bhasch(?:isch|ich)?\b", r"\bhallucinogènes?\b", r"\bopium\b", r"\boverdoses?\b",
     # « La came » (avec l'article : « came » est un verbe anglais) ; le crack seulement dit comme une drogue
     # (« un crack de l'informatique », « le crack d'un jeu », « cracker un jeu » passent).
-    r"\b(?:la|cette|sa|leur|ta) came\b",
+    r"\b(?:la|cette|sa|leur|ta) came\b(?! us[ée]e\b| de l['’]arbre\b| d['’](?:arbre|admission|échappement)\b)",
     r"\b(?:fumeu(?:rs?|ses?)|consommat(?:eurs?|rices?)|usag[eè]r(?:e|s|es)?|dealers?|vendeu(?:rs?|ses?)|trafic|"
     r"trafiquants?|cailloux|pipes?|salles?|sc[èe]nes?|doses?|grammes?|kilos?) (?:de|du) crack\b",
     r"\bcrack,? (?:et|ou) (?:de la |la |l['’]|du |le )?(?:coca[ïi]ne|h[ée]ro[ïi]ne|drogues?|cannabis)\b",
@@ -469,14 +491,16 @@ FAITH_RE = _any([
     # « Accorder un crédit », « souscrire un crédit », « rembourser son crédit » (pas « accorder du crédit à
     # une rumeur », ni le crédit d'impôt, ni les crédits d'une API ou de calcul).
     r"\b(?:accord\w*|souscri\w*|rembours\w*|obten\w*|obtient|obtenu\w*|contract\w*|décroch\w*|demand\w*) "
-    r"(?:un|son|leur|votre|ton|mon|ce) cr[ée]dit\b(?! d['’]imp[ôo]ts?\b| carbone\b| de \d| cloud\b| API\b)",
+    r"(?:un|son|leur|votre|ton|mon|ce) cr[ée]dit\b(?! d['’]imp[ôo]ts?\b| carbone\b| de \d"
+    r"| (?:de |d['’])?(?:cloud|API|Azure|AWS|Google|OpenAI|Anthropic|Claude|GPU|calcul|IA|heures?)\b| gratuits?\b"
+    r"| offerts?\b)",
     r"\brachats? de cr[ée]dits?\b", r"\bmensualit[ée]s?\b",
     # Emprunter ou prêter une somme (« a emprunté 20 000 € », « lui a prêté 50 000 € », « prête de l'argent ») ;
     # « prête à » (prête à faire quelque chose) passe.
     r"\bemprunt(?:é|ée|és|ées|e|es|er|ent|ait|aient|ant|ons|ez)\b (?:[\w'’]+ ){0,3}?(?:" + _LOAN_AMOUNT
     + r"|de l['’]argent\b)",
     r"\bemprunt\w* (?:\w+ ){0,2}?(?:à|auprès d['’]une?|auprès de (?:la|sa|leur|leurs|ses|des)) banques?\b",
-    r"\bpr[êe]t(?:é|ée|és|ées|e|es|er|ent|ait|aient|ant)\b(?! [àa]\b| (?:sa|son|ses|leurs?) (?:voix|nom|image|visage|"
+    r"\bpr[êe]t(?:é|ée|és|ées|e|es|er|ent|ait|aient|ant)\b(?! [àa]\b| pour\b| dès\b| (?:sa|son|ses|leurs?) (?:voix|nom|image|visage|"
     r"concours|talent|plume|traits)\b) (?:[\w'’]+ ){0,3}?(?:" + _LOAN_AMOUNT
     + r"|de l['’]argent\b)",
     # Épargne rémunérée, intérêts versés.
@@ -484,7 +508,12 @@ FAITH_RE = _any([
     r"\b(?:comptes? (?:courants?|[ée]pargne|d['’][ée]pargne|bancaires?|sur livret)|livrets?|[ée]pargnes?|placements?) "
     r"r[ée]mun[ée]r[ée]e?s?\b", r"\blivrets? (?-i:A)\b", r"\blivrets? (?:d['’][ée]pargne|[àa] \d)",
     r"\bint[ée]r[êe]ts? (?:bruts?|nets?|annuels?|mensuels?|vers[ée]s?|garantis?|cumul[ée]s?)\b",
-    r"\b\d+(?:[,.]\d+)? ?% d['’]int[ée]r[êe]ts?\b", r"\br[ée]mun[ée]r[ée]e?s? [àa] \d+(?:[,.]\d+)? ?%",
+    r"\b\d+(?:[,.]\d+)? ?% d['’]int[ée]r[êe]ts\b",
+    r"\b\d+(?:[,.]\d+)? ?% d['’]int[ée]r[êe]t\b(?! (?:en plus|supplémentaires?|de plus|pour|chez|du public|"
+    r"des (?:internautes|utilisateurs|joueurs|fans|Français))\b)", r"\bpr[êe]ts? [àa] \d+(?:[,.]\d+)? ?%",
+    r"\b(?:comptes?|livrets?|[ée]pargnes?|placements?|d[ée]p[ôo]ts?|liquidit[ée]s|fonds) (?:[\w'’-]+ ){0,2}?"
+    r"r[ée]mun[ée]r[ée]e?s? [àa] \d+(?:[,.]\d+)? ?%",
+    r"\br[ée]mun[ée]r[ée]e?s? [àa] \d+(?:[,.]\d+)? ?% (?:bruts?|nets?|par an|l['’]an|annuels?)",
     # « Le prêt de consoles » (à la médiathèque) passe ; « un prêt de 50 000 € », « un prêt de la banque » non.
     r"\b(?:un|le|ce|son|leur|votre|ton|des|les|ses|vos|leurs|du|nos|notre|mon|mes|aucun|chaque) pr[êe]ts?\b"
     r"(?![- ][àa]\b| (?:de|des|du)\b(?! \d| l['’]argent\b| (?:la |sa |leur |une )?banques?\b| cr[ée]dit\b| l['’][ÉEé]tat\b)"
