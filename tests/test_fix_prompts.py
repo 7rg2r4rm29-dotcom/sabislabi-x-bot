@@ -130,3 +130,44 @@ class TestLessonThreadFactcheck:
         assert w.draft_thread(items, [], "") is not None
         fc = next(c for c in llm.calls if c["label"] == "factcheck")
         assert "THREAD GENRE" not in fc["user"] and fc["user"].startswith("DRAFT:")
+
+
+# ---------------------------------------------------------------------------
+# Tâche 3 : un vendeur de formation n'est pas une histoire
+# ---------------------------------------------------------------------------
+def empty_thread(reason: str = "il vend une formation à 497 dollars") -> dict:
+    return {"tweets": [], "source_ids": [], "used_note_ids": [], "visual_url": "", "reason": reason}
+
+
+class TestCourseSellers:
+    def test_the_rule_is_where_the_article_is_read(self):
+        for prompt in (wmod.SYSTEM_PROMPT_FR, wmod.THREAD_SYSTEM_PROMPT_FR):
+            assert "sells a course, a coaching, a method or the tool" in prompt
+        assert "return no tweets" in FR.THREAD_ANGLES["method"]
+        assert "sells a course, a coaching, a method or the tool" in FR.THREAD_ANGLES["method"]
+        fc = wmod.FACTCHECK_PROMPT_FR
+        assert "sells a course, a coaching, a method or the tool" in fc
+        assert fc.index("DO flag") < fc.index("sells a course")
+        assert "sells a course" not in wmod.SYSTEM_PROMPT and "sells a course" not in wmod.FACTCHECK_PROMPT
+
+    @pytest.mark.parametrize("genre", ["method", "howto"])
+    def test_an_empty_lesson_thread_stops_at_once(self, fr, state, items, genre):
+        w, llm = make_writer(fr, state, thread_flow({genre: [empty_thread(), empty_thread(), empty_thread()]}))
+        only(w, genre)
+        assert w.draft_thread(items, [], "") is None
+        assert llm.labels() == [f"pick-thread-{genre}", f"thread-{genre}"]      # ni relance, ni relecture
+
+    def test_a_story_thread_still_gets_its_retries(self, fr, state, items):
+        """Le 10/12 sur le serveur : un candidat « timely » vide au 1er essai, bon au 3e."""
+        good = thread_resp("timely", tweets=LESSON_TWEETS)
+        w, llm = make_writer(fr, state, thread_flow({"timely": [empty_thread(""), empty_thread(""), good]}))
+        only(w, "timely")
+        d = w.draft_thread(items, [], "")
+        assert d is not None and d.angle == "timely"
+        assert llm.labels() == ["pick-thread-timely", "thread-timely", "thread-timely", "thread-timely", "factcheck"]
+
+    def test_english_story_thread_unchanged(self, settings, state, items):
+        w, llm = make_writer(settings, state, thread_flow({"timely": [empty_thread(""), thread_resp("timely")]}))
+        only(w, "timely")
+        assert w.draft_thread(items, [], "") is not None
+        assert llm.labels().count("thread-timely") == 2

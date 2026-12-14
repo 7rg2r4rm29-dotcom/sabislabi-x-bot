@@ -2290,6 +2290,14 @@ class Writer:
                             effort=self.settings.llm_effort_thread)
             if obj is None:
                 return None
+            raw = obj.get("tweets")
+            if genre in LESSON_KINDS and not [t for t in (raw if isinstance(raw, list) else [])
+                                              if isinstance(t, str) and t.strip()]:
+                # Thread « formation » sans aucun tweet : le rédacteur juge l'histoire indigne (vendeur
+                # de formation, chiffres de sa propre pub, trop peu d'étapes). On ne le relance pas.
+                log.info("Candidat thread [%s] : le rédacteur renonce à l'histoire (%s)", genre,
+                         _s(obj, "reason")[:200] or "-")
+                return None
             cand, problem = self._parse_thread(genre, obj, items, notes, recent, source_texts)
             # Toujours relu : faits, futur annoncé honnêtement, mots trop techniques.
             if problem is None:
