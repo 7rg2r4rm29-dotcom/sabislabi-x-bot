@@ -518,7 +518,7 @@ _DROP_VERB = (r"\b(?:baiss\w*|réduit\w*|réduis\w*|réduire|réduction\s+(?:de\
 # marque juste après, ou « chez » ou un appareil plus loin dans le titre.
 _ENERGY_PRICE = (r"\s+(?:de\s+l['’]\s*|de\s+la\s+|du\s+|des\s+|de\s+)(?:électricité|énergie|gaz|carburants?|essence|"
                  r"gazole|panneaux\s+solaires|batteries(?:\s+de\s+voitures?\s+électriques)?)\b"
-                 r"(?!\s+(?-i:[A-ZÉ]|i[A-Z]))(?![^\n]*?\b(?:chez|TV|téléviseurs?|smartphones?|téléphones?|ordinateurs?|"
+                 r"(?!\s+(?-i:[A-ZÉ]|i[A-Z]))(?![^\n]{0,200}?\b(?:chez|TV|téléviseurs?|smartphones?|téléphones?|ordinateurs?|"
                  r"PC|écouteurs|casques?|montres?|aspirateurs?|consoles?|tablettes?)\b)")
 _SHOPPING_BLOCK_RE = re.compile(
     r"(?:\b(?:black friday|cyber monday|prime day|deal of the day|best [\w' -]{2,40} deals|"
