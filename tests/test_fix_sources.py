@@ -360,3 +360,31 @@ def test_old_line_directives_are_not_handed_back_to_the_analyst(settings, state)
     assert st.memo() is None and st._previous_block() == ""
     settings.stats_since = (now_local() - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M")
     assert "idiom-light" in st._previous_block()                        # décidées pour la ligne en cours
+
+
+# Les flux dont l'adresse n'est pas celle du site (les articles, eux, sont sur le site).
+_FEED_HOST_SITE = {"feeds.feedburner.com": "https://www.ign.com/", "feeds.bbci.co.uk": "https://www.bbc.co.uk/"}
+
+
+def test_every_press_feed_is_a_press_site_for_images():
+    import json
+    from pathlib import Path
+    from bot import visuals
+    from bot.visuals import host_of
+    feeds = json.loads((Path(__file__).resolve().parents[1] / "config" / "settings.json").read_text())["news_feeds"]
+    missing = []
+    for f in feeds:
+        if f.get("official"):
+            continue
+        url = _FEED_HOST_SITE.get(host_of(f["url"]), f["url"])
+        if not visuals.is_press_url(url):
+            missing.append(f.get("name"))
+    assert missing == []
+
+
+@pytest.mark.parametrize("url", ["https://www.lemonde.fr/pixels/article/x.html", "https://www.frandroid.com/x",
+                                 "https://www.lefigaro.fr/secteur/high-tech/x", "https://www.francetvinfo.fr/x",
+                                 "https://www.numerama.com/tech/x.html"])
+def test_usual_french_media_are_press_sites(url):
+    from bot import visuals
+    assert visuals.is_press_url(url) and not visuals.is_source_url(url)
