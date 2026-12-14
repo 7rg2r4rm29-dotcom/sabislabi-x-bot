@@ -79,6 +79,13 @@ MIN_WORKS_N = 2            # au moins 2 posts pour dire qu'un sujet marche
 MIN_FLOPS_N = 3            # au moins 3 pour dire qu'il ne marche pas
 STYLE_EXAMPLES = 3         # nos meilleurs posts, montrés au rédacteur comme modèles de style
 STYLE_TEXT_MAX = 320
+# « Ce qui décolle en ce moment » (propriétaire, 08/12/2026 : « regarde les posts qui font plus de
+# vues et appuie dessus pendant que la tendance fonctionne ») : nos posts des 72 dernières heures
+# qui font nettement mieux que notre post moyen, montrés à la rédaction en chef.
+MOMENTUM_HOURS = 72
+MOMENTUM_RATIO = 1.8       # au moins 1,8 fois notre post moyen (la même échelle que what_works)…
+MOMENTUM_MIN_VIEWS = 50    # … et au moins 50 vues : un like sur 10 vues ne fait pas une tendance
+MOMENTUM_MAX = 3
 TOPIC_LABEL_EVERY_MIN = 360
 TOPIC_LABEL_BATCH = 120
 # Le format suit les résultats (consigne du propriétaire, 24/11/2026 : « visuel ou textuel, peu
@@ -750,6 +757,55 @@ class Analytics:
             lines.append("THIS PICK FOLLOWS WHAT WORKS: when the list has a strong story of a kind our readers "
                          "react to, or one like our best posts, put it first. Never pick a weak story just for "
                          "its kind.")
+        return "\n".join(lines)
+
+    def momentum_notes(self) -> str:
+        """Pour la rédaction en chef (anglais) : jusqu'à 3 de nos posts des 72 dernières heures
+        (ligne en cours seulement) qui font au moins 1,8 fois notre post moyen — la référence
+        de what_works — avec au moins 50 vues : tant que ça dure, des histoires du même genre.
+        Jamais un sujet pour initiés. "" avec moins de 5 posts mesurés ou si rien ne décolle.
+        Ne lève jamais d'exception."""
+        try:
+            return self._momentum_notes()
+        except Exception as e:  # noqa: BLE001
+            log.exception("Stats : posts qui décollent impossibles : %s", e)
+            return ""
+
+    def _average_score(self, posts: list[dict]) -> float | None:
+        """Notre post moyen, en points (`post_score`) : celui qui vaut « 1,00x » dans what_works."""
+        measured = self._measure(posts)
+        if measured is None:
+            return None
+        base, _weights, lifts = measured
+        i = max(range(len(posts)), key=lambda k: lifts[k])
+        if lifts[i] <= 0:
+            return None
+        return base * min(LIFT_CAP, post_score(posts[i]) / base) / lifts[i]
+
+    def _momentum_notes(self) -> str:
+        posts = self._posts(AGG_DAYS)
+        if len(posts) < MIN_POSTS_FOR_NOTES:
+            return ""
+        average = self._average_score(posts)
+        if not average or average <= 0:
+            return ""
+        hot = []
+        for p in self._posts(MOMENTUM_HOURS / 24.0, settled=False):
+            ratio = post_score(p) / average
+            if (ratio >= MOMENTUM_RATIO and _m(p, "impressions") >= MOMENTUM_MIN_VIEWS
+                    and p.get("topic") not in OFF_LINE_TOPICS and (p.get("text") or "").strip()):
+                hot.append((ratio, p))
+        if not hot:
+            return ""
+        hot.sort(key=lambda r: r[0], reverse=True)
+        lines = [f"TAKING OFF RIGHT NOW (our posts of the last {MOMENTUM_HOURS} hours that do at least "
+                 f"{MOMENTUM_RATIO:.1f}x our average post; 1.0x = our average post):"]
+        for ratio, p in hot[:MOMENTUM_MAX]:
+            first = (str(p.get("text") or "").strip().splitlines() or [""])[0]
+            topic = TOPICS[p["topic"]][0] if p.get("topic") in TOPICS else "topic not sorted yet"
+            lines.append(f"- \"{excerpt(first, 110)}\" ({topic}, {ratio:.1f}x, {en_int(_m(p, 'impressions'))} views)")
+        lines.append("WHILE IT LASTS: prefer stories of the same kind (same subject, same kind of wow). A follow-up "
+                     "of the same story only when an article brings a real new fact.")
         return "\n".join(lines)
 
     def style_notes(self, explore: bool = False) -> str:

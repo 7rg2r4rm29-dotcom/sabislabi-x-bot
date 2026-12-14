@@ -30,12 +30,31 @@ def _normalize_words(s: str) -> set[str]:
     return set(re.findall(r"[a-z0-9à-öø-ÿœ]+", (s or "").lower()))
 
 
-def is_too_similar(candidate: str, sources: list[str], threshold: float = 0.7) -> bool:
+# Petits mots du français (articles, pronoms, prépositions, liaisons, « est », « a »…) : n'importe
+# quel texte français les partage avec n'importe quelle source. Comptés, ils faisaient refuser
+# comme « trop proche d'une source » un post récrit qui ne reprenait que les noms clés (vidéo du
+# 12/12/2026 refusée trois fois sur six). « l'appli » donne « l » et « appli » : les élisions y sont.
+_FR_FUNCTION_WORDS = frozenset("""
+le la les l un une des de du d et ou mais donc ni car est sont a ont été être
+pour dans sur avec au aux ce cet cette ces c ça qui que qu quoi dont où ne n pas plus
+vous votre vos nous notre nos je j tu te t me m se s son sa ses leur leurs
+il ils elle elles on lui y en à si
+""".split())
+
+
+def is_too_similar(candidate: str, sources: list[str], threshold: float = 0.7,
+                   french_text: bool = False) -> bool:
+    """Part des mots du texte déjà présents dans une source. `french_text` : les petits mots
+    du français ne comptent ni d'un côté ni de l'autre."""
     cand = _normalize_words(candidate)
+    if french_text:
+        cand -= _FR_FUNCTION_WORDS
     if len(cand) < 3:
         return False
     for src in sources:
         sw = _normalize_words(src)
+        if french_text:
+            sw -= _FR_FUNCTION_WORDS
         if sw and len(cand & sw) / len(cand) > threshold:
             return True
     return False
@@ -622,6 +641,6 @@ def publish_problem(text: str, *, sources: list[str] | None = None, max_len: int
         return "trop de chiffres"
     if weighted_length(text) > max_len:
         return f"trop long ({weighted_length(text)} > {max_len})"
-    if sources and is_too_similar(text, sources):
+    if sources and is_too_similar(text, sources, french_text=french_text):
         return "trop proche d'une source"
     return None
