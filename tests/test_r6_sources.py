@@ -66,3 +66,32 @@ def test_claude_in_title_case_is_still_the_ai_tool(title):
 @pytest.mark.parametrize("title", CLAUDE_NAMESAKES)
 def test_claude_namesakes_are_still_not_lessons(title):
     assert not sources.is_pillar(_item(title))
+
+
+# ---------------------------------------------------------------------------
+# 2. Prix barré : un magasin ou une promo nommés passent devant « pour » et « coûte » ;
+#    « chez » seulement devant un nom propre
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("title", [
+    "Les AirPods Pro 3 pour 199 € au lieu de 279 € chez Amazon",
+    "Promo : la PS5 Pro coûte 599 € au lieu de 799 € chez Fnac",
+    "Galaxy S26 : 699 € au lieu de 899 € chez Amazon",
+    "Le Galaxy S26 à 699 € au lieu de 899 €",
+    "Le Galaxy S26 désormais à 699 € au lieu de 899 €",
+    "Les AirPods 199 € au lieu de 279 € chez Leclerc",
+])
+def test_was_price_with_a_shop_keeps_the_penalty(title):
+    assert _fr(title) == pytest.approx(sources.SHOPPING_PENALTY)
+    assert _en(title) == pytest.approx(sources.SHOPPING_PENALTY)
+
+
+@pytest.mark.parametrize("title", [
+    "Le dépistage chez les patients revient désormais à 50 € au lieu de 500 €",
+    "Le dépistage revient à 50 € au lieu de 500 €",
+    "Ce robot coûte 20 000 € au lieu de 100 000 € pour un humanoïde classique",
+    "Grâce à l'IA, ce cancer est détecté pour 50 € au lieu de 500 €",
+    "Netflix passe à 12,99 € au lieu de 9,99 €",
+])
+def test_a_cost_told_by_the_news_is_not_a_deal(title):
+    assert _fr(title) >= 1.0
+    assert _en(title) >= 1.0
