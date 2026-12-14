@@ -216,6 +216,12 @@ def test_open_judge_uses_the_owner_s_list():
         assert word in judge
 
 
+def test_open_judge_never_disqualifies_a_step_to_try():
+    # Un thread pas à pas finit sur une étape à essayer : seul l'appel à voter ou à agir en politique est exclu.
+    judge = wmod._FRENCH_OPEN_SET["JUDGE_SYSTEM_PROMPT"]
+    assert "call to vote or to act" not in judge and "political action" in judge
+
+
 def test_closed_and_english_judges_unchanged():
     assert _JUDGE_OLD in wmod._FRENCH_SET["JUDGE_SYSTEM_PROMPT"]
     assert _JUDGE_OLD in wmod.JUDGE_SYSTEM_PROMPT

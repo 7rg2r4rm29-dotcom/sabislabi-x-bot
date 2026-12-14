@@ -1070,7 +1070,8 @@ _DEATH_RULE = ("- A story that cannot be told without saying that somebody died 
 _JUDGE_TRUST_CLOSED = "Any mention of crypto, trading or politics disqualifies a candidate."
 _JUDGE_TRUST_OPEN = ("Disqualified: sexual content, gambling or betting, alcohol, pork, drugs, astrology, "
                      "interest-based credit, suicide or sexual violence, a trading tip or a coin to buy, a call to "
-                     "vote or to act. Politics, world events and crypto told as sober news are allowed.")
+                     "vote or to join a political action. Politics, world events and crypto told as sober news are "
+                     "allowed.")
 
 
 def _open_topics(prompt: str) -> str:
