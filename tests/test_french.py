@@ -239,10 +239,10 @@ class TestFrenchWriter:
         w, _ = make_writer(fr, state)
         fr.thread_candidates = 3
         clock(10, 0, day=13)                                                     # mardi
-        assert w.thread_plan([]) == ["method", "timely"]
-        assert w.thread_plan(["method"]) == ["howto", "timely"]                 # la leçon alterne…
-        assert w.thread_plan(["method", "timely"]) == ["howto", "future"]       # … l'histoire aussi
-        assert w.thread_plan(["howto", "future"]) == ["method", "timely"]
+        assert w.thread_plan([]) == ["method", "timely", "future"]
+        assert w.thread_plan(["method"]) == ["howto", "timely", "future"]                 # la leçon alterne…
+        assert w.thread_plan(["method", "timely"]) == ["howto", "future", "timely"]       # … l'histoire passe derrière
+        assert w.thread_plan(["howto", "future"]) == ["method", "timely", "future"]
         clock(10, 0, day=17)                                                     # samedi : la semaine en revue d'abord
         assert w.thread_plan(["method"]) == ["weekly", "howto", "timely"]
         fr.thread_candidates = 1

@@ -2176,19 +2176,17 @@ class Writer:
         qui va changer — le genre du dernier thread publié passe en dernier, pour varier."""
         n = max(1, int(self.settings.thread_candidates or 1))
         if self.fr:
-            # Compte en français : un thread « formation » est toujours candidat (la méthode de
-            # quelqu'un, ou une chose utile à faire avec l'IA, en alternance), face à une histoire
-            # (racontée en grand, ou un geste qui va changer, en alternance). La rédaction en chef
-            # rend une liste vide quand rien n'est assez solide : l'autre candidat reste.
-            def last_of(group: tuple[str, ...]) -> str | None:
-                return next((k for k in reversed(recent_kinds or []) if k in group), None)
-
-            lesson = "howto" if last_of(LESSON_KINDS) == "method" else "method"
-            story = "future" if last_of(STORY_KINDS) == "timely" else "timely"
-            order = [lesson, story]
+            # Compte en français : un thread « formation » d'abord (la méthode de quelqu'un, ou une
+            # chose utile à faire avec l'IA, en alternance à chaque ESSAI, publié ou non), puis les
+            # deux histoires (racontée en grand, ou un geste qui va changer), le genre de la dernière
+            # histoire publiée en dernier. Un ORDRE, jamais une exclusion : la rédaction en chef rend
+            # une liste vide quand rien n'est assez solide, et le candidat suivant reste.
+            last_story = next((k for k in reversed(recent_kinds or []) if k in STORY_KINDS), None)
+            stories = ["future", "timely"] if last_story == "timely" else ["timely", "future"]
+            order = [self._next_lesson(recent_kinds)] + stories
             if now_local().weekday() in WEEKLY_RECAP_WEEKDAYS and not self._weekly_recap_done():
                 order = ["weekly"] + order
-            return order[:max(n, 2)] if len(order) > 2 else order[:n]
+            return order[:n]
         if now_local().weekday() in WEEKLY_RECAP_WEEKDAYS and not self._weekly_recap_done():
             order = ["weekly", "timely", "future"]
         else:
@@ -2196,6 +2194,23 @@ class Writer:
             last = recent_kinds[-1] if recent_kinds else None
             order.sort(key=lambda k: k == last)   # tri stable : seul le dernier genre publié recule
         return order[:n]
+
+    def _next_lesson(self, recent_kinds: list[str]) -> str:
+        """Le genre du prochain thread « formation » : l'autre que celui du dernier ESSAI (noté
+        dans l'état, `lesson_tried`, avec sa date) ; sans essai noté, l'autre que le dernier publié ;
+        la toute première fois, « method »."""
+        tried = self.state.data.get("lesson_tried")
+        last = tried.get("genre") if isinstance(tried, dict) else None
+        if last not in LESSON_KINDS:
+            last = next((k for k in reversed(recent_kinds or []) if k in LESSON_KINDS), None)
+        return "howto" if last == "method" else "method"
+
+    def _remember_lesson_tried(self, genre: str) -> None:
+        self.state.data["lesson_tried"] = {"genre": genre, "date": today_str()}
+        try:
+            self.state.flush()
+        except Exception as e:  # noqa: BLE001
+            log.warning("Threads : essai « formation » non enregistré (%s)", e)
 
     def topics_for_kind(self, topics: list[str], kind: str, limit: int = 30) -> list[str]:
         """Sujets evergreen pour un candidat : ceux de son genre d'abord, puis
@@ -2228,6 +2243,8 @@ class Writer:
         used: set[str] = set()      # histoires déjà prises par un candidat : le suivant en raconte d'autres
         for genre in picks:
             pool = [it for it in items if it.id not in used] if used else items
+            if self.fr and genre in LESSON_KINDS:
+                self._remember_lesson_tried(genre)      # le prochain essai prendra l'autre genre
             try:
                 cand = self._thread_candidate(genre, pool, notes, perf)
             except Exception as e:  # noqa: BLE001

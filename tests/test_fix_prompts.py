@@ -171,3 +171,55 @@ class TestCourseSellers:
         only(w, "timely")
         assert w.draft_thread(items, [], "") is not None
         assert llm.labels().count("thread-timely") == 2
+
+
+# ---------------------------------------------------------------------------
+# Tâche 4 : le plan des threads en français est un ORDRE, la leçon alterne à chaque essai
+# ---------------------------------------------------------------------------
+TUESDAY, SATURDAY = 13, 17          # octobre 2026 (horloge des tests)
+
+
+class TestFrenchThreadPlan:
+    @pytest.mark.parametrize("n,expected", [(1, ["method"]), (2, ["method", "future"]),
+                                            (3, ["method", "future", "timely"])])
+    def test_weekday_after_a_timely_thread(self, fr, state, clock, n, expected):
+        clock(10, 0, day=TUESDAY)
+        fr.thread_candidates = n
+        w, _ = make_writer(fr, state)
+        assert w.thread_plan(["timely"]) == expected               # « timely » reste candidat, en dernier
+
+    @pytest.mark.parametrize("n,expected", [(1, ["weekly"]), (2, ["weekly", "method"]),
+                                            (3, ["weekly", "method", "timely"])])
+    def test_weekend_honours_the_number_of_candidates(self, fr, state, clock, n, expected):
+        clock(10, 0, day=SATURDAY)
+        fr.thread_candidates = n
+        w, _ = make_writer(fr, state)
+        assert w.thread_plan([]) == expected
+
+    def test_the_lesson_alternates_on_each_attempt(self, fr, state, clock, items):
+        clock(10, 0, day=TUESDAY)
+        fr.thread_candidates = 3
+        answers = {"pick-thread-method": {"picks": [], "reason": "rien de solide"},
+                   "pick-thread-howto": {"picks": [], "reason": "rien de solide"},
+                   "pick-": {"picks": [], "reason": "rien"}}
+        w, llm = make_writer(fr, state, answers)
+        assert w.thread_plan(["timely"])[0] == "method"             # première fois : « method »
+        assert w.draft_thread(items, [], "") is None                # rien publié…
+        assert state.data["lesson_tried"]["genre"] == "method" and state.data["lesson_tried"]["date"]
+        assert w.thread_plan(["timely"])[0] == "howto"              # … mais l'essai compte
+        assert w.draft_thread(items, [], "") is None
+        assert w.thread_plan(["timely"])[0] == "method"
+        assert [c for c in llm.labels() if c.startswith("pick-thread-")][:4] == [
+            "pick-thread-method", "pick-thread-timely", "pick-thread-future", "pick-thread-howto"]   # rien de publié
+
+    def test_english_plan_unchanged(self, settings, state, clock):
+        clock(10, 0, day=TUESDAY)
+        settings.thread_candidates = 3
+        w, _ = make_writer(settings, state)
+        assert w.thread_plan(["timely"]) == ["future", "timely"]
+        assert w.thread_plan([]) == ["timely", "future"]
+        clock(10, 0, day=SATURDAY)
+        assert w.thread_plan(["timely"]) == ["weekly", "timely", "future"]
+        settings.thread_candidates = 1
+        assert w.thread_plan([]) == ["weekly"]
+        assert "lesson_tried" not in state.data
