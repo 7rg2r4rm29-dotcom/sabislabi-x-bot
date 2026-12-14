@@ -133,3 +133,39 @@ def test_the_source_side_no_longer_splits_an_ordinary_word():
     assert french.numbers_to_english("La Freebox 8 000 Go") == "La Freebox 8000 Go"
     assert french.numbers_to_english("l'iPhone 17 256 Go") == "l'iPhone 17 256 Go"
     assert french.numbers_to_english("la PS5 825 Go") == "la PS5 825 Go"
+
+
+# ---------------------------------------------------------------------------
+# 3 — une audience de la source n'est jamais une somme d'argent
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("post, src, shown", [
+    ("Il a 14 ans et a gagné 250 000 $ selon lui.",
+     "A 14-year-old says he has 250,000 subscribers and sells a $20 guide.", "250 000 $"),
+    ("Il a gagné 3 millions de dollars.", "His videos got 3 million views; he sells a $9 course.",
+     "3 millions de dollars"),
+    ("Elle a gagné 120 000 € grâce à sa formation.", "Elle a 120 000 abonnés et vend sa formation 49 euros.",
+     "120 000 €"),
+    ("Elle a gagné 120 000 euros.", "Elle a 120 000 nouveaux abonnés et vend sa formation 49 euros.",
+     "120 000 euros"),
+    ("Il a touché 2 millions de dollars.", "The app has 2 million monthly active users and costs $5.",
+     "2 millions de dollars"),
+    ("Il a gagné 50 000 €.", "Sa vidéo a fait 50 000 vues. Il vend un guide à 15 euros.", "50 000 €"),
+])
+def test_an_audience_count_never_backs_an_amount_of_money(post, src, shown):
+    assert fr_check(post, src) == shown
+
+
+@pytest.mark.parametrize("post, src", [
+    ("L'abonnement passe de 10,99 € à 12,99 €.", "L'abonnement passe de 10,99 à 12,99 euros par mois."),
+    ("Entre 300 et 500 €.", "Le prix sera entre 300 et 500 euros."),
+    ("Netflix passe à 17,99 $ et le Premium à 24,99 $.",
+     "Netflix raises Standard to $17.99 and Premium to 24.99 a month."),
+    ("2 milliards de dollars cette année, contre 1,5 milliard de dollars l'an dernier.",
+     "It raised $2 billion this year, up from 1.5 billion last year."),
+    ("Il a 250 000 abonnés et a gagné 250 000 $ selon lui.",
+     "He has 250,000 subscribers and says he made $250,000."),
+    ("Il a gagné 250 000 $ selon lui.", "He has 250,000 subscribers; he made 250,000 last year, he says, in dollars."),
+    ("Elle a 120 000 abonnés.", "Elle a 120 000 abonnés et vend sa formation 49 euros."),
+])
+def test_amounts_given_by_the_source_still_pass(post, src):
+    assert fr_check(post, src) is None

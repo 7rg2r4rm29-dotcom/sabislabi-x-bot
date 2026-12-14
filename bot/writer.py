@@ -1337,6 +1337,19 @@ _HAY_RANGE_AFTER_RE = re.compile(
     rf"|gbp|€|\$|£)(?!\w))")
 _HAY_RANGE_TAIL_RE = re.compile(
     _HAY_LINK + r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?(?![\d.])")
+# Une audience dans les sources (« 250,000 subscribers », « 120 000 abonnés », « 3 million views ») : ce
+# nombre n'est jamais une somme d'argent, sauf si la source l'écrit aussi ailleurs (avec une devise ou
+# seul, comme « up from 1.5 billion »).
+_HAY_COUNT_NOUNS = (
+    "abonnés|abonnements|vues|utilisateurs|utilisatrices|joueurs|joueuses|membres|téléchargements|personnes|"
+    "clients|clientes|fans|lecteurs|spectateurs|téléspectateurs|visiteurs|internautes|élèves|étudiants|"
+    "salariés|employés|habitants|exemplaires|copies|unités|appareils|comptes|followers|subscribers|views|"
+    "viewers|users|players|downloads|members|people|customers|visitors|students|employees|units|devices|"
+    "accounts|streams|installs|likes")
+_HAY_COUNT_RE = re.compile(
+    r"(?<![\d.])(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?"
+    r"[\s-]?(?:d['’]|de\s|of\s)?(?:(?:new|monthly|weekly|daily|active|paying|unique|registered|nouveaux|"
+    rf"nouvelles)\s){{0,2}}(?:{_HAY_COUNT_NOUNS})(?![\w-])")
 _HAY_AMOUNT_RE = re.compile(r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?")
 _HAY_CURRENCY_RE = {"EUR": re.compile(r"€|\beuros?\b|\beur\b"),
                     "USD": re.compile(r"\$|\bdollars?\b|\busd\b"),
@@ -1467,7 +1480,8 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
     conv, spans = french.numbers_to_english_spans(post, pairs)
     # Les groupes « 2 500 » du post, pour juger et citer un chiffre en entier.
     groups = [g.span() for g in _FR_GROUP_RE.finditer(post)]
-    known = _hay_values(_CLOCK_12_RE.sub(" ", _HAY_CLOCK_AT_RE.sub(" ", hay)))
+    no_clock = _CLOCK_12_RE.sub(" ", _HAY_CLOCK_AT_RE.sub(" ", hay))
+    known = _hay_values(no_clock)
 
     def blank(t: str, s: int, e: int) -> str:
         return t[:s] + " " * (e - s) + t[e:]
@@ -1502,6 +1516,8 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
             return written                   # « PS6 825 Go » : le numéro collé vient aussi de la source
     this_year = str(now_local().year)
     money_cache: tuple[list[tuple[float, str]], set[str]] | None = None
+    audience: set[float] | None = None
+    others: set[float] = set()
     for m in _NUMBER_RE.finditer(conv):
         money, whole, frac, pct = m.group(1), m.group(2).replace(",", ""), m.group(3) or "", m.group(4)
         scale = (m.group(5) or m.group(6) or "").lower()
@@ -1531,6 +1547,12 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         pairs, named = money_cache
         if any(c == code and _same_value(value, v) for v, c in pairs):
             continue
+        if audience is None:
+            audience = _hay_values(" ".join(a.group(0) for a in _HAY_COUNT_RE.finditer(no_clock)))
+            others = _hay_values(_HAY_COUNT_RE.sub(" ", no_clock)) if audience else set()
+        if any(_same_value(value, v) for v in audience) and not any(_same_value(value, v) for v in others) \
+                and not any(_same_value(value, v) for v, _ in pairs):
+            return written                   # « 250 000 $ » : les sources disent 250 000 abonnés
         # Refusé seulement si la source donne ce montant dans une autre devise, ou ne parle que
         # d'autres devises. Un montant écrit sans sa devise (« passe de 10,99 à 12,99 euros », « up
         # from 1.5 billion ») passe. Une source qui écrit la somme en lettres ne bloque rien.
