@@ -1264,6 +1264,8 @@ _FR_ELISION_RE = re.compile(r"\b(?:l|d|qu|j|n|c|s)['’](?=\w)", re.I)
 # Morceaux d'un chiffre écrit à la française (« 3 500 », « 9,99 »), retirés d'une source dont la
 # langue ne se devine pas avant de la lire telle quelle.
 _FR_FORMAT_RE = re.compile(rf"(?<![\d.,])\d{{1,3}}(?:[{french.SEP}]\d{{3}})+(?!\d)|(?<![\d.,])\d+,\d{{1,2}}(?!\d)")
+# Un groupe de chiffres écrit à la française dans le post (« 2 500 », « 17 256 »).
+_FR_GROUP_RE = re.compile(rf"(?<![\d.,])\d{{1,3}}(?:[{french.SEP}]\d{{3}})+(?!\d)")
 _THIS_YEAR_FR_RE = re.compile(r"\bcette année\b(?!\s*-?\s*là)")
 # Ce qui n'est pas un chiffre : « 24/7 » et ses formes françaises, « quinze jours » (deux semaines).
 _NOT_FIGURES_FR_RE = re.compile(
@@ -1377,6 +1379,11 @@ def _french_hay(texts: list[str]) -> str:
         if lang is None:
             piece += " \n " + _plain_numbers(_FR_FORMAT_RE.sub(" ", t))
         pieces.append(piece)
+    # « iPhone 17 256 Go » coupé en 17 et 256 se lit aussi « 17256 » : un post qui écrit le même groupe
+    # sans le couper (en tête de phrase, « Pixel 10 128 Go : … ») y retrouve son chiffre.
+    joined = [g for t in texts for g in french.model_groups(t)]
+    if joined:
+        pieces.append(" ".join(joined))
     return " \n ".join(pieces)
 
 
@@ -1452,16 +1459,28 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         if re.search(r"\d", m.group(1)) or french._WORDS_RE.fullmatch(m.group(1).strip("(«“\"")):
             return f"{m.group(0).strip()} : faux ami"
     # Titre, résumé et texte à part (« … l'iPhone 17 » puis « 300 heures… » ne font jamais 17 300).
-    hay = _french_hay([" \n ".join(f"{p}" for p in (it.title, it.summary, it.body)) for it in sources]
-                      + [n for n in (notes or []) if n])
-    conv, spans = french.numbers_to_english_spans(post)
+    raw = [" \n ".join(f"{p}" for p in (it.title, it.summary, it.body)) for it in sources] \
+        + [n for n in (notes or []) if n]
+    hay = _french_hay(raw)
+    # « iPhone 17 256 Go » ne fait deux chiffres que si les sources écrivent « iPhone 17 ».
+    pairs = set().union(*(french.model_pairs(t) for t in raw)) if raw else set()
+    conv, spans = french.numbers_to_english_spans(post, pairs)
+    # Les groupes « 2 500 » du post, pour juger et citer un chiffre en entier.
+    groups = [g.span() for g in _FR_GROUP_RE.finditer(post)]
     known = _hay_values(_CLOCK_12_RE.sub(" ", _HAY_CLOCK_AT_RE.sub(" ", hay)))
 
     def blank(t: str, s: int, e: int) -> str:
         return t[:s] + " " * (e - s) + t[e:]
 
+    def origin(s: int, e: int) -> tuple[int, int]:
+        return min(a for a, _ in spans[s:e]), max(b for _, b in spans[s:e])
+
     def shown(s: int, e: int) -> str:
-        return post[min(a for a, _ in spans[s:e]):max(b for _, b in spans[s:e])].strip()
+        return post[slice(*origin(s, e))].strip()
+
+    def group_of(s: int, e: int) -> tuple[int, int] | None:
+        lo, hi = origin(s, e)
+        return next(((a, b) for a, b in groups if a < hi and lo < b), None)
 
     def is_known(value: float) -> bool:
         return any(_same_value(value, v) for v in known)
@@ -1478,6 +1497,9 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
             clock = _hay_clock(hay)
         if (h, int(mins or 0)) in clock or (mins and is_known(h + int(mins) / 60)):
             conv = blank(conv, *m.span())       # l'heure de la source, écrite à la française
+    for written, first in french.glued_models(post, pairs):
+        if not is_known(float(first)):
+            return written                   # « PS6 825 Go » : le numéro collé vient aussi de la source
     this_year = str(now_local().year)
     money_cache: tuple[list[tuple[float, str]], set[str]] | None = None
     for m in _NUMBER_RE.finditer(conv):
@@ -1485,8 +1507,9 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         scale = (m.group(5) or m.group(6) or "").lower()
         if scale in ("m", "b") and not money:
             scale = ""                       # « 5m » : des mètres, pas des millions
-        if len(whole) < 2 and not (money or pct or frac or scale):
-            continue
+        group = group_of(m.start(), m.end())
+        if len(whole) < 2 and not (money or pct or frac or scale) and not group:
+            continue                         # le « 5 » de « PS5 825 Go » se juge, lui
         if not scale and whole + frac == this_year and "this year" in hay:
             continue                         # « cette année » dans la source = l'année en cours
         after = _CURRENCY_AFTER_RE.match(conv, m.end())
@@ -1494,7 +1517,11 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         value = float(whole + frac) * (_SCALES[scale] if scale else 1)
         if not is_known(value):
             # Un chiffre se juge en entier : « 3 500 € » n'est jamais « 500 € ». Seul « iPhone 17
-            # 256 Go » fait deux chiffres, déjà séparés par french.numbers_to_english_spans.
+            # 256 Go » fait deux chiffres, déjà séparés par french.numbers_to_english_spans ; un des
+            # deux refusé, c'est le groupe écrit qui est cité (« 6 825 », pas « 6 »).
+            if group:
+                lo, hi = origin(m.start(), after.end() if after else m.end())
+                return post[min(lo, group[0]):max(hi, group[1])].strip()
             return written
         code = _CURRENCY_CODES.get(money or "") or (_currency_code(after.group(1)) if after else "")
         if not code:

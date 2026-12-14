@@ -153,23 +153,84 @@ def _join_groups(m: re.Match) -> str:
 
 
 # « iPhone 17 256 Go », « PS5 825 Go » : un numéro de modèle suivi d'une taille. Seul cas où des
-# chiffres séparés par une espace font deux nombres : le nom du produit juste avant (avec une
-# majuscule ou un chiffre), une taille juste après (Go, To, GB…). Jamais devant une devise ou « % » :
-# « Switch 2 449 $ », « 3 500 € » sont un seul chiffre.
-_MODEL_NAME_RE = re.compile(rf"([^\W_][\w-]*)[{SEP}]*$")
+# chiffres séparés par une espace font deux nombres : une taille juste après (Go, To, GB…), un seul bloc
+# de trois chiffres qui n'est pas « 000 » (« 8 000 Go » est un seul chiffre), et devant :
+# - soit des lettres collées au premier chiffre (« PS5 825 Go », « Galaxy S26 512 Go ») ;
+# - soit un nom de produit séparé par une espace (« iPhone 17 256 Go ») : une majuscule, aucun chiffre,
+#   pas un mot courant ni une entreprise (« Netflix 4 500 Go »), pas un mot à simple majuscule en tête de
+#   phrase (« Désormais 2 500 Go », « Free 3 500 Go »), jamais une année (« En 2026 1 500 To »). Pour un
+#   post, la source doit en plus écrire ce nom juste devant le même premier chiffre (`model_pairs`) :
+#   « Copilot 25 600 Go » ne se coupe pas parce que la source dit « 25 ans » et « 600 Go ».
+# Jamais devant une devise ou « % » : « Switch 2 449 $ », « 3 500 € » sont un seul chiffre.
+_MODEL_NAME_RE = re.compile(rf"(?<![\w-])([^\W\d_][\w-]*)[{SEP}]+$")
+_GLUED_NAME_RE = re.compile(r"(?<![\w-])([^\W\d_]{1,8})$")
 _SIZE_AFTER_RE = re.compile(rf"[{SEP}]?(?:[KkMmGgTt][oBb]|[KMGT]iB)(?![^\W\d_])")
-_NOT_MODEL_NAMES = frozenset("le la les un une des du de en et à au aux ces ses nos vos leurs plus avec sur pour "
-                             "dans the a an of and with".split())
+_ONE_BLOCK_RE = re.compile(rf"(\d{{1,3}})[{SEP}](\d{{3}})")
+_SENTENCE_START_RE = re.compile(rf"(?:^|[.!?:;«»\"“”(\[\n•→–—])[\s{SEP}]*$")
+_NOT_MODEL_NAMES = frozenset(
+    "le la les un une des du de en et à au aux ces ses nos vos leurs plus avec sur pour dans chez dès depuis "
+    "désormais bientôt total environ soit puis donc ainsi mais the a an of and with "
+    "netflix free orange sfr bouygues apple google microsoft amazon meta openai anthropic nvidia intel tesla "
+    "disney spotify youtube tiktok instagram facebook whatsapp".split())
 
 
-def _is_model_pair(m: re.Match) -> bool:
-    name = _MODEL_NAME_RE.search(m.string[max(0, m.start() - 40):m.start()])
-    return bool(name and re.search(r"[A-Z\d]", name.group(1)) and name.group(1).lower() not in _NOT_MODEL_NAMES
-                and _SIZE_AFTER_RE.match(m.string, m.end()))
+def _product_word(word: str, start: int, text: str) -> bool:
+    """Un nom de produit devant un numéro (« iPhone », « Pixel », « Switch »), jamais un mot courant."""
+    if not re.search(r"[A-Z]", word) or re.search(r"\d", word) or word.lower() in _NOT_MODEL_NAMES:
+        return False
+    if word[0].isupper() and not re.search(r"[A-Z]", word[1:]) and _SENTENCE_START_RE.search(text, max(0, start - 20), start):
+        return False                         # « Désormais », « Free » en tête de phrase
+    return True
 
 
-def _join_unless_model(m: re.Match) -> str:
-    if _is_model_pair(m):
+def _model_split(m: re.Match, pairs: set[tuple[str, str]] | None = None) -> bool:
+    """Le groupe « 17 256 » suivi d'une taille fait-il deux nombres ? `pairs` (pour un post) : les
+    « nom chiffre » que les sources écrivent ; sans `pairs`, on lit une source."""
+    block = _ONE_BLOCK_RE.fullmatch(m.group(0))
+    if not block or block.group(2) == "000" or not _SIZE_AFTER_RE.match(m.string, m.end()):
+        return False
+    glued = _GLUED_NAME_RE.search(m.string, max(0, m.start() - 9), m.start())
+    if glued:
+        return glued.group(1).lower() != "x"           # « PS5 825 Go » ; « x2 » est un multiplicateur
+    name = _MODEL_NAME_RE.search(m.string, max(0, m.start() - 40), m.start())
+    if not name or not _product_word(name.group(1), name.start(1), m.string):
+        return False
+    return pairs is None or (name.group(1).lower(), block.group(1)) in pairs
+
+
+_NAME_NUMBER_RE = re.compile(rf"(?<![\w-])([^\W\d_][\w-]*)[{SEP}]+(\d{{1,3}})(?![\d]|[.,]\d)")
+
+
+def model_pairs(text: str) -> set[tuple[str, str]]:
+    """Les « nom chiffre » qu'un texte écrit (« iPhone 17 », « Switch 2 »), en minuscules : le chiffre
+    seul, ou suivi d'une taille quand la source elle-même y lit un numéro de modèle (« iPhone 17 256 Go »)."""
+    t = str(text or "")
+    out: set[tuple[str, str]] = set()
+    for m in _NAME_NUMBER_RE.finditer(t):
+        group = _SPACE_THOUSANDS_RE.match(t, m.start(2))
+        if group and not _model_split(group):
+            continue                         # « Netflix 4 500 Go » : 4 500, pas « Netflix 4 »
+        out.add((m.group(1).lower(), m.group(2)))
+    return out
+
+
+def model_groups(text: str) -> list[str]:
+    """Les groupes qu'une source coupe en deux (« 17 256 » de « iPhone 17 256 Go »), lus aussi en un seul
+    chiffre (« 17256 ») : un post qui ne les coupe pas (en tête de phrase) y retrouve son chiffre."""
+    t = str(text or "")
+    return [_join_groups(m) for m in _SPACE_THOUSANDS_RE.finditer(t) if _model_split(m)]
+
+
+def glued_models(text: str, pairs: set[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Pour un post : les groupes coupés après des lettres collées (« PS5 825 Go » → (« 5 825 », « 5 »)).
+    Le chiffre collé se juge aussi : « PS6 825 Go » n'est pas donné par « PS5 a 825 Go »."""
+    t = str(text or "")
+    return [(m.group(0), m.group(1)) for m in _SPACE_THOUSANDS_RE.finditer(t)
+            if m.start() and t[m.start() - 1].isalpha() and _model_split(m, pairs)]
+
+
+def _join_unless_model(m: re.Match, pairs: set[tuple[str, str]] | None = None) -> str:
+    if _model_split(m, pairs):
         return re.sub(rf"[{SEP}]+", " ", m.group(0))        # deux nombres, séparés par une espace simple
     return _join_groups(m)
 
@@ -185,9 +246,9 @@ def join_thousands(text: str) -> str:
     return _DOT_THOUSANDS_RE.sub(lambda m: m.group(1) + m.group(2).replace(".", ""), t)
 
 
-def _steps() -> tuple:
+def _steps(pairs: set[tuple[str, str]] | None = None) -> tuple:
     return (
-        (_SPACE_THOUSANDS_RE, _join_unless_model),
+        (_SPACE_THOUSANDS_RE, lambda m: _join_unless_model(m, pairs)),
         (_DOT_THOUSANDS_RE, lambda m: m.group(1) + m.group(2).replace(".", "")),
         (_DECIMAL_COMMA_RE, "."),
         (_PERCENT_WORDS_RE, "%"),
@@ -203,12 +264,14 @@ def _steps() -> tuple:
     )
 
 
-def numbers_to_english_spans(text: str) -> tuple[str, list[tuple[int, int]]]:
+def numbers_to_english_spans(text: str, pairs: set[tuple[str, str]] | None = None
+                              ) -> tuple[str, list[tuple[int, int]]]:
     """Comme numbers_to_english, avec pour chaque caractère du résultat le passage (début, fin) du
-    texte d'origine dont il vient."""
+    texte d'origine dont il vient. `pairs` (pour un post) : les « nom chiffre » des sources, seuls
+    numéros de modèle permis devant une taille (`model_pairs`)."""
     t = str(text or "")
     spans = [(i, i + 1) for i in range(len(t))]
-    for pattern, repl in _steps():
+    for pattern, repl in _steps(pairs):
         t, spans = _sub(pattern, repl, t, spans)
     return t, spans
 

@@ -82,3 +82,54 @@ def test_a_duration_backed_by_a_duration_still_passes():
     assert fr_check("Il a codé 20 heures d'affilée.", "Il a commencé à 20 h et codé 20 heures d'affilée.") is None
     assert fr_check("Une batterie de 12 heures.", "La batterie tient 12 heures selon la marque.") is None
     assert fr_check("20 heures d'autonomie.", "The battery lasts 20 hours.") is None
+
+
+# ---------------------------------------------------------------------------
+# 2 — une taille inventée ne passe jamais grâce à un faux numéro de modèle
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("post, src, shown", [
+    ("Désormais 2 500 Go offerts.", "Désormais 500 Go offerts aux abonnés.", "2 500"),
+    ("En 2026 1 500 To ont fuité.", "En 2026, 500 To de données ont fuité.", "1 500"),
+    ("Netflix 4 500 Go par mois.", "Netflix consomme 500 Go par mois.", "4 500"),
+    ("Bientôt 1 200 To dans le cloud.", "Bientôt 200 To dans le cloud.", "1 200"),
+    ("Free 3 500 Go.", "Free offre 500 Go.", "3 500"),
+    ("Chez Orange 3 200 Go.", "Chez Orange, 200 Go.", "3 200"),
+    ("Total 3 500 Go.", "Total 500 Go.", "3 500"),
+    ("Copilot 25 600 Go.", "Copilot a 600 Go ; il a 25 ans.", "25 600"),
+    ("Le modèle GPT 4 500 Go de données.", "GPT-4 a été entraîné sur 500 Go de données.", "4 500"),
+    ("La Freebox 8 000 Go de stockage.", "La Freebox a 8 To.", "8 000"),
+    ("OpenAI 12 500 To de données.", "OpenAI a utilisé 500 To de données.", "12 500"),
+    ("Avec Gemini 2 000 Go de stockage.", "Avec Gemini, 2 To de stockage.", "2 000"),
+    ("Le serveur X 3 500 Go.", "Le serveur X a 500 Go.", "3 500"),
+    ("La PS6 825 Go.", "La PS5 a 825 Go.", "6 825"),
+])
+def test_an_invented_size_never_passes_on_a_fake_model_number(post, src, shown):
+    assert fr_check(post, src) == shown
+
+
+@pytest.mark.parametrize("post, src", [
+    ("L'iPhone 17 256 Go est vendu 969 $.", "The iPhone 17 256GB costs $969."),
+    ("L'iPhone 17 256 Go.", "Apple lance l'iPhone 17 avec 256 Go de stockage."),
+    ("L'iPhone 17 256 Go est en vente.", "L'iPhone 17 256 Go est en vente."),
+    ("La PS5 825 Go coûte 549 €.", "La PS5 a 825 Go et coûte 549 euros."),
+    ("Le Galaxy S26 512 Go coûte 1 259 €.", "Le Galaxy S26 avec 512 Go est à 1 259 euros."),
+    ("Le Galaxy S26 512 Go coûte 1 259 €.", "Le Galaxy S26 512 Go coûte 1 259 euros."),
+    ("La Switch 2 256 Go.", "La Switch 2 arrive avec 256 Go."),
+    ("Le Pixel 10 128 Go coûte 899 €.", "Le Pixel 10 128 Go coûte 899 euros."),
+    ("Pixel 10 128 Go : 899 €.", "Le Pixel 10 128 Go coûte 899 euros."),
+    ("Le Pixel 10 128 Go coûte 899 €.", "Pixel 10 128 Go : le test, 899 euros."),
+    ("Il y a 2 500 Go offerts.", "Désormais 2 500 Go offerts."),
+    ("Netflix consomme 4 500 Go.", "Netflix 4 500 Go par mois."),
+    ("Désormais 2 500 Go offerts.", "Désormais 2 500 Go offerts aux abonnés."),
+])
+def test_a_real_model_number_and_its_size_still_pass(post, src):
+    assert fr_check(post, src) is None
+
+
+def test_the_source_side_no_longer_splits_an_ordinary_word():
+    assert french.numbers_to_english("Désormais 2 500 Go") == "Désormais 2500 Go"
+    assert french.numbers_to_english("En 2026 1 500 To") == "En 2026 1500 To"
+    assert french.numbers_to_english("Netflix 4 500 Go") == "Netflix 4500 Go"
+    assert french.numbers_to_english("La Freebox 8 000 Go") == "La Freebox 8000 Go"
+    assert french.numbers_to_english("l'iPhone 17 256 Go") == "l'iPhone 17 256 Go"
+    assert french.numbers_to_english("la PS5 825 Go") == "la PS5 825 Go"
