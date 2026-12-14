@@ -217,7 +217,7 @@ _FAITH_RE = re.compile("|".join([
     r"\bwines?\b", r"\bvodka\b", r"\bwhiske?y\b", r"\btequila\b", r"\bcocktails?\b(?! (?:of|de)\b| d['’])", r"\balcohol\w*",
     r"\bdrunk\b", r"\bbooze\b", r"\bpork\b", r"(?-i:\bbacon\b)", r"\bcannabis\b", r"\bmarijuana\b",
     r"\bcocaine\b", r"\bhoroscopes?\b", r"\bastrolog\w*", r"\bzodiac signs?\b", r"(?-i:\bzodiac\b)", r"\btarot\b",
-    r"\bpayday loans?\b", r"\bbuy now,? pay later\b",
+    r"\bpayday (?:loans?|lenders?|lending|advances?)\b", r"\bbuy now,? pay later\b",
     # Liste du propriétaire (08/12/2026), formes qui manquaient : contenu sexuel, alcool, porc, drogue,
     # voyance, crédit à intérêt.
     r"\bundress\w*", r"\bnudif\w+", r"\bnaked\b(?! (?:eye|truth))", r"\berotic\w*", r"\bprostitut\w+",
@@ -225,16 +225,29 @@ _FAITH_RE = re.compile("|".join([
     r"\bintimate (?:images?|photos?|videos?|deepfakes?)\b", r"\bstrippers?\b", r"\bgrindr\b",
     r"\bwiner(?:y|ies)\b", r"\bvineyards?\b", r"\bbrewer(?:y|ies)\b", r"\bbartenders?\b", r"\bliquor\b",
     r"\bhangovers?\b", r"\bsommeliers?\b", r"(?<!guinea )\bpigs?\b(?![- ]butchering)", r"\bsausages?\b",
-    r"\bprosciutto\b", r"\bpepperoni\b", r"\bswine\b", r"\bheroin\b", r"\bfentanyl\b", r"\bopioids?\b",
+    r"\bprosciutto\b", r"\bpepperoni\b", r"\bswine\b",
+    r"\b(?:slic\w*|smoked|cured|honey|baked|glazed|parma|serrano|iberian|christmas|deli|roast|boiled) ham\b",
+    r"\bham (?:sandwich(?:es)?|and cheese|slices?|hocks?)\b", r"\bheroin\b", r"\bfentanyl\b", r"\bopioids?\b",
     r"\bmeth(?:amphetamines?)?\b", r"\bketamine\b", r"\bpsychedelics?\b", r"\bmagic mushrooms?\b", r"\bweed\b",
     r"\bnarcotics?\b", r"\bMDMA\b", r"\bLSD\b", r"\boverdos\w+", r"\b(?:illegal|recreational|hard) drugs?\b",
-    r"\bdrug (?:dealers?|traffick\w+|cartels?|smuggl\w+|lords?|use|users?|abuse|addict\w*|trade|busts?)\b",
+    r"\bdrug (?:dealers?|traffick\w+|cartels?|smuggl\w+|lords?|use|users?|abuse|addict\w*|trade|busts?|labs?|money)\b",
     r"\bfortune[- ]tell\w+", r"\bpsychics?\b", r"\bpalm[- ]read\w+", r"\bnumerolog\w+", r"\bclairvoyan\w+",
     r"\bbirth charts?\b", r"\bstar signs?\b", r"\bdivination\b",
     r"\b(?:personal|student|car|auto|home|bank|business|consumer|instant|quick) loans?\b",
     r"\bloans? (?:approved|granted|officers?|sharks?|apps?|applications?)\b", r"\bmortgages?\b",
-    r"\binterest rates?\b", r"\bBNPL\b", r"\bklarna\b", r"\bafterpay\b", r"\blenders?\b",
+    r"\binterest rates?\b", r"\bBNPL\b", r"\bklarna\b", r"\bafterpay\b",
+    # « Lenders » seul désigne souvent les banques (une histoire de sécurité, par exemple) : refusé quand
+    # il s'agit bien de prêter.
+    r"\b(?:payday|online|consumer|BNPL|predatory|subprime|mortgage|digital|instant|student|car|auto|participating|"
+    r"private|money|loan|third-party) lenders?\b",
+    r"\blenders? (?:to |can |will |could |may |now )?(?:restrict|lock|approv|charg|offer|issu|repossess|lend|financ|"
+    r"den(?:y|ie)|reject|disabl)\w*",
     r"\binstal?lment (?:plans?|loans?|payments?)\b", r"\bcredit card debt\b",
+    # Prêts et crédit en anglais (« Payday » seul est aussi un jeu vidéo ; « on loan » se dit d'un tableau prêté).
+    r"(?<!\bon )\bloans?\b", r"\bmoneylenders?\b",
+    r"\b(?:peer-to-peer|p2p|online|consumer|mortgage|student|predatory|subprime|AI|digital|instant) lending\b",
+    r"\blending (?:startups?|platforms?|apps?|business(?:es)?|markets?|firms?|compan(?:y|ies)|services?|products?|"
+    r"rates?|money|decisions?|giants?|fintechs?|standards?|practices?)\b",
     r"\bpay in (?:\d+|four|three) (?:interest-free )?instal?lments\b",
 ]), re.I)
 
@@ -277,9 +290,10 @@ _BETTING_RE = re.compile(r"\bpolymarket\b|\bkalshi\b|\bprediction markets?\b|\bs
                          r"|\bdraftkings\b|\bfanduel\b|\bbetting markets?\b", re.I)
 _ALWAYS_RE = re.compile("|".join([
     r"\bsuicid\w*\b(?! squad\b)", r"\bself[- ]harm\w*", r"\bkill(?:ed|s|ing)? (?:him|her|them|my|your)sel(?:f|ves)\b",
-    r"\btook (?:his|her|their) own li(?:fe|ves)\b", r"\brap(?:e|ed|es|ist|ists)\b",
+    r"\b(?:take|takes|taking|took|end|ends|ended|ending) (?:his|her|their|my|your) own li(?:fe|ves)\b",
+    r"\bhang(?:ed|s|ing)? (?:him|her|them)sel(?:f|ves)\b", r"\brap(?:e|ed|es|ist|ists)\b",
     r"\bsexual(?:ly)? (?:assault\w*|abus\w*|violence|exploit\w*)\b", r"\bchild abuse\b", r"\bpa?edophil\w+",
-    r"\bincest\w*", r"\bmolest\w+",
+    r"\bincest\w*", r"\bmolest\w+", r"\bCSAM\b",
 ]), re.I)
 
 
