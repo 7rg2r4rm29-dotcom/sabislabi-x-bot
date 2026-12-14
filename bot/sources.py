@@ -188,7 +188,11 @@ _AI_AHEAD_FR = r"(?=(?:[^.!?]|\.(?=\d)){0,200}?\b" + _AI_TOOL_FR + r"\b)"
 # L'IA comme MOYEN : « avec l'IA », « grâce à ChatGPT », « par l'IA », « avec ses vidéos IA », « en
 # vendant des images IA » ; pas l'IA citée à côté (« … : l'IA va-t-elle changer son métier ? », « et
 # investit dans l'IA »), ni « sans IA ».
-_AI_MEANS_FR = (r"\b(?:avec|grâce\s+à|grâce(?=\s+aux?\b)|via|par|à\s+l'aide\s+d(?:e\s+|')|en\s+\w+ant)\s+"
+# « par » ne compte pas juste après « menacé », « remplacé »… : « gagne 6 000 € par mois, menacé par l'IA ».
+_NOT_PASSIVE_FR = "".join(r"(?<!" + word + ending + r"\s)" for word in ("menacé", "remplacé", "porté", "concurrencé",
+                                                                      "dépassé", "détrôné")
+                          for ending in ("", "e", "s", "es"))
+_AI_MEANS_FR = (r"\b(?:avec|grâce\s+à|grâce(?=\s+aux?\b)|via|" + _NOT_PASSIVE_FR + r"par|à\s+l'aide\s+d(?:e\s+|')|en\s+\w+ant)\s+"
                 r"(?:(?:l'\s?|d'\s?|une?\s+|des\s+|les?\s+|la\s+|aux?\s+|ses\s+|son\s+|sa\s+|leurs?\s+|ce\s+|cet\s+|"
                 r"cette\s+|ces\s+)(?:[^\s.!?,:;']+\s+){0,3}?(?:d'\s?|de\s+l'\s?)?)?" + _AI_TOOL_FR + r"\b")
 # Jamais l'argent de la bourse, d'une bulle, d'un placement ou de la crypto (la règle du compte : ce
@@ -204,7 +208,8 @@ _AI_MEANS_AHEAD_FR = _NO_STOCK + r"(?=(?:[^.!?]|\.(?=\d)){0,200}?" + _AI_MEANS_F
 _EARN_CORE_FR = (_PERSON_FR + r"\s+(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|"
                  r"près\s+de\s+|jusqu'à\s+|environ\s+)?" + _MONEY + r")(?![^.]{0,80}(?:trimestre|semestre|exercice|"
                  r"par action|en bourse|à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats|"
-                 r"coupe du monde|tournoi|championnat|loto|loterie|concours|jeu télévisé))")
+                 r"coupe du monde|tournoi|championnat|loto|loterie|concours|jeu télévisé|compétitions?|competitions?|"
+                 r"e-?sports?|tournaments?))")
 _EARN_FR = (r"(?:" + _EARN_CORE_FR + _AI_MEANS_AHEAD_FR + r"|(?=" + _AI_MEANS_FR + r")" + _NO_STOCK + _AI_MEANS_FR +
             r"[^.!?]{0,100}?" + _EARN_CORE_FR + r")")
 # Un âge, seulement pour UNE personne (« un ado de 14 ans », « une étudiante âgée de 20 ans »,
@@ -329,7 +334,10 @@ _PERSON_EN = (r"(?:I|I'm|he|she|teens?|teenagers?|student|moms?|dads?|mothers?|f
               r"(?:this|a|an|one)\s+(?:man|woman|guy|girl|boy|dad|mom|teen|student|creator|retiree|nurse|teacher)|"
               r"\d{1,2}[- ]year[- ]olds?)")
 # L'IA comme moyen, en anglais : « with AI », « using ChatGPT », « built by Claude », « selling AI art ».
-_AI_MEANS_EN = (r"\b(?:with|using|thanks\s+to|via|by|from|(?!(?:during|being|\w*thing)\b)\w+ing)\s+(?:(?:an?|the|his|her|their|my|its)\s+)?"
+# « by » ne compte pas juste après « threatened », « replaced »… : « earns $90,000 a year, now threatened by AI ».
+_NOT_PASSIVE_EN = "".join(r"(?<!" + word + r"\s)" for word in ("threatened", "replaced", "driven", "disrupted",
+                                                                "outpaced", "overtaken"))
+_AI_MEANS_EN = (r"\b(?:with|using|thanks\s+to|via|" + _NOT_PASSIVE_EN + r"by|from|(?!(?:during|being|\w*thing)\b)\w+ing)\s+(?:(?:an?|the|his|her|their|my|its)\s+)?"
                 r"(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b")
 # Une audience, ou l'IA : un montant seul ne suffit pas (« made $3 million at the Fortnite World Cup »).
 _EN_SIGNAL = (r"(?:\b(?:followers|subscribers)\b|\bwent viral\b|"
