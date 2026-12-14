@@ -1273,13 +1273,37 @@ _NOT_FIGURES_FR_RE = re.compile(
 # Une heure écrite à la française (« 14 h 30 », « à 19 h », « 17:30 »).
 _CLOCK_FR_RE = re.compile(
     rf"(?<![\w.,:])([01]?\d|2[0-3])(?:[{french.SEP}]?h(?:eures?)?(?:[{french.SEP}]?([0-5]\d))?|:([0-5]\d))(?![\w:])")
-# « N h » ou « N heures » sans minutes n'est une heure qu'après « à », « vers », « dès », « jusqu'à »,
-# « avant », « après », ou dans « de N h à … » ; sinon c'est une durée (« une batterie de 12 heures »),
-# jugée comme un chiffre. « de 10 à 20 heures » est une fourchette de durées, pas une heure.
+# « N h » ou « N heures » sans minutes est une heure après « à », « vers », « dès », « à partir de »,
+# « jusqu'à », « avant », « après », ou dans « de N h à … ». « de 10 à 20 heures » est une fourchette de
+# durées, pas une heure. Un « A » majuscule sans accent en tête de phrase vaut « À ».
 _CLOCK_WORD_BEFORE_RE = re.compile(
-    rf"(?:\b(?:vers|dès|avant|après)|(?<!\d[{french.SEP}])\bà)[{french.SEP}]+$", re.I)
+    rf"(?:\b(?:vers|dès|avant|après|à[{french.SEP}]+partir[{french.SEP}]+de)|(?<!\d[{french.SEP}])\bà)"
+    rf"[{french.SEP}]+$", re.I)
+_CLOCK_CAPITAL_A_RE = re.compile(rf"(?:^|[.!?:;\n])[\s{french.SEP}]*A[{french.SEP}]+$")
 _CLOCK_FROM_RE = re.compile(rf"\bde[{french.SEP}]+$", re.I)
 _CLOCK_TO_AFTER_RE = re.compile(rf"[{french.SEP}]+à\b", re.I)
+# C'est une durée (« une batterie de 12 heures », « il a codé 20 heures d'affilée ») seulement avec un
+# mot de durée juste avant (quelques petits mots permis entre les deux : « autonomie de près de ») ou
+# juste après ; elle doit alors être un chiffre de la source qui n'est pas une heure. Sans rien de tout
+# cela (« le JT de 20 h », « mardi 19 h »), c'est l'heure de la source si la source la donne.
+_DURATION_WORDS = (
+    "pendant|durant|en|plus|moins|près|presque|environ|toutes|chaque|autonomie|batterie|charge|recharge|"
+    "tient|tenu|tenir|tiendra|dure|duré|durer|durera|durée|codé|coder|travaillé|travailler|joué|jouer|dormi|"
+    "dormir|passé|passe|passer|attendu|attendre|roulé|rouler|volé|voler|marché|marcher|fallu|faut|faudra|"
+    "pris|prend|prendre|mis|met|mettre|économisé|économiser|gagné|gagner|perdu|perdre|consacré|regardé|"
+    "streamé|enregistré|filmé|conduit|conduire")
+_DURATION_LINKS = "de|d|plus|moins|près|presque|environ|seulement|que|déjà|au|une?|la|le|les|sa|son|ses|des|du"
+_DURATION_BEFORE_RE = re.compile(
+    rf"(?<![\w-])(?:{_DURATION_WORDS})(?:(?:[{french.SEP}]+|['’])(?:{_DURATION_LINKS}))*[{french.SEP}]+$",
+    re.I)
+_DURATION_AFTER_RE = re.compile(
+    rf"[{french.SEP}]+(?:d['’](?:affilée|autonomie|écoute|attente|avance|utilisation|enregistrement|"
+    rf"entraînement|essai|vol)|de[{french.SEP}]+(?:route|vol|trajet|voyage|train|voiture|marche|vélo|code|"
+    rf"travail|jeu|jeux|vidéos?|musique|films?|séries?|lecture|batterie|charge|recharge|formation|cours|"
+    rf"conduite|sommeil|retard|décalage|calcul|tests?|essais?|contenus?|données|plus|moins|direct|streaming|"
+    rf"stream|live|visionnage|podcasts?|programmes?|suite)|par[{french.SEP}]+(?:jour|semaine|mois|an|nuit|"
+    rf"session|partie|personne)|plus[{french.SEP}]+(?:tard|tôt))(?![\w'’])", re.I)
+_DURATION_HOURS_AFTER_RE = re.compile(rf"[{french.SEP}]+(?:avant|après)(?![\w'’])", re.I)
 # Une heure dans une source (« à 20 h », « vers 9 heures », « at 8 pm ») ne vaut pas le chiffre d'une
 # durée : « il a codé 20 heures » n'est pas donné par « la conférence a commencé à 20 h ». « à 12 heures
 # de route » reste une durée.
@@ -1404,6 +1428,22 @@ def _hay_money(hay: str) -> tuple[list[tuple[float, str]], set[str]]:
     return pairs, named
 
 
+def _is_duration(conv: str, m: re.Match) -> bool:
+    """« N h » ou « N heures » (sans minutes) du post est-il une durée ? Oui avec un mot de durée
+    juste après (« d'affilée », « de route », « par jour »), sinon non après un mot d'heure (« à »,
+    « dès », « à partir de », « de 9 h à … »), sinon oui avec un mot de durée juste avant (« pendant »,
+    « batterie de », « a codé »). Le reste (« le JT de 20 h », « mardi 19 h ») est une heure."""
+    if _DURATION_AFTER_RE.match(conv, m.end()):
+        return True
+    if m.group(0).lower().endswith(("heure", "heures")) and _DURATION_HOURS_AFTER_RE.match(conv, m.end()):
+        return True                          # « 20 heures après la sortie »
+    before = conv[max(0, m.start() - 40):m.start()]
+    if _CLOCK_WORD_BEFORE_RE.search(before) or _CLOCK_CAPITAL_A_RE.search(conv, 0, m.start()) \
+            or (_CLOCK_FROM_RE.search(before) and _CLOCK_TO_AFTER_RE.match(conv, m.end())):
+        return False
+    return bool(_DURATION_BEFORE_RE.search(before))
+
+
 def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | None) -> str | None:
     """ungrounded_number pour un post en français (voir plus bas). Le chiffre refusé est rendu tel
     que le rédacteur l'a écrit (« 300 000 $ », pas « $300000 »)."""
@@ -1432,9 +1472,7 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
     clock = None
     for m in _CLOCK_FR_RE.finditer(conv):
         h, mins = int(m.group(1)), m.group(2) or m.group(3)
-        before = conv[max(0, m.start() - 20):m.start()]
-        if not mins and not _CLOCK_WORD_BEFORE_RE.search(before) \
-                and not (_CLOCK_FROM_RE.search(before) and _CLOCK_TO_AFTER_RE.match(conv, m.end())):
+        if not mins and _is_duration(conv, m):
             continue                         # « 12 heures » d'autonomie : une durée, pas une heure
         if clock is None:
             clock = _hay_clock(hay)
