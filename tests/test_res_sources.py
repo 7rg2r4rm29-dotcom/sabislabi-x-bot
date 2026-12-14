@@ -204,11 +204,11 @@ def test_no_boost_for_ordinary_ages_audiences_and_earnings(title):
 
 
 @pytest.mark.parametrize("title", [
-    "Un ado de 14 ans a fait fortune avec une appli",
+    "Un ado de 14 ans a fait fortune avec une appli codée par ChatGPT",
     "À 17 ans, elle crée une appli qui cartonne",
     "Ce créateur a 3 millions d'abonnés sur TikTok",
-    "Elle gagne 3 000 € par mois avec ses vidéos",
-    "Elle a gagné 120 000 € en vendant des coloriages",
+    "Elle gagne 3 000 € par mois avec ses vidéos IA",
+    "Elle a gagné 120 000 € en vendant des coloriages générés par l'IA",
     "Une lycéenne âgée de 16 ans a créé un capteur avec l'IA",
     "This AI influencer has 3 million followers on Instagram",
 ])

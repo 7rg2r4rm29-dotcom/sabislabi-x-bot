@@ -172,26 +172,36 @@ _PERSON_NOUN_FR = (r"(?:ado(?:lescent)?e?|étudiante?|lycéen(?:ne)?|collégien(
 _PERSON_FR = (r"(?:\b(?:il|elle|ils|elles)|\b(?:un|une|ce|cet|cette|le|la|l')\s?" + _PERSON_NOUN_FR +
               r"(?:\s+de\s+(?:famille|\d{1,2}\s+ans))?|"
               r"\b[A-ZÉ][a-zéèëïî-]+,\s+\d{1,2}\s+ans,)")
-_EARN_FR = (_PERSON_FR + r"\s+(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|"
-            r"près\s+de\s+|jusqu'à\s+|environ\s+)?" + _MONEY + r")(?![^.]{0,80}(?:trimestre|semestre|exercice|"
-            r"par action|en bourse|à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats))")
-# Un âge, seulement pour UNE personne (« un ado de 14 ans », « une étudiante âgée de 20 ans »,
-# « À 17 ans, elle… » en tout début de titre), et seulement avec, dans la même phrase, de l'argent,
-# une audience ou une création faite avec l'IA. Jamais une classe d'âge (« les ados de 15 ans »,
-# « les enfants de 3 ans »), ni « à 18 ans, ce sera interdit », ni un âge seul (« un garçon de 12 ans
-# sauvé par ChatGPT »), ni « un contrat de 10 ans ».
 _AI_TOOL_FR = r"(?:IA|intelligence artificielle|ChatGPT|Claude|Gemini|Copilot|Midjourney|Sora|Grok|Perplexity)"
+# L'IA dans la même phrase, plus loin (un point entre deux chiffres, « 12.000 € », ne coupe pas la phrase).
+_AI_AHEAD_FR = r"(?=(?:[^.!?]|\.(?=\d)){0,200}?\b" + _AI_TOOL_FR + r"\b)"
+# … et avec l'IA dans le même titre, avant ou après : pas un salaire (« Une infirmière gagne 1 900 € »),
+# pas un footballeur, pas un patron.
+_EARN_CORE_FR = (_PERSON_FR + r"\s+(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|"
+                 r"près\s+de\s+|jusqu'à\s+|environ\s+)?" + _MONEY + r")(?![^.]{0,80}(?:trimestre|semestre|exercice|"
+                 r"par action|en bourse|à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats))")
+_EARN_FR = (r"(?:" + _EARN_CORE_FR + _AI_AHEAD_FR + r"|\b" + _AI_TOOL_FR + r"\b[^.!?]{0,100}?" + _EARN_CORE_FR + r")")
+# Un âge, seulement pour UNE personne (« un ado de 14 ans », « une étudiante âgée de 20 ans »,
+# « À 17 ans, elle… » en tout début de titre), et seulement avec, dans la même phrase, une audience,
+# une création faite avec l'IA, ou de l'argent GAGNÉ avec l'IA (un montant après « gagne », « a fait »,
+# « empoche »… ; pas « arnaqué de 5 000 € », « perd 40 000 € », ni « 3 millions à la Coupe du monde de
+# Fortnite »). Jamais une classe d'âge (« les ados de 15 ans », « les enfants de 3 ans »), ni « à 18 ans,
+# ce sera interdit », ni un âge seul (« un garçon de 12 ans sauvé par ChatGPT »), ni « un contrat de 10 ans ».
 _AGE_ONE_FR = (r"(?:\b(?:un|une|ce|cet|cette|le|la|l')\s?(?:ado(?:lescent)?e?|étudiante?|lycéen(?:ne)?|"
                r"collégien(?:ne)?|garçon|fille|retraitée?|youtubeu(?:r|se)|créat(?:eur|rice))\s+de\s+\d{1,2}\s+ans|"
                r"\bâgée?\s+de\s+\d{1,2}\s+ans|^\s*[àa]\s+\d{1,2}\s+ans\s*,\s*(?:il|elle)\b)")
-_AGE_SIGNAL_WORDS_FR = (r"(?:\b(?:fortune|millionnaire|milliardaire|abonnés|followers|vues|viral\w*|buzz|"
-                        r"cartonne\w*)\b|\b(?:crée|créé\w*|créent|conçu\w*|conçoit|lance|lancé\w*|code|codé\w*|"
+_AGE_MONEY_FR = (r"(?:\b(?:fortune|millionnaire|milliardaire)\b|\b(?:(?:a|ont|avait|avaient)\s+(?:gagné|empoché|"
+                 r"touché|fait)|gagnen?t?|empochen?t?|touchen?t?|rapporten?t?)\s+(?:déjà\s+|plus\s+de\s+|près\s+de\s+|"
+                 r"jusqu'à\s+|environ\s+)?" + _MONEY + r")")
+_AGE_SIGNAL_WORDS_FR = (r"(?:\b(?:abonnés|followers|vues|viral\w*|buzz|cartonne\w*)\b|\b(?:crée|créé\w*|créent|conçu\w*|conçoit|lance|lancé\w*|code|codé\w*|"
                         r"fabrique|fabriqué\w*|développe|développé\w*|réalise|réalisé\w*|invente|inventé\w*|écrit\w*|"
                         r"programmé\w*|fait|faite?s|généré\w*)\b[^.!?]{0,60}?\b(?:avec|grâce à|par|via)\s+"
                         r"(?:l'\s?|une?\s+|des\s+)?" + _AI_TOOL_FR + r"\b)")
 # Le montant seulement APRÈS l'âge : essayé à chaque chiffre d'un titre, il serait trop lent.
-_AGE_FR = (r"(?:" + _AGE_ONE_FR + r"(?=[^.!?]{0,150}?(?:" + _MONEY + r"|" + _AGE_SIGNAL_WORDS_FR + r"))|" +
-           _AGE_SIGNAL_WORDS_FR + r"[^.!?]{0,150}?" + _AGE_ONE_FR + r")")
+_AGE_FR = (r"(?:" + _AGE_ONE_FR + r"(?=[^.!?]{0,150}?" + _AGE_SIGNAL_WORDS_FR + r")|" +
+           _AGE_ONE_FR + r"(?=[^.!?]{0,150}?" + _AGE_MONEY_FR + r")" + _AI_AHEAD_FR + r"|" +
+           _AGE_SIGNAL_WORDS_FR + r"[^.!?]{0,150}?" + _AGE_ONE_FR + r"|" +
+           _AGE_MONEY_FR + _AI_AHEAD_FR + r"[^.!?]{0,150}?" + _AGE_ONE_FR + r")")
 # Une audience, seulement celle d'un créateur : « son compte TikTok », « cette chaîne YouTube »
 # (ou un compte « 100 % IA »), un créateur ou une influenceuse (au singulier), « il/elle … abonnés …
 # l'IA », « abonnés sur sa chaîne ». Jamais une plateforme, une entreprise ou une institution
@@ -275,7 +285,22 @@ _PERSON_EN = (r"(?:I|I'm|he|she|teens?|teenagers?|student|moms?|dads?|mothers?|f
               r"\d{1,2}[- ]year[- ]olds?)")
 _EN_SIGNAL = (r"(?:[$£€]\s?\d|\bmillionaire\b|\bfortune\b|\b(?:followers|subscribers)\b|\bwent viral\b|"
               r"\b(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b)")
-PILLAR_RE = re.compile("|".join([
+# Les modes d'emploi à part : une histoire d'arnaque ou de perte n'est pas une histoire « formation »,
+# mais « comment repérer une arnaque avec ChatGPT » reste un mode d'emploi.
+_PILLAR_HOWTO_PARTS = [
+    # Un mode d'emploi anglais, seulement avec un outil d'IA dans la même phrase.
+    r"\b(?:how to (?:use|get|try|turn on|enable|set up|access|activate)|here'?s how|step[- ]by[- ]step|"
+    r"\d+ ways to use)\b[^.]{0,80}?\b" + _AI_TOOL + r"\b",
+    r"\b" + _AI_TOOL + r"\b[^.]{0,80}?\b(?:how to use|here'?s how|step[- ]by[- ]step|\d+ ways to use)\b",
+    # Un mode d'emploi, seulement avec l'IA ou un outil d'IA dans la même phrase (pas « voici comment
+    # acheter votre billet », « comment faire plaisir à Noël »).
+    r"\b(?:comment (?:utiliser|se servir|créer|faire|activer|essayer|installer|obtenir)|voici comment|"
+    r"étape par étape|mode d'emploi|tutoriel|pas à pas)\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b",
+    r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,80}?\b(?:comment (?:utiliser|se servir|créer|faire|activer|essayer|installer|"
+    r"obtenir)|voici comment|étape par étape|mode d'emploi|tutoriel|pas à pas)\b",
+]
+# Les histoires de personnes : argent, audience, créations.
+_PILLAR_STORY_PARTS = [
     # En anglais (sources anglaises lues par le compte en français)
     r"\bside (?:hustles?|gigs?)\b[^.!?]{0,80}?\b(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b",
     r"\b(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b[^.!?]{0,80}?\bside (?:hustles?|gigs?)\b",
@@ -292,10 +317,6 @@ PILLAR_RE = re.compile("|".join([
     _AI_TOOL_FR + r")\b)",
     r"\b(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b[^.!?]{0,100}?\b" + _PERSON_EN + r"\s+(?:\w+\s+){0,2}?"
     r"(?:makes?|made|earns?|earned|brings? in|pulls? in)\s+(?:over |more than |nearly |about |up to )?[$£€]\s?\d",
-    # Un mode d'emploi anglais, seulement avec un outil d'IA dans la même phrase.
-    r"\b(?:how to (?:use|get|try|turn on|enable|set up|access|activate)|here'?s how|step[- ]by[- ]step|"
-    r"\d+ ways to use)\b[^.]{0,80}?\b" + _AI_TOOL + r"\b",
-    r"\b" + _AI_TOOL + r"\b[^.]{0,80}?\b(?:how to use|here'?s how|step[- ]by[- ]step|\d+ ways to use)\b",
     r"\bhow (?:I|she|he) (?:built|made|makes|grew|uses?|used|turned|earns?|earned)\b[^.!?]{0,80}?"
     r"\b" + _AI_TOOL + r"\b",
     # Une personne qui a fait quelque chose avec l'IA (pas « content made or edited with AI »).
@@ -309,12 +330,6 @@ PILLAR_RE = re.compile("|".join([
     r"\b(?:I|he|she|they)\s+vibe[- ]coded\b",
     # En français
     _EARN_FR, _AGE_FR, r"\b" + _AUDIENCE_FR + r"\b",
-    # Un mode d'emploi, seulement avec l'IA ou un outil d'IA dans la même phrase (pas « voici comment
-    # acheter votre billet », « comment faire plaisir à Noël »).
-    r"\b(?:comment (?:utiliser|se servir|créer|faire|activer|essayer|installer|obtenir)|voici comment|"
-    r"étape par étape|mode d'emploi|tutoriel|pas à pas)\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b",
-    r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,80}?\b(?:comment (?:utiliser|se servir|créer|faire|activer|essayer|installer|"
-    r"obtenir)|voici comment|étape par étape|mode d'emploi|tutoriel|pas à pas)\b",
     r"\bcomment (?:il|elle|(?:ce|cet|cette)\s+" + _PERSON_NOUN_FR + r") (?:a|gagne|utilise|s'est|se sert)\b",
     # Fait avec l'IA, et qui a du succès : un artiste, une chanson, un compte (« Cette chanson créée avec
     # l'IA est numéro 1 des ventes ») ; pas « des images générées par IA », ni « conçu avec l'IA de
@@ -332,7 +347,24 @@ PILLAR_RE = re.compile("|".join([
     r"\binfluenceu\w+\s+(?:IA|virtuel\w*)\b",
     r"\b(?:devenue?s?\s+vira(?:l|le|ux|les)|fait le buzz|compléments? de revenus?)\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b",
     r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,80}?\b(?:devenue?s?\s+vira(?:l|le|ux|les)|fait le buzz|compléments? de revenus?)\b",
-]), re.I)
+]
+PILLAR_RE = re.compile("|".join(_PILLAR_STORY_PARTS + _PILLAR_HOWTO_PARTS), re.I)
+_PILLAR_STORY_RE = re.compile("|".join(_PILLAR_STORY_PARTS), re.I)
+_PILLAR_HOWTO_RE = re.compile("|".join(_PILLAR_HOWTO_PARTS), re.I)
+# Une perte, une arnaque, un vol, une réclamation : jamais une histoire de réussite (« Un ado de 17 ans
+# arnaqué de 5 000 € par une fausse IA », « ses 2 000 € volés », « réclame 3 000 € à son école »).
+# Perdre son emploi, en revanche, est souvent le début de l'histoire (« après avoir perdu son emploi »).
+_PILLAR_TROUBLE_RE = re.compile(
+    r"\b(?:arnaqu\w*|escroqu\w*|perd|perdent|perdu(?!e?s?\s+(?:son|sa|leur)\s+(?:emploi|travail|job|poste)\b)|"
+    r"volée?s?|dérobée?s?|piratée?s?|réclam\w*)\b", re.I)
+
+
+def _pillar_in(text: str) -> bool:
+    """Vrai si ce texte (un titre, ou le début d'un résumé) raconte le second pilier."""
+    text = (text or "").replace("’", "'")
+    if _PILLAR_HOWTO_RE.search(text):
+        return True
+    return bool(_PILLAR_STORY_RE.search(text)) and not _PILLAR_TROUBLE_RE.search(text)
 
 
 def is_pillar(item: NewsItem) -> bool:
@@ -341,7 +373,7 @@ def is_pillar(item: NewsItem) -> bool:
     lead = (getattr(item, "summary", "") or "")[:300]
     # Le titre et le résumé à part : un mot du titre ne se combine pas avec un mot du résumé
     # (« here's how » dans le titre, « AI » dans le résumé).
-    return any(PILLAR_RE.search(part.replace("’", "'")) for part in (title, lead))
+    return any(_pillar_in(part) for part in (title, lead))
 
 
 # Le nom d'un produit, majuscules respectées : des mots qui commencent par une majuscule (ou
@@ -466,7 +498,7 @@ SHOPPING_PENALTY = 0.3
 
 def _wow(text: str, french: bool) -> bool:
     """Un mot qui intrigue ; pour le compte en français, aussi une histoire du second pilier."""
-    return bool(_WOW_RE.search(text) or (french and PILLAR_RE.search(text)))
+    return bool(_WOW_RE.search(text) or (french and _pillar_in(text)))
 
 
 def audience_factor(item: NewsItem, french: bool | None = None) -> float:

@@ -76,3 +76,47 @@ def test_english_money_without_ai_is_not_a_lesson(title):
 def test_english_money_made_with_ai_is_a_lesson(title):
     _lesson(title)
     assert _fr(title) == pytest.approx(sources.WOW_BOOST)
+
+
+# ---------------------------------------------------------------------------
+# 2. De l'argent, en français : un montant seulement après un verbe de gain, et l'IA dans le titre ;
+#    une perte, une arnaque, un vol ou une réclamation ne comptent jamais
+# ---------------------------------------------------------------------------
+FR_MONEY_NOT_AI = [
+    "Une infirmière gagne 1 900 € : la grille des salaires 2027",
+    "Un enseignant gagne 2 500 € net après 10 ans de carrière",
+    "Kylian Mbappé : il gagne 6 millions d'euros par mois au Real Madrid",
+    "Le patron de Stellantis : il a gagné 36 millions d'euros en 2025",
+    "Un ado de 16 ans a gagné 3 millions de dollars à la Coupe du monde de Fortnite",
+    "Un ado de 17 ans arnaqué de 5 000 € par une fausse IA",
+    "Une retraitée de 80 ans perd 40 000 € dans une arnaque au faux conseiller",
+    "Un ado de 15 ans a été piraté : ses 2 000 € volés",
+    "Une étudiante de 22 ans réclame 3 000 € à son école",
+    "Un ado de 14 ans a fait fortune avec une appli",
+    "Un ado de 16 ans devenu millionnaire au poker en ligne",
+    "Elle gagne 3 000 € par mois avec ses vidéos",
+    "Un ado de 15 ans arnaqué par un faux site fait avec l'IA",
+    "Une créatrice de 25 ans a perdu 3 000 € à cause de ChatGPT",
+]
+FR_MONEY_WITH_AI = [
+    "Un ado de 14 ans a gagné 250 000 $ avec Claude",
+    "Un ado de 14 ans a fait 250 000 $ avec Claude",
+    "Un ado de 17 ans empoche 10 000 € par mois avec une appli créée avec l'IA",
+    "Une étudiante de 20 ans touche 2 000 € par mois grâce à ChatGPT",
+    "Grâce à ChatGPT, elle gagne 3 000 € par mois",
+    "Il a gagné 12.000 € avec une appli codée par Claude",
+    "Un ado de 14 ans a fait fortune avec une appli codée par ChatGPT",
+    "Millionnaire grâce à l'IA, un ado de 16 ans raconte sa méthode",
+    "Après avoir perdu son emploi, elle gagne 4 000 € par mois avec l'IA",
+]
+
+
+@pytest.mark.parametrize("title", FR_MONEY_NOT_AI)
+def test_french_money_without_ai_or_lost_is_not_a_lesson(title):
+    _not_lesson(title)
+
+
+@pytest.mark.parametrize("title", FR_MONEY_WITH_AI)
+def test_french_money_earned_with_ai_is_a_lesson(title):
+    _lesson(title)
+    assert _fr(title) == pytest.approx(sources.WOW_BOOST)
