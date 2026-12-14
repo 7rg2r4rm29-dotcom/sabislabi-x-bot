@@ -191,14 +191,26 @@ _AGE_SIGNAL_FR = (r"(?:" + _MONEY + r"|\b(?:fortune|millionnaire|milliardaire|ab
                   r"(?:l'\s?|une?\s+|des\s+)?" + _AI_TOOL_FR + r"\b)")
 _AGE_FR = (r"(?:" + _AGE_ONE_FR + r"(?=[^.!?]{0,150}?" + _AGE_SIGNAL_FR + r")|" + _AGE_SIGNAL_FR +
            r"[^.!?]{0,150}?" + _AGE_ONE_FR + r")")
-# Une audience, seulement près du compte d'un créateur (pas les abonnés de Netflix, de Free ou de Canal+).
-_AUDIENCE_FR = (r"(?:(?:(?:un|le|ce|son|sa|leur|du)\s+compte|(?:sa|son|leur|cette|une)\s+chaîne|TikTok|YouTube|"
-                r"Instagram|Twitch|influenceu\w+|créat(?:eur|rice)s?|youtubeu\w+|tiktokeu\w+)(?!\w)[^.]{0,60}?"
-                r"\babonnés|abonnés\s+sur\s+(?:TikTok|YouTube|Instagram|Twitch|Snapchat)|"
-                r"abonnés\s+(?:à|sur)\s+(?:sa|son|leur|une?|la|le)\s+(?:chaîne|compte))")
-_AUDIENCE_EN = (r"(?:(?:accounts?|channels?|creators?|influencers?|YouTubers?|TikTokers?|streamers?|bands?|"
-                r"artists?|singers?|YouTube|TikTok|Instagram|Twitch)(?!\w)[^.]{0,60}?\b(?:followers|subscribers)|"
-                r"(?:followers|subscribers)\s+on\s+(?:YouTube|TikTok|Instagram|Twitch))")
+# Une audience, seulement celle d'un créateur : « son compte TikTok », « cette chaîne YouTube »
+# (ou un compte « 100 % IA »), un créateur ou une influenceuse (au singulier), « il/elle … abonnés …
+# l'IA », « abonnés sur sa chaîne ». Jamais une plateforme, une entreprise ou une institution
+# (« TikTok compte 1,5 milliard d'abonnés », « Netflix a gagné 9 millions d'abonnés sur YouTube »,
+# « le compte X de la Maison-Blanche »), ni « les influenceurs » en général.
+_CREATOR_FR = r"(?:créat(?:eur|rice)|influenceu(?:r|se)|youtubeu(?:r|se)|tiktokeu(?:r|se)|streameu(?:r|se))"
+_AUDIENCE_FR = (r"(?:\b(?:son|sa|ce|cette)\s+(?:compte|chaîne)\s+(?:(?:TikTok|YouTube|Instagram|Twitch|Snapchat)\b|"
+                r"[^.!?]{0,30}?\b(?:IA|intelligence artificielle)\b)[^.!?]{0,60}?\babonnés|"
+                r"\b(?:un|une|ce|cet|cette|le|la|l')\s?" + _CREATOR_FR + r"(?:\s+(?:IA|virtuel(?:le)?))?\b"
+                r"[^.!?]{0,60}?\babonnés|"
+                r"\b(?:il|elle)\b[^.!?]{0,60}?\babonnés\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b|"
+                r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,40}?\b(?:il|elle)\b[^.!?]{0,60}?\babonnés|"
+                r"\babonnés\s+sur\s+(?:sa|son)\s+(?:chaîne|compte))")
+_AI_WORD_EN = r"(?:AI|ChatGPT|Claude|Gemini|Copilot|Midjourney|Sora|Grok)"
+_AUDIENCE_EN = (r"(?:\b(?:his|her|their)\s+(?:(?:AI[- ]\w+|YouTube|TikTok|Instagram|Twitch)\s+){0,2}(?:channel|account)\b"
+                r"[^.!?]{0,60}?\b(?:followers|subscribers)|"
+                r"\b(?:an?|this|the)\s+(?:(?:AI(?:[- ]generated)?|virtual)\s+(?:creator|influencer|YouTuber|TikToker|"
+                r"streamer|band|artist|singer|musician|model)|creator|influencer|YouTuber|TikToker|streamer)\b"
+                r"[^.!?]{0,60}?\b(?:followers|subscribers)|"
+                r"\b(?:he|she)\b[^.!?]{0,60}?\b(?:followers|subscribers)\b[^.!?]{0,80}?\b" + _AI_WORD_EN + r"\b)")
 _AI_TOOL = r"(?:AI|ChatGPT|Claude|Gemini|Copilot|Midjourney|Grok|Perplexity|Sora)"
 # Le compte doit INTRIGUER le grand public : coup de pouce aux actus qui font dire
 # « attends, quoi ? » (un robot, une première mondiale, quelque chose qui remplace un

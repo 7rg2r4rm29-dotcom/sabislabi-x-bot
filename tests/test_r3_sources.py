@@ -181,3 +181,54 @@ def test_age_groups_and_bare_ages_are_not_lesson_stories(title):
 def test_one_young_person_who_earns_or_creates_is_a_lesson_story(title):
     assert sources.is_pillar(_item(title))
     assert _fr(title) == pytest.approx(sources.WOW_BOOST)
+
+
+# ---------------------------------------------------------------------------
+# 3. Une audience : le compte d'un créateur, jamais une plateforme, une entreprise ou une institution
+# ---------------------------------------------------------------------------
+PLATFORM_AUDIENCES = [
+    "TikTok compte 1,5 milliard d'abonnés",
+    "YouTube Premium dépasse 125 millions d'abonnés",
+    "Instagram perd des abonnés en Europe",
+    "Netflix a gagné 9 millions d'abonnés sur YouTube",
+    "Le compte X de la Maison-Blanche perd 1 million d'abonnés",
+    "Les influenceurs perdent des abonnés",
+    "Twitch : les streamers perdent leurs abonnés",
+    "La chaîne YouTube de Netflix dépasse 30 millions d'abonnés",
+    "Spotify gagne des abonnés grâce à l'IA, YouTube Music aussi",
+    "Netflix revendique 300 millions d'abonnés",
+    "Elon Musk perd 2 millions d'abonnés sur X",
+    "YouTube Premium passes 125 million subscribers",
+    "TikTok now has 1.5 billion followers",
+    "Instagram accounts lose followers in Europe",
+    "Artists lose subscribers on Spotify",
+    "MrBeast's channel hits 400 million subscribers",
+    "Twitch streamer loses 1 million followers after AI scandal",
+]
+CREATOR_AUDIENCES = [
+    "Son compte Instagram 100% IA a 2,5M d'abonnés",
+    "Sa chaîne YouTube faite avec l'IA dépasse 2 millions d'abonnés",
+    "Ce compte TikTok 100 % généré par IA a 3 M d'abonnés",
+    "Ce compte 100 % IA a 3 millions d'abonnés",
+    "Ce créateur a 3 millions d'abonnés sur TikTok",
+    "Ce créateur compte 2 millions d'abonnés sur TikTok",
+    "Cette influenceuse a gagné 500 000 abonnés grâce à l'IA",
+    "Elle a 1 million d'abonnés grâce à ses vidéos faites avec l'IA",
+    "Il a 2 millions d'abonnés sur sa chaîne",
+    "This AI influencer has 3 million followers on Instagram",
+    "This AI band has 1 million followers",
+    "Her AI-made YouTube channel passed 2 million subscribers",
+    "A creator gained 1 million followers with AI videos",
+]
+
+
+@pytest.mark.parametrize("title", PLATFORM_AUDIENCES)
+def test_platform_audiences_are_not_lesson_stories(title):
+    assert not sources.is_pillar(_item(title))
+    assert _fr(title) == pytest.approx(sources.audience_factor(_item(title), french=False))
+
+
+@pytest.mark.parametrize("title", CREATOR_AUDIENCES)
+def test_a_creator_s_audience_is_a_lesson_story(title):
+    assert sources.is_pillar(_item(title))
+    assert _fr(title) == pytest.approx(sources.WOW_BOOST)
