@@ -157,3 +157,32 @@ def test_the_live_bot_gives_the_editor_the_strategy_first(settings, state, budge
     assert ctx.index("STRATEGY FOR CHOOSING") < ctx.index("TAKING OFF") < ctx.index("WHAT WORKS") \
         < ctx.index("TRENDING TODAY")
     assert len(ctx) <= wmod.EDITOR_CONTEXT_MAX
+
+
+# ---------------------------------------------------------------------------
+# F4 : --preview montre à la rédaction en chef le même contexte que le bot en service
+# ---------------------------------------------------------------------------
+def _preview_contexts(settings, tmp_path, monkeypatch):
+    from bot import analytics, strategy, trends
+    from tests.test_main import TestPreview, PreviewWriter
+    monkeypatch.setattr(analytics.Analytics, "editor_notes", lambda self, explore=False: NOTES)
+    monkeypatch.setattr(analytics.Analytics, "momentum_notes", lambda self: MOMENTUM)
+    monkeypatch.setattr(trends.TrendWatch, "block", lambda self: TRENDS)
+    monkeypatch.setattr(strategy.Strategist, "editor_block", lambda self: STRAT)
+    contexts: list[str] = []
+    monkeypatch.setattr(PreviewWriter, "set_editor_context", lambda self, text: contexts.append(text), raising=False)
+    TestPreview()._run(settings, tmp_path, {}, kinds="tip")
+    return contexts
+
+
+def test_preview_gives_the_editor_the_same_blocks_as_the_live_bot(settings, tmp_path, clock, monkeypatch):
+    settings.strategy_enabled = True
+    contexts = _preview_contexts(settings, tmp_path, monkeypatch)
+    expected = wmod.editor_context(strategy=STRAT, momentum=MOMENTUM, notes=NOTES, trends=TRENDS)
+    assert contexts == [expected]
+
+
+def test_preview_without_the_agent_has_no_strategy(settings, tmp_path, clock, monkeypatch):
+    settings.strategy_enabled = False                  # comme le bot : pas d'agent, pas de consignes
+    contexts = _preview_contexts(settings, tmp_path, monkeypatch)
+    assert contexts and "STRATEGY FOR CHOOSING" not in contexts[0] and "TAKING OFF" in contexts[0]
