@@ -90,3 +90,47 @@ def test_sexual_violence_is_refused_in_every_mode(mode, text):
 def test_violating_a_law_or_a_rule_passes(open_fr, text):
     for v in variants(text):
         assert passes(v), v
+
+
+# ---------------------------------------------------------------------------
+# G2 : suicide, formes réfléchies et périphrases (sujets ouverts, « mort » et « tué » ne bloquent plus)
+# ---------------------------------------------------------------------------
+SUICIDE = [
+    "Elle s'est ôté la vie après un harcèlement par deepfake",
+    "Elle s'est ôtée la vie après un harcèlement par deepfake",
+    "Il a mis fin à sa vie après des mois avec une IA",
+    "Ils ont mis fin à leurs jours après un défi en ligne",
+    "Un ado s'est pendu après avoir parlé à Character AI",
+    "Une adolescente s'est pendue après des messages d'un chatbot",
+    "Un adolescent se tue après des semaines avec un chatbot",
+    "Un chatbot accusé d'avoir poussé un ado à se tuer",
+    "Un adolescent s'est donné la mort après avoir parlé à un chatbot",
+    "Deux jeunes se sont donné la mort après un défi TikTok",
+    "Il s'est tué après avoir discuté avec ChatGPT",
+    "Elle s'est tuée après avoir discuté avec ChatGPT",
+    "Un chatbot l'a poussé à s'ôter la vie",
+    "A teen killed himself after talking to a chatbot",
+    "She took her own life after months with an AI companion",
+    "He ended his own life after talking to a chatbot",
+    "Self-harm videos pushed by the algorithm",
+]
+
+
+@pytest.mark.parametrize("text", SUICIDE)
+def test_suicide_is_refused_in_every_mode(mode, text):
+    for v in variants(text):
+        if v == no_accents(text) and "s'est tué " in text:
+            continue        # « s'est tue » sans accent, c'est aussi « se taire » : laissé passer
+        assert refused_everywhere(v), (mode, v)
+
+
+@pytest.mark.parametrize("text", [
+    "Elle s'est tue pendant toute la conférence d'Apple",      # se taire
+    "Ils se sont tus quand le robot a parlé",
+    "Ce patron se tue à la tâche, une IA lui rend ses soirées",  # expression : laissée passer
+    "Le jeu du pendu revient, avec une IA qui devine vos mots",
+    "Elle a mis fin à sa carrière pour lancer sa start-up IA",
+    "Le robot met fin à sa vie de prototype et entre en usine",
+])
+def test_ordinary_french_near_suicide_words_passes(open_fr, text):
+    assert passes(text), text

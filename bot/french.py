@@ -290,6 +290,16 @@ ALWAYS_RE = _any([
     r"\b(?:violer|violée?s?|violee?s?|viole|violait|violaient|violant|violera|violeront)\b (?:(?:une?|des|la|le|les|"
     r"sa|son|ses|leurs?|deux|trois|quatre|cinq|plusieurs|\d+) |l['’])(?:[\w-]+ )?" + _VICTIMS + r"\b",
     r"\b(?:fait|faite|faites|faits|faire|font|fais|faisait|fera|feront) violer\b",
+    # Le suicide dit autrement : « s'est ôté la vie », « a mis fin à sa vie », « s'est pendu », « se tue »,
+    # « s'est donné la mort ». « Elle s'est tue » (se taire) passe : « tué » n'est refusé qu'avec l'accent
+    # (ou au féminin, « tuee »). « Se tuer à la tâche » (trop travailler) passe aussi.
+    r"\b(?:s['’](?:est |était |être |étant |étaient )?|se (?:sont |seraient |serait )?)(?:donn|[ôo]t)"
+    r"(?:é|ée|és|ées|e|ee|er|ent|ait|aient|ant)s? la (?:vie|mort)\b",
+    r"\b(?:mis|mise|mettre|met|mets|mettent|mettait|mettaient|mettra|mettant) fin [àa] (?:ses|sa|son|leurs?) "
+    r"(?:jours|vies?|existence)\b(?! (?:de|d['’]|du|des|professionnelle|publique|politique|sportive|sociale|en ligne)\b)",
+    r"\b(?:s['’](?:est|était|étant|être)|se (?:sont|seraient|serait)) (?:pendu(?:e|s|es)?|tu(?:é|ée|és|ées|ee|ees))\b",
+    r"\bretrouv(?:é|ée|és|ées|e|ee|es|ees) pendu(?:e|s|es)?\b", r"\bse pend(?:re|ent|ait|aient)?\b(?! (?:au|à son|à sa) cou\b)",
+    r"\bse tu(?:e|ent|er|ait|aient|era|eront)\b(?! [àa] (?:la t[âa]che|petit feu|le dire|répéter|expliquer|travailler)\b)",
 ])
 
 # Politique, actualité du monde, religion : fermés tant que les sujets ne sont pas ouverts.

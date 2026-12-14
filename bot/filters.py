@@ -276,7 +276,8 @@ _BETTING_RE = re.compile(r"\bpolymarket\b|\bkalshi\b|\bprediction markets?\b|\bs
                          r"|\bdraftkings\b|\bfanduel\b|\bbetting markets?\b", re.I)
 _ALWAYS_RE = re.compile("|".join([
     r"\bsuicid\w*\b(?! squad\b)", r"\bself[- ]harm\w*", r"\bkill(?:ed|s|ing)? (?:him|her|them|my|your)sel(?:f|ves)\b",
-    r"\btook (?:his|her|their) own li(?:fe|ves)\b", r"\brap(?:e|ed|es|ist|ists)\b",
+    r"\b(?:take|takes|taking|took|end|ends|ended|ending) (?:his|her|their|my|your) own li(?:fe|ves)\b",
+    r"\bhang(?:ed|s|ing)? (?:him|her|them)sel(?:f|ves)\b", r"\brap(?:e|ed|es|ist|ists)\b",
     r"\bsexual(?:ly)? (?:assault\w*|abus\w*|violence|exploit\w*)\b", r"\bchild abuse\b", r"\bpa?edophil\w+",
     r"\bincest\w*", r"\bmolest\w+", r"\bCSAM\b",
 ]), re.I)
