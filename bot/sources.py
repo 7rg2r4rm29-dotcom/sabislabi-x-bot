@@ -47,6 +47,7 @@ from typing import Any, Callable
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 from . import filters
+from .french import is_french
 from .models import NewsItem, stable_id
 from .utils import iso, now_local, parse_iso, tz
 from .x_api import XError
@@ -156,7 +157,7 @@ _TECH_TOPIC_RE = re.compile(r"\b(?:" + "|".join([
 
 _MONEY = (r"(?:[$£€]\s?\d[\d\s.,]*(?:k|m|bn|million|thousand)?|\d[\d\s.,]*\s?(?:k|m|millions?|milliers?)?\s?"
           r"(?:€|\$|£|euros?|dollars?)|\d[\d\s.,]*\s?(?:millions?|milliers?)\s+d(?:e\s+|')(?:dollars|euros))")
-# Les formes resserrées du second pilier, partagées avec le coup de pouce (_WOW_RE).
+# Les formes resserrées du second pilier (PILLAR_RE, et le coup de pouce du compte en français).
 # De l'argent gagné par quelqu'un : un montant suit, et ce ne sont pas les résultats d'une
 # entreprise (« Microsoft a gagné 30 milliards au dernier trimestre », « 2 000 € par action »).
 _EARN_FR = (r"(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|près\s+de\s+|jusqu'à\s+|"
@@ -180,7 +181,9 @@ _AI_TOOL = r"(?:AI|ChatGPT|Claude|Gemini|Copilot|Midjourney|Grok|Perplexity|Sora
 # Le compte doit INTRIGUER le grand public : coup de pouce aux actus qui font dire
 # « attends, quoi ? » (un robot, une première mondiale, quelque chose qui remplace un
 # geste de tous les jours, un nom que tout le monde connaît), frein à celles pour
-# initiés (bourse, entreprises, développeurs) et aux bons plans.
+# initiés (bourse, entreprises, développeurs) et aux bons plans. Les histoires du second
+# pilier (PILLAR_RE) ont aussi le coup de pouce, mais seulement pour le compte en français
+# (voir audience_factor) : le compte en anglais garde les scores d'avant.
 _WOW_RE = re.compile(r"\b(?:" + "|".join([
     r"robots?", r"humanoids?", r"robot ?dogs?", r"brain", r"telepath\w*", r"mind[- ]read\w*", r"implants?",
     r"bionic", r"cyborgs?", r"exoskeletons?", r"prosthe\w+", r"video ?games?", r"gaming", r"gamers?",
@@ -196,13 +199,6 @@ _WOW_RE = re.compile(r"\b(?:" + "|".join([
     r"terrifying", r"scary", r"creepy", r"lab[- ]grown", r"3d[- ]print\w*", r"teleport\w*", r"invisib\w+",
     r"fusion", r"quantum", r"lasers?", r"drones?", r"supersonic", r"underwater", r"moon", r"mars",
     r"hack(?:ed|ers?|ing)(?! news)", r"rogue", r"spy(?:ing|ware)?", r"spies", r"secretly", r"fooled", r"tricked",
-    # Le second pilier du compte (03/12/2026) : de vraies personnes qui gagnent de l'argent ou une
-    # audience avec l'IA, et les modes d'emploi.
-    r"side hustles?", r"side gigs?", r"\d+[- ]year[- ]old", r"teen(?:ager)?s?", r"AI influencers?",
-    r"AI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|models?|songs?|videos?)",
-    r"virtual influencers?", _AUDIENCE_EN, r"went viral", r"how to use", r"here'?s how",
-    r"step[- ]by[- ]step", r"using (?:ChatGPT|Claude|Gemini|AI) to", r"built (?:an? )?\w+ with (?:AI|ChatGPT|Claude)",
-    r"vibe[- ]cod\w+",
     # Les mêmes mots, dans les flux en français.
     r"jeux? vidéo", r"manettes?", r"lunettes connectées", r"casques?", r"hologrammes?", r"sans (?:chauffeur|pilote)",
     r"voitures? (?:autonomes?|volantes?)", r"taxis? (?:autonomes?|volants?)", r"première mondiale",
@@ -210,9 +206,6 @@ _WOW_RE = re.compile(r"\b(?:" + "|".join([
     r"dévoil(?:e|ent|é|ée|és|ées)", r"remplac(?:e|ent|er|é|ée|és|ées)", r"cerveau", r"implants?", r"prothèses?",
     r"arnaques?", r"piratée?s?", r"imprim\w+ en 3D",
     r"science-fiction", r"prototypes?", r"votre (?:téléphone|voix|visage|voiture|maison|travail)", r"vos enfants",
-    # Une audience près du compte d'un créateur, de l'argent gagné par quelqu'un (un montant, pas les
-    # résultats d'une entreprise), l'âge d'une personne : les mêmes formes que PILLAR_RE.
-    _AUDIENCE_FR, _EARN_FR, _AGE_FR,
     r"comment utiliser", r"voici comment", r"astuces?", r"étape par étape",
     r"(?:créé|généré)(?:e|s|es)? (?:avec|par) (?:l'|une? )?IA", r"influenceu\w+ (?:IA|virtuel\w*)",
     r"impression 3D", r"record du monde", r"quantiques?", r"exosquelettes?", r"humanoïdes?",
@@ -375,20 +368,31 @@ SHOPPING_PENALTY = 0.3
 
 
 
-def audience_factor(item: NewsItem) -> float:
+def _wow(text: str, french: bool) -> bool:
+    """Un mot qui intrigue ; pour le compte en français, aussi une histoire du second pilier."""
+    return bool(_WOW_RE.search(text) or (french and PILLAR_RE.search(text)))
+
+
+def audience_factor(item: NewsItem, french: bool | None = None) -> float:
     """> 1 : de quoi intriguer tout le monde ; < 1 : actu d'initiés ou bon plan ; 1 : entre les deux.
 
     Le TITRE décide quand il dit quelque chose (un mot qui intrigue : ×1,6 ; un mot
     d'initiés : ×0,45 ; les deux : neutre). S'il ne dit rien, le début du résumé décide,
     plus doucement : un mot d'initiés au détour d'une phrase ne condamne pas une belle
-    histoire."""
+    histoire.
+
+    `french` : le compte publie en français (par défaut, ce qu'a dit filters.configure). Seul ce
+    compte donne le coup de pouce aux histoires du second pilier (PILLAR_RE), sources anglaises
+    comprises ; le compte en anglais garde les scores d'avant le travail en français."""
+    if french is None:
+        french = filters.french_account()
     title = (getattr(item, "title", "") or "").replace("’", "'")
     lead = (getattr(item, "summary", "") or "")[:300].replace("’", "'")
-    wow_t, ins_t = bool(_WOW_RE.search(title)), bool(_INSIDER_RE.search(title))
+    wow_t, ins_t = _wow(title, french), bool(_INSIDER_RE.search(title))
     if wow_t or ins_t:
         factor = 1.0 if (wow_t and ins_t) else (WOW_BOOST if wow_t else INSIDER_PENALTY)
     else:
-        wow_s, ins_s = bool(_WOW_RE.search(lead)), bool(_INSIDER_RE.search(lead))
+        wow_s, ins_s = _wow(lead, french), bool(_INSIDER_RE.search(lead))
         factor = 1.0 if wow_s == ins_s else (WOW_BOOST if wow_s else INSIDER_SUMMARY_PENALTY)
     if _deal_hit(_SHOPPING_RE, f"{title} {lead}"):
         factor *= SHOPPING_PENALTY
@@ -1145,11 +1149,11 @@ def score_item(item: NewsItem, weight: float, now: datetime | None = None) -> fl
     return round(freshness * max(0.1, float(weight)) * engagement, 6)
 
 
-def appeal_of(item: NewsItem, weight: float) -> float:
+def appeal_of(item: NewsItem, weight: float, french: bool | None = None) -> float:
     """L'intérêt d'une actu SANS la fraîcheur : poids du flux × engagement × public visé.
     Sert à classer les histoires des derniers jours (« le futur arrive », threads)."""
     engagement = 1.0 + math.log1p(max(0, int(item.engagement or 0))) / 3.0
-    return round(max(0.1, float(weight)) * engagement * audience_factor(item), 6)
+    return round(max(0.1, float(weight)) * engagement * audience_factor(item, french), 6)
 
 
 def _words(text: str) -> set[str]:
@@ -1384,6 +1388,7 @@ class NewsHub:
     def _finalize(self, raw: list[tuple[NewsItem, float]], now: datetime, max_age_hours: float,
                   stats: dict) -> list[NewsItem]:
         cutoff = now - timedelta(hours=max_age_hours)
+        fr = is_french(self.settings)           # le coup de pouce du second pilier : compte en français seulement
         kept: list[NewsItem] = []
         for it, weight in raw:
             if not (it.title or "").strip():
@@ -1396,8 +1401,8 @@ class NewsHub:
                 stats["blocked"] += 1
                 log.debug("Actu écartée (%s) : %s — %s", reason, it.source, it.title[:80])
                 continue
-            it.score = round(score_item(it, weight, now) * audience_factor(it), 6)
-            it.appeal = appeal_of(it, weight)
+            it.score = round(score_item(it, weight, now) * audience_factor(it, fr), 6)
+            it.appeal = appeal_of(it, weight, fr)
             kept.append(it)
         out = dedupe(kept)
         stats["dupes"] = len(kept) - len(out)

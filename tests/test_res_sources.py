@@ -213,4 +213,4 @@ def test_no_boost_for_ordinary_ages_audiences_and_earnings(title):
     "This AI influencer has 3 million followers on Instagram",
 ])
 def test_boost_for_a_person_and_a_creator(title):
-    assert sources.audience_factor(_item(title)) == pytest.approx(sources.WOW_BOOST)
+    assert sources.audience_factor(_item(title), french=True) == pytest.approx(sources.WOW_BOOST)
