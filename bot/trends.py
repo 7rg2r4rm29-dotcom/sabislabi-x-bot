@@ -98,7 +98,13 @@ def acceptable(text: str) -> bool:
     """Une tendance montrable à la rédaction : jamais un sujet hors ligne éditoriale
     (politique, crypto, morts, guerre, police, religion…) ni une page pour adultes."""
     t = _clean(text)
-    return (bool(t) and not off_limits_term(t) and not blocked_topic(t) and not _ADULT_RE.search(t)
+    # Une recherche de pronostics ou de cotes d'un match vise les paris (« pronostic PSG Monaco », « cote
+    # PSG ») ; « pronostic vital » et « cote de popularité » passent.
+    bet = re.search(r"\bpronostics?\b(?! vital)|\bcotes? (?:(?:du |de |des |d['’])?(?:matchs?|finale|demi-finale)\b|"
+                    r"(?:psg|om|ol|losc|monaco|real|barça|barca|bayern|liverpool|chelsea|arsenal|juventus|inter|"
+                    r"milan|lens|lille|lyon|marseille|nantes|rennes|ligue \d|bleus)\b|\w+ (?:vs?\.?|[-–]|contre) \w+)",
+                    t, re.I)
+    return (bool(t) and not bet and not off_limits_term(t) and not blocked_topic(t) and not _ADULT_RE.search(t)
             and not _HARSH_RE.search(t))
 
 

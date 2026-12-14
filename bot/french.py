@@ -367,7 +367,7 @@ FAITH_RE = _any([
     r"\bsommeli[eè]r\w*", r"\bmicro-?brasseries?\b",
     r"\bbrasseries? (?:artisanales?|industrielles?|de bi[èe]res?|brassicoles?|ind[ée]pendantes?|locales?)\b",
     r"\bbrasseurs?\b(?! d['’](?:affaires|idées)| de vent\b)", r"\bdistilleries?\b", r"\bliqueurs?\b",
-    r"\bspiritueux\b", r"\bgueule de bois\b", r"\bsaké\b", r"\bcognac\b", r"\bheineken\b", r"\bpintes?\b",
+    r"\bspiritueux\b", r"\bgueule de bois\b", r"\bsaké\b", r"\bcognac\b", r"\bheineken\b", r"\bpintes?\b", r"\bbeaujolais\b",
     r"\b(?:le|du|de|un|des|les|au|ce|son) rosés?\b",
     # « Millésime » seulement pour le vin : la presse tech dit aussi « le millésime 2026 de l'iPhone ».
     r"\bmill[ée]sim\w* (?:de |d['’]|du )?(?:bordeaux|bourgogne|champagne|vins?|crus?|rouges?|blancs?|rosés?|grands? crus?)\b",

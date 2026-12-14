@@ -355,3 +355,22 @@ def test_over_blocks_now_pass(open_fr, text):
 ])
 def test_narrowed_words_still_refuse_the_real_subject(mode, text):
     assert refused_everywhere(text), (mode, text)
+
+
+# ---------------------------------------------------------------------------
+# P13 : tendances du jour (pronostics, cotes d'un match, Beaujolais)
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("text", [
+    "pronostic PSG Monaco", "pronostic psg monaco", "pronostics ligue 1", "cote PSG", "cote psg monaco",
+    "cotes du match", "cote Real Madrid vs Barça", "Beaujolais nouveau", "beaujolais nouveau 2026",
+])
+def test_betting_and_wine_trends_are_refused(mode, text):
+    assert not trends.acceptable(text), (mode, text)
+
+
+@pytest.mark.parametrize("text", [
+    "cote de popularité", "cote de confiance", "côte d'Azur", "cote d'ivoire", "pronostic vital", "atalanta vs genoa",
+    "psg monaco", "GTA 6",
+])
+def test_ordinary_trends_pass(open_fr, text):
+    assert trends.acceptable(text), text
