@@ -343,3 +343,20 @@ def test_preview_asks_for_lesson_only_in_french(settings, tmp_path, clock, monke
     monkeypatch.setattr(tm, "PreviewWriter", _ExplainerPreviewWriter)
     tm.TestPreview()._run(settings, tmp_path, {}, kinds="thread,explainer,tip", news=news)
     assert [k for k, _n in news.picks] == expected
+
+
+# ---------------------------------------------------------------------------
+# Tâche 4 : petits restes
+# ---------------------------------------------------------------------------
+def test_old_line_directives_are_not_handed_back_to_the_analyst(settings, state):
+    from bot.strategy import Strategist
+    from bot.utils import iso
+    state.data["strategy"] = {"at": iso(now_local() - timedelta(days=6)), "posts": 130,
+                              "editor": [{"text": "Prefer stories an English-speaking gamer would forward."}],
+                              "writer": [{"text": "Keep clear, idiom-light English."}]}
+    st = Strategist(settings, state, analytics=None, writer=None)
+    assert "English-speaking gamer" in st._previous_block()            # sans STATS_SINCE : comme avant
+    settings.stats_since = (now_local() - timedelta(days=5)).strftime("%Y-%m-%dT%H:%M")
+    assert st.memo() is None and st._previous_block() == ""
+    settings.stats_since = (now_local() - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M")
+    assert "idiom-light" in st._previous_block()                        # décidées pour la ligne en cours
