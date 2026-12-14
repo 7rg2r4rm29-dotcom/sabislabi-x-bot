@@ -1379,6 +1379,15 @@ _CLOCK_WORD_BEFORE_RE = re.compile(
 _CLOCK_CAPITAL_A_RE = re.compile(rf"(?:^|[.!?:;\n])[\s{french.SEP}]*A[{french.SEP}]+$")
 _CLOCK_FROM_RE = re.compile(rf"\bde[{french.SEP}]+$", re.I)
 _CLOCK_TO_AFTER_RE = re.compile(rf"[{french.SEP}]+à\b", re.I)
+# Une heure aussi : le nom d'une émission (« le JT de 20 h », « le journal de 13 h », « l'édition de
+# 6 h », « le direct de 21 h », « le 20 h », « au 20 h »), ou « N h » juste après un jour ou « ce soir »
+# (« mardi 19 h », « ce soir, 21 h »).
+_CLOCK_SHOW = (rf"(?:\b(?:le|du|au)[{french.SEP}]+(?:jt|journal|direct|flash|bulletin)|\bl['’]édition)"
+               rf"[{french.SEP}]+de[{french.SEP}]+|\b(?:le|du|au)[{french.SEP}]+")
+_CLOCK_DAY = (rf"\b(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|ce[{french.SEP}]+soir)"
+              rf"[{french.SEP},]+")
+_CLOCK_SHOW_BEFORE_RE = re.compile(rf"(?:{_CLOCK_SHOW})$", re.I)
+_CLOCK_DAY_BEFORE_RE = re.compile(rf"(?:{_CLOCK_DAY})$", re.I)
 # C'est une durée (« une batterie de 12 heures », « il a codé 20 heures d'affilée ») seulement avec un
 # mot de durée juste avant (quelques petits mots permis entre les deux : « autonomie de près de ») ou
 # juste après ; elle doit alors être un chiffre de la source qui n'est pas une heure. Sans rien de tout
@@ -1388,7 +1397,8 @@ _DURATION_WORDS = (
     "tient|tenu|tenir|tiendra|dure|duré|durer|durera|durée|codé|coder|travaillé|travailler|joué|jouer|dormi|"
     "dormir|passé|passe|passer|attendu|attendre|roulé|rouler|volé|voler|marché|marcher|fallu|faut|faudra|"
     "pris|prend|prendre|mis|met|mettre|économisé|économiser|gagné|gagner|perdu|perdre|consacré|regardé|"
-    "streamé|enregistré|filmé|conduit|conduire")
+    "streamé|enregistré|filmé|conduit|conduire|travaille|joue|code|tourne|tourné|roule|streame|regarde|dort|"
+    "vole")
 _DURATION_LINKS = "de|d|plus|moins|près|presque|environ|seulement|que|déjà|au|une?|la|le|les|sa|son|ses|des|du"
 _DURATION_BEFORE_RE = re.compile(
     rf"(?<![\w-])(?:{_DURATION_WORDS})(?:(?:[{french.SEP}]+|['’])(?:{_DURATION_LINKS}))*[{french.SEP}]+$",
@@ -1401,6 +1411,11 @@ _DURATION_AFTER_RE = re.compile(
     rf"stream|live|visionnage|podcasts?|programmes?|suite)|par[{french.SEP}]+(?:jour|semaine|mois|an|nuit|"
     rf"session|partie|personne)|plus[{french.SEP}]+(?:tard|tôt))(?![\w'’])", re.I)
 _DURATION_HOURS_AFTER_RE = re.compile(rf"[{french.SEP}]+(?:avant|après)(?![\w'’])", re.I)
+# « 15 heures de match », « 20 heures d'essai » : toujours une durée (sauf « le 13 heures de TF1 »).
+_DURATION_HOURS_OF_RE = re.compile(rf"[{french.SEP}]+(?:de[{french.SEP}]+|d['’])[^\W\d_]", re.I)
+# « un live de 12 heures », « une panne de 12 h », « des vidéos de 10 heures » : une durée.
+_DURATION_A_NOUN_RE = re.compile(
+    rf"\b(?:un|une|des)(?:[{french.SEP}]+[^\W\d_][\w'’-]*){{1,3}}[{french.SEP}]+de[{french.SEP}]+$", re.I)
 # Une heure dans une source (« à 20 h », « vers 9 heures », « at 8 pm ») ne vaut pas le chiffre d'une
 # durée : « il a codé 20 heures » n'est pas donné par « la conférence a commencé à 20 h ». « à 12 heures
 # de route » reste une durée.
@@ -1408,6 +1423,11 @@ _HAY_CLOCK_AT_RE = re.compile(
     rf"(?:\b(?:vers|dès|at)|(?<!\d[\s{french.SEP}])(?<![\w'’])à)[\s{french.SEP}]+"
     rf"((?:[01]?\d|2[0-3])(?:[\s{french.SEP}]?h(?:eures?)?(?:[\s{french.SEP}]?[0-5]\d)?|:[0-5]\d)(?![\w:]))"
     rf"(?![\s{french.SEP}]+d(?:e\b|['’]))")
+# Dans une source aussi, l'heure d'une émission ou d'un jour (« le journal de 13 h », « mardi 19 h »).
+# « lundi, 8 h de travail » reste une durée.
+_HAY_CLOCK_NAMED_RE = re.compile(
+    rf"(?:{_CLOCK_SHOW})(?:[01]?\d|2[0-3])[\s{french.SEP}]?h(?:eures?)?(?![\w:])"
+    rf"|(?:{_CLOCK_DAY})(?:[01]?\d|2[0-3])[\s{french.SEP}]?h(?![\w:])(?![\s{french.SEP}]+d(?:e\b|['’]))")
 # Les heures que donnent les sources (en minuscules) : « 5:30 pm », « 7 p.m. », « 17:30 », « 14h30 ».
 _CLOCK_12_RE = re.compile(r"(?<![\d.:])(\d{1,2})(?:[:.](\d{2}))?\s?([ap])\.?\s?m\b")
 _CLOCK_24_RE = re.compile(r"(?<![\d.:])(\d{1,2})\s?(?:h|:)\s?(\d{2})(?!\d)|(?<![\d.:])(\d{1,2})\s?h(?:eures?)?\b")
@@ -1440,11 +1460,22 @@ _HAY_COUNT_NOUNS = (
     "clients|clientes|fans|lecteurs|spectateurs|téléspectateurs|visiteurs|internautes|élèves|étudiants|"
     "salariés|employés|habitants|exemplaires|copies|unités|appareils|comptes|followers|subscribers|views|"
     "viewers|users|players|downloads|members|people|customers|visitors|students|employees|units|devices|"
-    "accounts|streams|installs|likes")
-_HAY_COUNT_RE = re.compile(
-    r"(?<![\d.])(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?"
-    r"[\s-]?(?:d['’]|de\s|of\s)?(?:(?:new|monthly|weekly|daily|active|paying|unique|registered|nouveaux|"
-    rf"nouvelles)\s){{0,2}}(?:{_HAY_COUNT_NOUNS})(?![\w-])")
+    "accounts|streams|installs|likes|readers|listeners|sign-ups|signups|subscriptions|streamers|creators|"
+    "auditeurs|auditrices|inscrits|inscrites|créateurs|créatrices")
+# Entre le nombre et le nom : des adjectifs, le nom d'une plateforme (« 250,000 YouTube subscribers »,
+# « 3 million monthly YouTube views ») ou un mot que la source écrit avec une majuscule (`_hay_count_re`).
+_HAY_COUNT_ADJ = ("new|monthly|weekly|daily|active|paying|unique|registered|nouveaux|nouvelles|youtube|tiktok|"
+                  "instagram|twitch|x|steam|spotify|facebook|snapchat|linkedin|discord|reddit|roblox|kick|"
+                  "patreon|substack|whatsapp|telegram|threads|bluesky")
+_HAY_COUNT = (r"(?<![\d.])(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?"
+              r"[\s-]?(?:d['’]|de\s|of\s)?(?:(?:{between})\s){{0,3}}(?:" + _HAY_COUNT_NOUNS + r")(?![\w-])")
+_HAY_COUNT_RE = re.compile(_HAY_COUNT.format(between=_HAY_COUNT_ADJ))
+# « vue 100 000 fois », « downloaded 2 million times » : une audience aussi.
+_HAY_TIMES_RE = re.compile(
+    r"\b(?:vue?s?|viewed|watched|downloaded|téléchargée?s?|played|jouée?s?|streamed)\s"
+    r"(?:(?:plus de|près de|environ|more than|over|nearly|about|almost)\s)?"
+    r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?\s(?:fois|times)\b")
+_CAPITALISED_RE = re.compile(r"(?<![\w'’-])[^\W\d_a-zà-ÿ][\w'’-]*")
 _HAY_AMOUNT_RE = re.compile(r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?")
 _HAY_CURRENCY_RE = {"EUR": re.compile(r"€|\beuros?\b|\beur\b"),
                     "USD": re.compile(r"\$|\bdollars?\b|\busd\b"),
@@ -1543,20 +1574,35 @@ def _hay_money(hay: str) -> tuple[list[tuple[float, str]], set[str]]:
     return pairs, named
 
 
+def _hay_count_re(texts: list[str]) -> re.Pattern:
+    """_HAY_COUNT_RE, avec en plus, entre le nombre et le nom, les mots que les sources écrivent avec
+    une majuscule (« 250,000 Fortnite players ») ; le texte des sources est lu en minuscules."""
+    names = sorted({w.lower() for t in texts for w in _CAPITALISED_RE.findall(t or "")}, key=len, reverse=True)
+    if not names:
+        return _HAY_COUNT_RE
+    return re.compile(_HAY_COUNT.format(between="|".join([_HAY_COUNT_ADJ, *map(re.escape, names)])))
+
+
 def _is_duration(conv: str, m: re.Match) -> bool:
     """« N h » ou « N heures » (sans minutes) du post est-il une durée ? Oui avec un mot de durée
     juste après (« d'affilée », « de route », « par jour »), sinon non après un mot d'heure (« à »,
-    « dès », « à partir de », « de 9 h à … »), sinon oui avec un mot de durée juste avant (« pendant »,
-    « batterie de », « a codé »). Le reste (« le JT de 20 h », « mardi 19 h ») est une heure."""
+    « dès », « à partir de », « de 9 h à … », « le JT de 20 h », « le 20 h », « mardi 19 h »), sinon oui
+    avec un mot de durée juste avant (« pendant », « batterie de », « a codé », « travaille ») ou après
+    « un/une/des NOM de » (« un live de 12 heures »). « 15 heures de match » est toujours une durée. Le
+    reste (« prévu 15 h », « ce soir 21 h ») est une heure."""
     if _DURATION_AFTER_RE.match(conv, m.end()):
         return True
-    if m.group(0).lower().endswith(("heure", "heures")) and _DURATION_HOURS_AFTER_RE.match(conv, m.end()):
-        return True                          # « 20 heures après la sortie »
     before = conv[max(0, m.start() - 40):m.start()]
+    spelled = m.group(0).lower().endswith(("heure", "heures"))
+    if spelled and _DURATION_HOURS_AFTER_RE.match(conv, m.end()):
+        return True                          # « 20 heures après la sortie »
+    if spelled and _DURATION_HOURS_OF_RE.match(conv, m.end()) and not _CLOCK_SHOW_BEFORE_RE.search(before):
+        return True                          # « 15 heures de match »
     if _CLOCK_WORD_BEFORE_RE.search(before) or _CLOCK_CAPITAL_A_RE.search(conv, 0, m.start()) \
-            or (_CLOCK_FROM_RE.search(before) and _CLOCK_TO_AFTER_RE.match(conv, m.end())):
+            or (_CLOCK_FROM_RE.search(before) and _CLOCK_TO_AFTER_RE.match(conv, m.end())) \
+            or _CLOCK_SHOW_BEFORE_RE.search(before) or _CLOCK_DAY_BEFORE_RE.search(before):
         return False
-    return bool(_DURATION_BEFORE_RE.search(before))
+    return bool(_DURATION_BEFORE_RE.search(before) or _DURATION_A_NOUN_RE.search(before))
 
 
 def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | None) -> str | None:
@@ -1575,7 +1621,7 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
     conv, spans = french.numbers_to_english_spans(post, pairs)
     # Les groupes « 2 500 » du post, pour juger et citer un chiffre en entier.
     groups = [g.span() for g in _FR_GROUP_RE.finditer(post)]
-    no_clock = _CLOCK_12_RE.sub(" ", _HAY_CLOCK_AT_RE.sub(" ", hay))
+    no_clock = _CLOCK_12_RE.sub(" ", _HAY_CLOCK_NAMED_RE.sub(" ", _HAY_CLOCK_AT_RE.sub(" ", hay)))
     known = _hay_values(no_clock)
 
     def blank(t: str, s: int, e: int) -> str:
@@ -1643,8 +1689,10 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         if any(c == code and _same_value(value, v) for v, c in pairs):
             continue
         if audience is None:
-            audience = _hay_values(" ".join(a.group(0) for a in _HAY_COUNT_RE.finditer(no_clock)))
-            others = _hay_values(_HAY_COUNT_RE.sub(" ", no_clock)) if audience else set()
+            count_re = _hay_count_re(raw)
+            audience = _hay_values(" ".join(a.group(0) for rx in (count_re, _HAY_TIMES_RE)
+                                            for a in rx.finditer(no_clock)))
+            others = _hay_values(_HAY_TIMES_RE.sub(" ", count_re.sub(" ", no_clock))) if audience else set()
         if any(_same_value(value, v) for v in audience) and not any(_same_value(value, v) for v in others) \
                 and not any(_same_value(value, v) for v, _ in pairs):
             return written                   # « 250 000 $ » : les sources disent 250 000 abonnés

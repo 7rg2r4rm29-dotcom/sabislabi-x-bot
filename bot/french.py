@@ -158,14 +158,16 @@ def _join_groups(m: re.Match) -> str:
 # - soit des lettres collées au premier chiffre (« PS5 825 Go », « Galaxy S26 512 Go ») ;
 # - soit un nom de produit séparé par une espace (« iPhone 17 256 Go ») : une majuscule, aucun chiffre,
 #   pas un mot courant ni une entreprise (« Netflix 4 500 Go »), pas un mot à simple majuscule en tête de
-#   phrase (« Désormais 2 500 Go », « Free 3 500 Go »), jamais une année (« En 2026 1 500 To »). Pour un
-#   post, la source doit en plus écrire ce nom juste devant le même premier chiffre (`model_pairs`) :
+#   phrase (« Désormais 2 500 Go », « Free 3 500 Go »), jamais une année (« En 2026 1 500 To »). Une
+#   source doit aussi écrire ce nom seul devant le même chiffre ailleurs (« l'iPhone 17 arrive »). Pour
+#   un post, la source doit écrire ce nom juste devant le même premier chiffre (`model_pairs`) :
 #   « Copilot 25 600 Go » ne se coupe pas parce que la source dit « 25 ans » et « 600 Go ».
 # Jamais devant une devise ou « % » : « Switch 2 449 $ », « 3 500 € » sont un seul chiffre.
 _MODEL_NAME_RE = re.compile(rf"(?<![\w-])([^\W\d_][\w-]*)[{SEP}]+$")
 _GLUED_NAME_RE = re.compile(r"(?<![\w-])([^\W\d_]{1,8})$")
 _SIZE_AFTER_RE = re.compile(rf"[{SEP}]?(?:[KkMmGgTt][oBb]|[KMGT]iB)(?![^\W\d_])")
 _ONE_BLOCK_RE = re.compile(rf"(\d{{1,3}})[{SEP}](\d{{3}})")
+_STORAGE_SIZES = frozenset({"128", "256", "512"})
 _SENTENCE_START_RE = re.compile(rf"(?:^|[.!?:;«»\"“”(\[\n•→–—])[\s{SEP}]*$")
 _NOT_MODEL_NAMES = frozenset(
     "le la les un une des du de en et à au aux ces ses nos vos leurs plus avec sur pour dans chez dès depuis "
@@ -174,11 +176,15 @@ _NOT_MODEL_NAMES = frozenset(
     "disney spotify youtube tiktok instagram facebook whatsapp".split())
 
 
-def _product_word(word: str, start: int, text: str) -> bool:
-    """Un nom de produit devant un numéro (« iPhone », « Pixel », « Switch »), jamais un mot courant."""
+def _product_word(word: str, start: int, text: str, sourced: bool = False) -> bool:
+    """Un nom de produit devant un numéro (« iPhone », « Pixel », « Switch »), jamais un mot courant.
+    `sourced` (pour un post) : la source écrit ce mot en nom de produit (avec sa majuscule, hors tête de
+    phrase) juste devant le même chiffre ; il compte alors aussi en tête de phrase (« Switch 2 256 Go : … »),
+    jamais « Mardi 2 » ni « Entre 2 »."""
     if not re.search(r"[A-Z]", word) or re.search(r"\d", word) or word.lower() in _NOT_MODEL_NAMES:
         return False
-    if word[0].isupper() and not re.search(r"[A-Z]", word[1:]) and _SENTENCE_START_RE.search(text, max(0, start - 20), start):
+    if not sourced and word[0].isupper() and not re.search(r"[A-Z]", word[1:]) \
+            and _SENTENCE_START_RE.search(text, max(0, start - 20), start):
         return False                         # « Désormais », « Free » en tête de phrase
     return True
 
@@ -193,17 +199,30 @@ def _model_split(m: re.Match, pairs: set[tuple[str, str]] | None = None) -> bool
     if glued:
         return glued.group(1).lower() != "x"           # « PS5 825 Go » ; « x2 » est un multiplicateur
     name = _MODEL_NAME_RE.search(m.string, max(0, m.start() - 40), m.start())
-    if not name or not _product_word(name.group(1), name.start(1), m.string):
+    if not name:
         return False
-    return pairs is None or (name.group(1).lower(), block.group(1)) in pairs
+    sourced = pairs is not None and (name.group(1).lower(), block.group(1)) in pairs
+    product = pairs is not None and (name.group(1).lower(), block.group(1), "product") in pairs
+    if not _product_word(name.group(1), name.start(1), m.string, product):
+        return False
+    if pairs is None:
+        # Une source ne coupe que devant une taille de stockage (128, 256, 512 Go : « l'iPhone 17 256 Go »),
+        # ou si elle écrit aussi ce nom seul devant le même chiffre (« l'iPhone 17 arrive ») : « le forfait
+        # Sosh 1 500 Go » reste 1 500, jamais « 500 Go ».
+        if block.group(2) in _STORAGE_SIZES:
+            return True
+        alone = rf"(?<![\w-]){re.escape(name.group(1))}[{SEP}]+{block.group(1)}(?![\d]|[.,]\d|[{SEP}]\d{{3}}(?!\d))"
+        return bool(re.search(alone, m.string, re.I))
+    return sourced
 
 
 _NAME_NUMBER_RE = re.compile(rf"(?<![\w-])([^\W\d_][\w-]*)[{SEP}]+(\d{{1,3}})(?![\d]|[.,]\d)")
 
 
-def model_pairs(text: str) -> set[tuple[str, str]]:
+def model_pairs(text: str) -> set[tuple[str, ...]]:
     """Les « nom chiffre » qu'un texte écrit (« iPhone 17 », « Switch 2 »), en minuscules : le chiffre
-    seul, ou suivi d'une taille quand la source elle-même y lit un numéro de modèle (« iPhone 17 256 Go »)."""
+    seul, ou suivi d'une taille quand la source elle-même y lit un numéro de modèle (« iPhone 17 256 Go »).
+    Quand le nom y est écrit en nom de produit (« la Switch 2 »), aussi (nom, chiffre, « product »)."""
     t = str(text or "")
     out: set[tuple[str, str]] = set()
     for m in _NAME_NUMBER_RE.finditer(t):
@@ -211,6 +230,8 @@ def model_pairs(text: str) -> set[tuple[str, str]]:
         if group and not _model_split(group):
             continue                         # « Netflix 4 500 Go » : 4 500, pas « Netflix 4 »
         out.add((m.group(1).lower(), m.group(2)))
+        if _product_word(m.group(1), m.start(1), t):
+            out.add((m.group(1).lower(), m.group(2), "product"))
     return out
 
 
