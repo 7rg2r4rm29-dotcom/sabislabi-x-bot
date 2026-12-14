@@ -294,7 +294,8 @@ _PERSON_EN = (r"(?:I|I'm|he|she|teens?|teenagers?|student|moms?|dads?|mothers?|f
               r"influencer|YouTuber|freelancer|retiree|grandmas?|grandpas?|nurse|teacher|"
               r"(?:this|a|an|one)\s+(?:man|woman|guy|girl|boy|dad|mom|teen|student|creator|retiree|nurse|teacher)|"
               r"\d{1,2}[- ]year[- ]olds?)")
-_EN_SIGNAL = (r"(?:[$£€]\s?\d|\bmillionaire\b|\bfortune\b|\b(?:followers|subscribers)\b|\bwent viral\b|"
+# Une audience, ou l'IA : un montant seul ne suffit pas (« made $3 million at the Fortnite World Cup »).
+_EN_SIGNAL = (r"(?:\b(?:followers|subscribers)\b|\bwent viral\b|"
               r"\b(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b)")
 # Les modes d'emploi à part : une histoire d'arnaque ou de perte n'est pas une histoire « formation »,
 # mais « comment repérer une arnaque avec ChatGPT » reste un mode d'emploi.
@@ -315,12 +316,15 @@ _PILLAR_STORY_PARTS = [
     # En anglais (sources anglaises lues par le compte en français)
     r"\bside (?:hustles?|gigs?)\b[^.!?]{0,80}?\b(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b",
     r"\b(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b[^.!?]{0,80}?\bside (?:hustles?|gigs?)\b",
-    # Un âge : la personne qui fait quelque chose (« a 15-year-old has 2 million followers »), avec de
-    # l'argent, une audience ou une création avec l'IA dans la même phrase ; pas « a 9-year-old girl »,
-    # « his 5-year-old daughter », « a 50-year-old puzzle solved with AI ».
+    # Un âge : la personne qui RÉUSSIT quelque chose (« a 15-year-old has 2 million followers », « built
+    # an app with ChatGPT »), avec une audience ou l'IA dans la même phrase ; pas « a 9-year-old girl »,
+    # « his 5-year-old daughter », « a 50-year-old puzzle solved with AI », ni « a 9-year-old has gone
+    # missing after chatting with ChatGPT ».
     r"\b\d{1,2}[- ]year[- ]olds?(?:\s+(?:boy|girl|kid|teen|student|creator|YouTuber|TikToker|influencer))?"
-    r"(?:'s\b|\s+(?:has|have|now has|gained|grew|built|made|makes|earns?|earned|created|launched|coded|went|"
-    r"became)\b)(?=[^.!?]{0,150}?" + _EN_SIGNAL + r")",
+    r"(?:\s+(?:now\s+)?(?:has|have)\s+(?:over\s+|more\s+than\s+|nearly\s+|about\s+|almost\s+)?\d[\d.,]*\s*"
+    r"(?:k|m|million|thousand)?\s+(?:followers|subscribers)\b|"
+    r"(?:'s\b|\s+(?:gained|grew|built|builds|made|makes|earns?|earned|created|launched|coded|sold)\b)"
+    r"(?=[^.!?]{0,150}?" + _EN_SIGNAL + r"))",
     # De l'argent gagné par une personne (pas « Nvidia makes $30bn »), avec l'IA dans la même phrase,
     # avant ou après (pas « She earned $40,000 on Jeopardy », « He made $2 million selling NFTs »).
     r"\b" + _PERSON_EN + r"\s+(?:\w+\s+){0,2}?(?:makes?|made|earns?|earned|brings? in|pulls? in)\s+"

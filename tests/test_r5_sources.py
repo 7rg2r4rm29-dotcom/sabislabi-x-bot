@@ -161,3 +161,36 @@ def test_institution_brand_and_lost_audiences_are_not_lessons(title):
 def test_a_creator_s_growing_audience_is_a_lesson(title):
     _lesson(title)
     assert _fr(title) == pytest.approx(sources.WOW_BOOST)
+
+
+# ---------------------------------------------------------------------------
+# 4. Un âge, en anglais : la personne réussit quelque chose (« made », « built », « has 2 million
+#    followers »), pas « has gone missing », « is suing », « went to court »
+# ---------------------------------------------------------------------------
+EN_AGE_NOT_LESSON = [
+    "A 9-year-old has gone missing after chatting with ChatGPT",
+    "A 15-year-old is suing the makers of ChatGPT",
+    "A 14-year-old went to hospital after using ChatGPT",
+    "A 16-year-old made $3 million at the Fortnite World Cup",
+    "A 13-year-old became a millionaire selling sneakers",
+    "A 12-year-old has been talking to Claude every night",
+]
+EN_AGE_LESSON = [
+    "A 15-year-old has 2 million followers for his AI cartoons",
+    "This 16-year-old's app built with ChatGPT makes $5,000 a month",
+    "A 17-year-old built an app with ChatGPT and makes $10,000 a month",
+    "A 14-year-old made $250,000 using Claude",
+    "A 16-year-old coded a video game with AI",
+    "A 12-year-old sold drawings made with Midjourney",
+    "A 15-year-old gained 1 million followers on TikTok",
+]
+
+
+@pytest.mark.parametrize("title", EN_AGE_NOT_LESSON)
+def test_an_english_age_without_a_success_is_not_a_lesson(title):
+    _not_lesson(title)
+
+
+@pytest.mark.parametrize("title", EN_AGE_LESSON)
+def test_an_english_age_with_a_success_is_a_lesson(title):
+    _lesson(title)
