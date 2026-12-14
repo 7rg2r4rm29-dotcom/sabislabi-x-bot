@@ -107,7 +107,7 @@ COMPANY_EARNINGS = [
     "Les joueurs ont gagné 10 000 € au tournoi",
 ]
 PERSON_EARNINGS = [
-    "Elle gagne 3 000 € par mois avec ses vidéos",
+    "Elle gagne 3 000 € par mois avec ses vidéos IA",
     "Il a gagné 120 000 € en vendant des coloriages générés par l'IA",
     "Ils gagnent 5 000 euros par mois avec des livres écrits par l'IA",
     "Un étudiant gagne 40 000 $ grâce à des applis faites avec Claude",
@@ -118,7 +118,7 @@ PERSON_EARNINGS = [
     "Ce Français a gagné 50 000 € avec une appli faite par l'IA",
     "Cette Américaine gagne 8 000 $ par mois avec Claude",
     "Une infirmière gagne 1 500 € de plus par mois grâce à l'IA",
-    "Un retraité a gagné 20 000 € avec des livres pour enfants",
+    "Un retraité a gagné 20 000 € avec des livres pour enfants écrits par l'IA",
     "Une graphiste gagne 12 000 $ par mois avec une appli codée par Claude",
     f"Une adolescente gagne 3{NNBSP}000{NBSP}€ par mois avec ChatGPT",
 ]
@@ -166,7 +166,7 @@ AGE_LESSONS = [
     f"À 17{NBSP}ans, il gagne 3{NNBSP}000{NBSP}€ par mois avec des vidéos IA",
     "Une étudiante âgée de 20 ans a fait fortune grâce à Midjourney",
     "À 15 ans, elle a codé un jeu vidéo avec Claude",
-    "Un ado de 14 ans a fait fortune avec une appli",
+    "Un ado de 14 ans a fait fortune avec une appli codée par ChatGPT",
     "À 17 ans, elle crée une appli qui cartonne",
 ]
 

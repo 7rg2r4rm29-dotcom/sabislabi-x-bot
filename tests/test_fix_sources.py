@@ -213,10 +213,10 @@ def test_english_titles_are_treated_as_in_the_old_release(title, blocked, penali
 PILLAR_YES = [
     "Un ado de 14 ans a fait 250 000 $ avec Claude",
     "Elle gagne 3 000 € par mois avec des vidéos générées par IA",
-    "À 17 ans, il a gagné une fortune avec une appli",
+    "À 17 ans, il a gagné une fortune avec une appli créée par l'IA",
     "Ce compte TikTok 100 % généré par IA a 3 M d'abonnés",
     "Comment utiliser ChatGPT pour préparer un entretien",
-    "Voici comment elle a codé son appli sans savoir programmer",
+    "Voici comment elle a codé son appli avec ChatGPT sans savoir programmer",
     "Créer un site web avec l'IA, étape par étape",
     "Cette chanson créée avec l'IA est numéro 1 des ventes",
     "Ce créateur compte 2 millions d'abonnés sur TikTok",
@@ -258,7 +258,7 @@ def test_pillar_words_skip_ordinary_news(title):
 
 def test_pillar_words_are_read_in_the_start_of_the_summary():
     lead = "Il a 17 ans. " + "x" * 400
-    assert sources.is_pillar(_item("Une appli qui cartonne", "Voici comment il a fait, étape par étape."))
+    assert sources.is_pillar(_item("Une appli qui cartonne", "Voici comment il a fait avec l'IA, étape par étape."))
     assert not sources.is_pillar(_item("Une appli qui cartonne", "x" * 320 + " étape par étape"))
     assert not sources.is_pillar(_item("Une appli qui cartonne", lead))
 
@@ -409,16 +409,16 @@ def test_usual_french_media_are_press_sites(url):
     ("Windows 10 : Microsoft promet encore 2 ans de mises à jour de sécurité", 1.0),
     ("Garantie 5 ans sur les TV OLED", 1.0),
     ("Le PDG de Nvidia promet des puces 10 fois plus puissantes d'ici 5 ans", sources.INSIDER_PENALTY),
-    ("Un ado de 14 ans a fait fortune avec une appli", sources.WOW_BOOST),
+    ("Un ado de 14 ans a fait fortune avec une appli codée par ChatGPT", sources.WOW_BOOST),
     ("À 17 ans, elle crée une appli qui cartonne", sources.WOW_BOOST),
     ("Ce créateur a 3 millions d'abonnés sur TikTok", sources.WOW_BOOST),
-    ("Elle gagne 3 000 € par mois avec ses vidéos", sources.WOW_BOOST),
+    ("Elle gagne 3 000 € par mois avec ses vidéos IA", sources.WOW_BOOST),
     ("Samsung a dévoilé des lunettes qui traduisent en direct", sources.WOW_BOOST),
     ("Une maison construite par impression 3D en deux jours", sources.WOW_BOOST),
     ("Record du monde : ce train roule à 600 km/h", sources.WOW_BOOST),
     ("Un ordinateur quantique résout un problème en cinq minutes", sources.WOW_BOOST),
     ("Un exosquelette redonne la marche à un paralysé", sources.WOW_BOOST),
-    ("Des vidéos générées par l'IA trompent des millions d'internautes", sources.WOW_BOOST),
+    ("Des vidéos générées par l'IA trompent des millions d'internautes", 1.0),   # « généré par l'IA » seul : pas de coup de pouce
     ("Cette chanson créée par l'IA est numéro 1 des ventes", sources.WOW_BOOST),
     ("L'IA a remplacé 300 employés dans cette banque", sources.WOW_BOOST),
     ("Ce robot humanoïde fait la vaisselle", sources.WOW_BOOST),
