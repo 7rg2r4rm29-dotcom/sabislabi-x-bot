@@ -325,3 +325,45 @@ def test_a_product_price_drop_is_at_least_penalised():
 def test_a_subscription_discount_is_still_a_deal(settings, state):
     reason = _hub(settings, state)._blocked_reason(_item("30 % de réduction sur les abonnements Netflix"))
     assert reason and reason.startswith("bon plan")
+
+
+# ---------------------------------------------------------------------------
+# 9. Modes d'emploi : pas un homonyme de Claude, pas « comment s'en débarrasser », pas une fuite
+# ---------------------------------------------------------------------------
+HOWTO_NOT_LESSON = [
+    "Claude Lelouch : voici comment il a tourné son dernier film",
+    "Jean-Claude Van Damme : voici comment il garde la forme à 66 ans",
+    "Comment faire une raclette parfaite selon Claude, chef étoilé",
+    "How to get rid of Copilot in Windows 11",
+    "How to access the Claude Code leak",
+    "Google adds AI to Gmail: here's how to turn it off",
+    "Here's how to disable Gemini on your Android phone",
+    "How to uninstall Copilot from your PC",
+    "Copilot : voici comment le désactiver",
+    "Claude Code leak: here's how to access it",
+    "Comment utiliser la fuite du code de Claude",
+    "Kylian Mbappé : voici comment il a marqué 50 buts cette saison",
+    "Claude François : comment il a écrit Comme d'habitude",
+]
+HOWTO_LESSON = [
+    "How to get ChatGPT Wrapped 2026 and see your chats with AI bot",
+    "How to use Claude Code to build a website",
+    "Comment utiliser Claude pour écrire un CV",
+    "Voici comment utiliser Claude Opus pour préparer un entretien",
+    "Claude AI: here's how to use it",
+    "How to use ChatGPT to remove the background of a photo",
+    "How to use ChatGPT to spot scams",
+    "Comment utiliser ChatGPT pour repérer une arnaque",
+    "Comment ce retraité utilise l'IA pour écrire ses mémoires",
+    "Grâce à Claude, voici comment elle a lancé sa boutique",
+]
+
+
+@pytest.mark.parametrize("title", HOWTO_NOT_LESSON)
+def test_name_collisions_removals_and_leaks_are_not_how_tos(title):
+    _not_lesson(title)
+
+
+@pytest.mark.parametrize("title", HOWTO_LESSON)
+def test_real_how_tos_on_an_ai_tool_are_lessons(title):
+    _lesson(title)

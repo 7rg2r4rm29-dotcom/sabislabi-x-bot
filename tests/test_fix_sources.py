@@ -216,7 +216,7 @@ PILLAR_YES = [
     "À 17 ans, il a gagné une fortune avec une appli créée par l'IA",
     "Ce compte TikTok 100 % généré par IA a 3 M d'abonnés",
     "Comment utiliser ChatGPT pour préparer un entretien",
-    "Voici comment elle a codé son appli sans savoir programmer",
+    "Voici comment elle a codé son appli avec ChatGPT sans savoir programmer",
     "Créer un site web avec l'IA, étape par étape",
     "Cette chanson créée avec l'IA est numéro 1 des ventes",
     "Ce créateur compte 2 millions d'abonnés sur TikTok",
@@ -258,7 +258,7 @@ def test_pillar_words_skip_ordinary_news(title):
 
 def test_pillar_words_are_read_in_the_start_of_the_summary():
     lead = "Il a 17 ans. " + "x" * 400
-    assert sources.is_pillar(_item("Une appli qui cartonne", "Voici comment il a fait, étape par étape."))
+    assert sources.is_pillar(_item("Une appli qui cartonne", "Voici comment il a fait avec l'IA, étape par étape."))
     assert not sources.is_pillar(_item("Une appli qui cartonne", "x" * 320 + " étape par étape"))
     assert not sources.is_pillar(_item("Une appli qui cartonne", lead))
 

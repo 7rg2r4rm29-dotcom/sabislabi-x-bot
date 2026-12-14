@@ -172,7 +172,12 @@ _PERSON_NOUN_FR = (r"(?:ado(?:lescent)?e?|étudiante?|lycéen(?:ne)?|collégien(
 _PERSON_FR = (r"(?:\b(?:il|elle|ils|elles)|\b(?:un|une|ce|cet|cette|le|la|l')\s?" + _PERSON_NOUN_FR +
               r"(?:\s+de\s+(?:famille|\d{1,2}\s+ans))?|"
               r"\b[A-ZÉ][a-zéèëïî-]+,\s+\d{1,2}\s+ans,)")
-_AI_TOOL_FR = r"(?:IA|intelligence artificielle|ChatGPT|Claude|Gemini|Copilot|Midjourney|Sora|Grok|Perplexity)"
+# « Claude » l'outil d'IA, pas un homonyme : ni « Jean-Claude », ni « Claude Lelouch » (un nom de famille
+# juste après, sauf les noms des modèles et des produits : « Claude Code », « Claude Opus »), ni
+# « selon Claude, chef étoilé ».
+_CLAUDE = (r"(?<!-)Claude(?!,\s+chef\b)(?!\s+(?-i:(?!(?:Code|Opus|Sonnet|Haiku|Pro|Max|Team|Enterprise|Desktop|"
+           r"Cowork|Chrome|Design|Agent|Skills|Projects|Artifacts|Fable|Mythos|Gov)\b)[A-ZÉ][a-zéèêëàâîïôöûüç]+))")
+_AI_TOOL_FR = r"(?:IA|intelligence artificielle|ChatGPT|" + _CLAUDE + r"|Gemini|Copilot|Midjourney|Sora|Grok|Perplexity)"
 # L'IA dans la même phrase, plus loin (un point entre deux chiffres, « 12.000 € », ne coupe pas la phrase).
 _AI_AHEAD_FR = r"(?=(?:[^.!?]|\.(?=\d)){0,200}?\b" + _AI_TOOL_FR + r"\b)"
 # … et avec l'IA dans le même titre, avant ou après : pas un salaire (« Une infirmière gagne 1 900 € »),
@@ -223,7 +228,7 @@ _AUDIENCE_FR = (r"(?:\b(?:son|sa|ce|cette)\s+(?:compte|chaîne)\s+(?:(?:TikTok|Y
                 r"\b(?:il|elle)\b" + _GROWN_FR + r"\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b|"
                 r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,40}?\b(?:il|elle)\b" + _GROWN_FR + r"|" +
                 _GROWTH_FR + r"[^.!?]{0,40}?\babonnés\s+sur\s+(?:sa|son)\s+(?:chaîne|compte))")
-_AI_WORD_EN = r"(?:AI|ChatGPT|Claude|Gemini|Copilot|Midjourney|Sora|Grok)"
+_AI_WORD_EN = r"(?:AI|ChatGPT|" + _CLAUDE + r"|Gemini|Copilot|Midjourney|Sora|Grok)"
 _GROWTH_EN = (r"\b(?:hits?|passe[sd]|reache[sd]|gain(?:s|ed)|grew|grows|tops|topped|surpasse[sd]|crosse[sd]|"
               r"(?:has|have|had|now\s+has)(?=\s+(?:over\s+|more\s+than\s+|nearly\s+|about\s+|almost\s+)?\d))\b")
 _GROWN_EN = r"[^.!?]{0,60}?" + _GROWTH_EN + r"[^.!?]{0,40}?\b(?:followers|subscribers)"
@@ -233,7 +238,7 @@ _AUDIENCE_EN = (r"(?:\b(?:his|her|their)\s+(?:(?:AI[- ]\w+|YouTube|TikTok|Instag
                 r"streamer|band|artist|singer|musician|model)|creator|influencer|YouTuber|TikToker|streamer)\b" +
                 _GROWN_EN + r"|"
                 r"\b(?:he|she)\b" + _GROWN_EN + r"\b[^.!?]{0,80}?\b" + _AI_WORD_EN + r"\b)")
-_AI_TOOL = r"(?:AI|ChatGPT|Claude|Gemini|Copilot|Midjourney|Grok|Perplexity|Sora)"
+_AI_TOOL = r"(?:AI|ChatGPT|" + _CLAUDE + r"|Gemini|Copilot|Midjourney|Grok|Perplexity|Sora)"
 # Le compte doit INTRIGUER le grand public : coup de pouce aux actus qui font dire
 # « attends, quoi ? » (un robot, une première mondiale, quelque chose qui remplace un
 # geste de tous les jours, un nom que tout le monde connaît), frein à celles pour
@@ -297,7 +302,7 @@ _PERSON_EN = (r"(?:I|I'm|he|she|teens?|teenagers?|student|moms?|dads?|mothers?|f
               r"\d{1,2}[- ]year[- ]olds?)")
 # Une audience, ou l'IA : un montant seul ne suffit pas (« made $3 million at the Fortnite World Cup »).
 _EN_SIGNAL = (r"(?:\b(?:followers|subscribers)\b|\bwent viral\b|"
-              r"\b(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b)")
+              r"\b(?:with|using)\s+(?:AI|ChatGPT|" + _CLAUDE + r"|Gemini|Midjourney)\b)")
 # Les modes d'emploi à part : une histoire d'arnaque ou de perte n'est pas une histoire « formation »,
 # mais « comment repérer une arnaque avec ChatGPT » reste un mode d'emploi.
 _PILLAR_HOWTO_PARTS = [
@@ -337,8 +342,8 @@ _PILLAR_STORY_PARTS = [
     r"\b" + _AI_TOOL + r"\b",
     # Une personne qui a fait quelque chose avec l'IA (pas « content made or edited with AI »).
     r"\b" + _PERSON_EN + r"\s+(?:built|made|created|launched|coded|wrote)\s+(?:an? |his |her |their |my )?"
-    r"[\w-]+(?:\s[\w-]+){0,2}\s+(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b",
-    r"\b(?:I'm|I am|he's|he is|she's|she is|I|he|she)\s+(?:been\s+)?using (?:ChatGPT|Claude|Gemini|AI) to\b",
+    r"[\w-]+(?:\s[\w-]+){0,2}\s+(?:with|using)\s+(?:AI|ChatGPT|" + _CLAUDE + r"|Gemini|Midjourney)\b",
+    r"\b(?:I'm|I am|he's|he is|she's|she is|I|he|she)\s+(?:been\s+)?using (?:ChatGPT|" + _CLAUDE + r"|Gemini|AI) to\b",
     r"\b" + _AUDIENCE_EN + r"\b",
     r"\b" + _AI_TOOL + r"\b[^.!?]{0,80}?\bwent viral\b", r"\bwent viral\b[^.!?]{0,80}?\b" + _AI_TOOL + r"\b",
     r"\b(?:AI|virtual) influencers?\b",
@@ -346,7 +351,12 @@ _PILLAR_STORY_PARTS = [
     r"\b(?:I|he|she|they)\s+vibe[- ]coded\b",
     # En français
     _EARN_FR, _AGE_FR, r"\b" + _AUDIENCE_FR + r"\b",
-    r"\bcomment (?:il|elle|(?:ce|cet|cette)\s+" + _PERSON_NOUN_FR + r") (?:a|gagne|utilise|s'est|se sert)\b",
+    # « comment il a… », seulement avec l'IA dans la même phrase (pas « Claude Lelouch : voici comment il a
+    # tourné son dernier film », ni « Mbappé : voici comment il a… »).
+    r"\bcomment (?:il|elle|(?:ce|cet|cette)\s+" + _PERSON_NOUN_FR + r") (?:a|gagne|utilise|s'est|se sert)\b" +
+    _AI_AHEAD_FR,
+    r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,80}?\bcomment (?:il|elle|(?:ce|cet|cette)\s+" + _PERSON_NOUN_FR +
+    r") (?:a|gagne|utilise|s'est|se sert)\b",
     # Fait avec l'IA, et qui a du succès : un artiste, une chanson, un compte (« Cette chanson créée avec
     # l'IA est numéro 1 des ventes ») ; pas « des images générées par IA », ni « conçu avec l'IA de
     # Nvidia ». Ou c'est une personne qui l'a fait (« Elle a créé une appli avec ChatGPT »).
@@ -356,7 +366,7 @@ _PILLAR_STORY_PARTS = [
     r"(?=[^.!?]{0,80}?(?:" + _MONEY + r"|\b(?:numéro\s+(?:1|un)|n°\s?1|top|carton\w*|succès|tubes?|vira(?:l|le|ux|les)|"
     r"buzz|abonnés|vues|écoutes|millions?|contrat)\b))",
     r"\b(?:il|elle|ils|elles)\s+(?:a|ont)\s+(?:créé|conçu|fabriqué|lancé|codé|réalisé|monté|écrit|développé)\b"
-    r"[^.]{0,60}?\b(?:avec|grâce à|par)\s+(?:l'\s?|une?\s+)?(?:IA|intelligence artificielle|ChatGPT|Claude|Gemini|"
+    r"[^.]{0,60}?\b(?:avec|grâce à|par)\s+(?:l'\s?|une?\s+)?(?:IA|intelligence artificielle|ChatGPT|" + _CLAUDE + r"|Gemini|"
     r"Midjourney)\b",
     r"\b(?:comptes?|chaînes?|influenceu(?:r|se)s?|chanteu(?:r|se)s?|groupes?|artistes?)\s+(?:\w+\s+)?"
     r"100\s?%\s+(?:IA|généré\w*)",
@@ -367,6 +377,12 @@ _PILLAR_STORY_PARTS = [
 PILLAR_RE = re.compile("|".join(_PILLAR_STORY_PARTS + _PILLAR_HOWTO_PARTS), re.I)
 _PILLAR_STORY_RE = re.compile("|".join(_PILLAR_STORY_PARTS), re.I)
 _PILLAR_HOWTO_RE = re.compile("|".join(_PILLAR_HOWTO_PARTS), re.I)
+# Pas un mode d'emploi pour S'EN DÉBARRASSER (« How to get rid of Copilot », « here's how to turn it
+# off », « voici comment le désactiver »), ni pour accéder à une fuite (« the Claude Code leak »).
+_HOWTO_VETO_RE = re.compile(
+    r"\bhow\s+to\s+(?:get\s+rid\s+of|turn\s+(?:\w+\s+){0,2}?off|disable|remove|uninstall|delete)\b|"
+    r"\bcomment\s+(?:le\s+|la\s+|les\s+|l')?(?:désactiver|supprimer|désinstaller|retirer|enlever|"
+    r"s'en\s+débarrasser|se\s+débarrasser)\b|\bleak(?:s|ed)?\b|\bfuites?\b", re.I)
 # Une perte, une arnaque, un vol, une réclamation : jamais une histoire de réussite (« Un ado de 17 ans
 # arnaqué de 5 000 € par une fausse IA », « ses 2 000 € volés », « réclame 3 000 € à son école »).
 # Perdre son emploi, en revanche, est souvent le début de l'histoire (« après avoir perdu son emploi »).
@@ -381,7 +397,7 @@ _PILLAR_TROUBLE_RE = re.compile(
 def _pillar_in(text: str) -> bool:
     """Vrai si ce texte (un titre, ou le début d'un résumé) raconte le second pilier."""
     text = (text or "").replace("’", "'")
-    if _PILLAR_HOWTO_RE.search(text):
+    if _PILLAR_HOWTO_RE.search(text) and not _HOWTO_VETO_RE.search(text):
         return True
     return bool(_PILLAR_STORY_RE.search(text)) and not _PILLAR_TROUBLE_RE.search(text)
 
