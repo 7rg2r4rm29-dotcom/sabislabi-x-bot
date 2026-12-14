@@ -147,10 +147,12 @@ _SPOKEN_FR_SUBS = (
     (re.compile(r"\bOpenAI\b"), "Open A I"),
     (re.compile(r"\bxAI\b"), "X A I"),
     (re.compile(r"\bGPT\b"), "G P T"),
+    (re.compile(r"\bGTA\s+V\b"), "GTA 5"),                     # comme la voix anglaise : « GTA 5 »
     (re.compile(r"\bGTA\b"), "G T A"),
     (re.compile(r"\bPS(?=\d)"), "P S "),
     (re.compile(r"\bIA\b"), "I A"),
-    (re.compile(r"\bAI\b"), "A I"),
+    # « AI » en capitales est aussi le verbe : « J'AI », « JE L'AI FAIT », « AI-JE » restent tels quels.
+    (re.compile(r"(?<![A-Za-z]['’])\bAI\b(?!\s?[-‑]\s?JE\b)"), "A I"),
     (re.compile(r"\bUber\b"), "Ubeur"),
     (re.compile(r"\bMeta\b"), "Méta"),
     (re.compile(r"\bCopilot\b"), "Copaïlotte"),
@@ -161,6 +163,7 @@ _SPOKEN_FR_SUBS = (
     (re.compile(r"(?<=\d) ?h\b"), " heures"),
     (re.compile(r"(?<=\d) ?km/h\b"), " kilomètres-heure"),
     (re.compile(r"(?<=\d)\s?°\s?C\b"), " degrés"),
+    (re.compile(r"(?<=\d)\s?°\s?F\b"), " degrés Fahrenheit"),     # « 40 °F » disait « 40 degrésF »
     (re.compile(r"(?<=\d)\s?°"), " degrés"),
     (re.compile(r"(?<=\d)x\b"), " fois"),
     (re.compile(r"\bx(?=\d)"), "fois "),

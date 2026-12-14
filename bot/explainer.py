@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import re
 import subprocess
 import tempfile
 import time
@@ -120,6 +121,19 @@ def _duration(sc: Scene) -> float:
     return max(SCENE_MIN_S, min(SCENE_MAX_S, seconds))
 
 
+_GUILLEMETS_RE = re.compile(r"«\s*(.+?)\s*»\s*([.!?…]?)")
+
+
+def _unquoted_fr(text: str) -> str:
+    """Une citation que Claude a déjà écrite entre « » : sans eux, puisque l'écran dessine déjà un
+    grand guillemet au-dessus (sinon, deux paires de guillemets)."""
+    m = _GUILLEMETS_RE.fullmatch(text)
+    if not m:
+        return text
+    inner, end = m.group(1), m.group(2)
+    return inner + end if end and inner[-1:] not in ".!?…" else inner
+
+
 def scenes_of(plan: dict) -> list[Scene]:
     """Les scènes de la vidéo : le titre, les scènes du script, la fin. Lève LayoutError
     si le script est incomplet."""
@@ -148,6 +162,8 @@ def scenes_of(plan: dict) -> list[Scene]:
     lang = "fr" if str(plan.get("lang") or "").lower().startswith("fr") else "en"
     for sc in out:
         sc.lang = lang
+        if lang == "fr" and sc.kind == "quote":
+            sc.text = _unquoted_fr(sc.text)
         sc.seconds = _duration(sc)
     total = sum(sc.seconds for sc in out)
     if total > TOTAL_MAX_S:
@@ -314,11 +330,38 @@ def font(size: int, bold: bool = True):
     return _FONTS[key]
 
 
-def wrap(text: str, fnt, max_w: float) -> list[str] | None:
-    """Les lignes du texte à cette taille ; None si un mot seul dépasse la largeur."""
+# En français, une espace sépare les milliers (« 250 000 $ ») et précède « ? ! : ; » % € $ ». Coupée
+# là, la ligne montrait « 250 » / « 000 $ » ou un « ? » tout seul. Ces espaces deviennent insécables
+# (U+00A0) avant la coupure, et sont dessinées comme une espace ordinaire.
+_NBSP = "\u00a0"
+_FR_GLUE = (
+    re.compile(r"(?<=\d) (?=\d{3}(?!\d))"),                       # 3 000 000 : un seul nombre
+    re.compile(r" (?=[?!:;»%€$£]+(?:[^\w]|$))"),                  # « appli ? », « 25 % », « 000 $ »
+    re.compile(r"(?<=«) "),                                       # « « » reste avec le mot suivant
+)
+
+
+def _glue_fr(text: str) -> str:
+    out = _clean(text)
+    for rx in _FR_GLUE:
+        out = rx.sub(_NBSP, out)
+    return out
+
+
+def _plain(text: str) -> str:
+    return text.replace(_NBSP, " ").replace("\u202f", " ")
+
+
+def wrap(text: str, fnt, max_w: float, lang: str = "en") -> list[str] | None:
+    """Les lignes du texte à cette taille ; None si un mot seul dépasse la largeur. En français,
+    un montant, un pourcentage ou un signe de ponctuation n'est jamais séparé de son mot."""
+    if lang == "fr":
+        words = [_plain(w) for w in _glue_fr(text).split(" ") if w]
+    else:
+        words = _clean(text).split()
     lines: list[str] = []
     cur = ""
-    for word in _clean(text).split():
+    for word in words:
         if fnt.getlength(word) > max_w:
             return None
         trial = f"{cur} {word}".strip()
@@ -332,12 +375,13 @@ def wrap(text: str, fnt, max_w: float) -> list[str] | None:
     return lines
 
 
-def fit(text: str, max_w: float, max_lines: int, start: int, smallest: int, bold: bool = True):
+def fit(text: str, max_w: float, max_lines: int, start: int, smallest: int, bold: bool = True,
+        lang: str = "en"):
     """(police, lignes) : la plus grande taille, de `start` à `smallest`, où le texte tient."""
     size = int(start)
     while size >= int(smallest):
         fnt = font(size, bold)
-        lines = wrap(text, fnt, max_w)
+        lines = wrap(text, fnt, max_w, lang)
         if lines is not None and 0 < len(lines) <= max_lines:
             return fnt, lines
         size -= max(1, int(start) // 20)
@@ -422,7 +466,7 @@ class Layout:
         return out
 
     def _title(self, sc: Scene) -> list[Element]:
-        fnt, lines = fit(sc.text, self.inner, 5, self.s(86), self.s(54))
+        fnt, lines = fit(sc.text, self.inner, 5, self.s(86), self.s(54), lang=sc.lang)
         block = text_block(lines, fnt, WHITE + (255,))
         y = self.h - self.s(250) - block.height
         if y < self.s(180):
@@ -436,9 +480,9 @@ class Layout:
     def _fact(self, sc: Scene) -> list[Element]:
         blocks = []
         if sc.big:
-            bf, bl = fit(sc.big, self.inner, 1, self.s(190), self.s(90))
+            bf, bl = fit(sc.big, self.inner, 1, self.s(190), self.s(90), lang=sc.lang)
             blocks.append((text_block(bl, bf, ACCENT + (255,)), self.margin, 0.1, 0, True))
-        tf, tl = fit(sc.text, self.inner, 6, self.s(64), self.s(42))
+        tf, tl = fit(sc.text, self.inner, 6, self.s(64), self.s(42), lang=sc.lang)
         blocks.append((text_block(tl, tf, WHITE + (255,)), self.margin, 0.45 if sc.big else 0.1, self.s(36), False))
         return self._centered(blocks, self.s(170), self.h - self.s(120), self.s(34))
 
@@ -446,12 +490,12 @@ class Layout:
         from PIL import Image, ImageDraw
         out: list[tuple] = []
         if sc.text:
-            hf, hl = fit(sc.text, self.inner, 2, self.s(58), self.s(42))
+            hf, hl = fit(sc.text, self.inner, 2, self.s(58), self.s(42), lang=sc.lang)
             out.append((text_block(hl, hf, ACCENT + (255,)), self.margin, 0.1, self.s(24), False))
         dot = self.s(66)
         text_w = self.inner - dot - self.s(30)
         for i, item in enumerate(sc.items):
-            f, lines = fit(item, text_w, 3, self.s(50), self.s(36))
+            f, lines = fit(item, text_w, 3, self.s(50), self.s(36), lang=sc.lang)
             txt = text_block(lines, f, WHITE + (255,))
             row = Image.new("RGBA", (self.inner, max(dot, txt.height)), (0, 0, 0, 0))
             d = ImageDraw.Draw(row)
@@ -469,14 +513,14 @@ class Layout:
         from PIL import Image, ImageDraw
         blocks: list[tuple] = []
         if sc.text:
-            hf, hl = fit(sc.text, self.inner, 2, self.s(58), self.s(42))
+            hf, hl = fit(sc.text, self.inner, 2, self.s(58), self.s(42), lang=sc.lang)
             blocks.append((text_block(hl, hf, ACCENT + (255,)), self.margin, 0.1, self.s(24), False))
         gap = self.s(36)
         box_w = (self.inner - gap) // 2
         pad = self.s(28)
         parts = []
         for side in (sc.left, sc.right):
-            f, lines = fit(side, box_w - 2 * pad, 6, self.s(52), self.s(34))
+            f, lines = fit(side, box_w - 2 * pad, 6, self.s(52), self.s(34), lang=sc.lang)
             parts.append(text_block(lines, f, WHITE + (255,), shadow=False))
         box_h = max(p.height for p in parts) + 2 * pad
         for n, part in enumerate(parts):
@@ -501,9 +545,10 @@ class Layout:
         typo = has_real_font()            # guillemet et tiret typographiques, si la police les a
         mark_f = font(self.s(200))
         mark = text_block([OPEN_QUOTE if typo else '"'], mark_f, ACCENT + (255,), shadow=False)
-        qf, ql = fit(sc.text, self.inner, 6, self.s(58), self.s(40))
+        qf, ql = fit(sc.text, self.inner, 6, self.s(58), self.s(40), lang=sc.lang)
         quote = text_block(ql, qf, WHITE + (255,))
-        wf, wl = fit(f"{DASH if typo else '-'} {sc.who}", self.inner, 2, self.s(40), self.s(30), bold=False)
+        wf, wl = fit(f"{DASH if typo else '-'} {sc.who}", self.inner, 2, self.s(40), self.s(30), bold=False,
+                     lang=sc.lang)
         who = text_block(wl, wf, SOFT + (255,))
         # Le guillemet est grand mais n'occupe que le haut de son bloc : on le rapproche du texte.
         blocks = [(mark.crop((0, 0, mark.width, int(mark.height * 0.62))), self.margin, 0.1, 0, True),
@@ -512,11 +557,12 @@ class Layout:
         return self._centered(blocks, self.s(170), self.h - self.s(120), self.s(26))
 
     def _end(self, sc: Scene) -> list[Element]:
-        tf, tl = fit(sc.text, self.inner, 5, self.s(70), self.s(46))
+        tf, tl = fit(sc.text, self.inner, 5, self.s(70), self.s(46), lang=sc.lang)
         main = text_block(tl, tf, WHITE + (255,), align="center", width=self.inner)
         sig_f = font(self.s(46))
         sig = text_block([SIGNATURE], sig_f, ACCENT + (255,), align="center", width=self.inner)
-        fol_f, fol_l = fit(follow_line(sc.lang), self.inner, 2, self.s(34), self.s(26), bold=False)
+        fol_f, fol_l = fit(follow_line(sc.lang), self.inner, 2, self.s(34), self.s(26), bold=False,
+                           lang=sc.lang)
         fol = text_block(fol_l, fol_f, SOFT + (255,), align="center", width=self.inner)
         els = self._centered([(main, self.margin, 0.1, self.s(30), False)], self.s(170), self.h - self.s(330),
                              0)
