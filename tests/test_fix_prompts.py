@@ -257,9 +257,12 @@ class TestReplyTypography:
     @pytest.mark.parametrize("text,french", [
         ("Et moi, je peux gagner combien ?", True), ("Génial, merci !", True), ("C'est fou", True),
         ("Ça marche sur iPhone ?", True), ("would you use it?", False), ("Is this free in France?", False),
-        ("I love it, can't wait to try", False), ("Wow 🤯", False)])
+        ("I love it, can't wait to try", False), ("Wow 🤯", True), ("Incroyable 🤯", True),
+        ("I'd pour a ton of money into this, wild", False), ("A ton of work!", False),
+        ("Impressionnant. Hâte de tester", True)])
     def test_light_language_check(self, text, french):
-        assert wmod._looks_french(text) is french
+        """Typographie française sauf si le commentaire est nettement en anglais."""
+        assert wmod._not_english(text) is french
 
 
 # ---------------------------------------------------------------------------

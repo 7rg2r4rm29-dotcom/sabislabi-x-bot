@@ -1488,19 +1488,12 @@ def _reply_problem(text: str) -> str | None:
     return f"hors ligne éditoriale ({off})" if off else None
 
 
-# Petits mots qui trahissent un texte français (aucun n'est un mot anglais courant).
-_FRENCH_WORDS = frozenset("""le la les une des du et est je tu il elle nous vous ils elles pas ne que qui quoi
-pour avec dans sur ce cette ça mais ou où au aux mon mes ton votre vos ses leur merci oui non comment pourquoi
-très aussi bien qu sont été avoir être fait faire peut trop encore déjà rien tout tous""".split())
-
-
-def _looks_french(text: str) -> bool:
-    """Vérification légère : le texte est-il en français ? Au moins deux petits mots français
-    différents (un seul suffit pour un texte de quatre mots au plus). Sert à ne mettre la
-    typographie française (espace avant « ? ! : ») que sur une réponse à un commentaire français."""
-    words = re.findall(r"[a-zà-öø-ÿœ]+", unicodedata.normalize("NFC", text or "").lower())
-    hits = {w for w in words if w in _FRENCH_WORDS}
-    return len(hits) >= 2 or (bool(hits) and len(words) <= 4)
+def _not_english(text: str) -> bool:
+    """La typographie française (espace avant « ? ! : ») pour une réponse, sauf quand le
+    commentaire auquel elle répond est nettement en anglais. Un commentaire trop court pour le
+    dire (« Incroyable 🤯 ») est traité comme français : le compte est en français.
+    Même devinette que pour les sources des chiffres (`_looks_french`)."""
+    return _looks_french(unicodedata.normalize("NFC", text or "")) is not False
 
 
 class Writer:
@@ -3013,7 +3006,7 @@ class Writer:
                 log.info("Commentaire @%s : pas de réponse — %s", handle, _s(obj, "reason")[:120])
                 return None
             text, problem = self._vet(_s(obj, "text"), max_len=COMMENT_MAX, sources=[comment],
-                                      recent=recent, check_numbers=False, typography=_looks_french(comment))
+                                      recent=recent, check_numbers=False, typography=_not_english(comment))
             if problem is None and self.fr:          # le compte anglais garde ses contrôles d'avant
                 problem = _reply_problem(text)
             if problem is None and is_too_similar(text, [comment], threshold=SIMILAR_RECENT):
@@ -3074,7 +3067,7 @@ class Writer:
                 log.info("Radar @%s : NON — %s", handle, _s(obj, "reason")[:120])
                 return None
             text, problem = self._vet(_s(obj, "text"), max_len=RADAR_MAX, sources=[post], recent=recent,
-                                      typography=_looks_french(post))
+                                      typography=_not_english(post))
             if problem is None and is_too_similar(text, [post], threshold=SIMILAR_RECENT):
                 problem = "trop proche d'une source"
             if problem is None:
