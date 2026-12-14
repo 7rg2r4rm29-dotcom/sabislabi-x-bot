@@ -1461,7 +1461,8 @@ _HAY_COUNT_NOUNS = (
     "salariés|employés|habitants|exemplaires|copies|unités|appareils|comptes|followers|subscribers|views|"
     "viewers|users|players|downloads|members|people|customers|visitors|students|employees|units|devices|"
     "accounts|streams|installs|likes|readers|listeners|sign-ups|signups|subscriptions|streamers|creators|"
-    "auditeurs|auditrices|inscrits|inscrites|créateurs|créatrices")
+    "auditeurs|auditrices|inscrits|inscrites|créateurs|créatrices|plays|listens|écoutes|impressions|"
+    "visionnages|lectures")
 # Entre le nombre et le nom : des adjectifs, le nom d'une plateforme (« 250,000 YouTube subscribers »,
 # « 3 million monthly YouTube views ») ou un mot que la source écrit avec une majuscule (`_hay_count_re`).
 _HAY_COUNT_ADJ = ("new|monthly|weekly|daily|active|paying|unique|registered|nouveaux|nouvelles|youtube|tiktok|"
@@ -1472,9 +1473,10 @@ _HAY_COUNT = (r"(?<![\d.])(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)
 _HAY_COUNT_RE = re.compile(_HAY_COUNT.format(between=_HAY_COUNT_ADJ))
 # « vue 100 000 fois », « downloaded 2 million times » : une audience aussi.
 _HAY_TIMES_RE = re.compile(
-    r"\b(?:vue?s?|viewed|watched|downloaded|téléchargée?s?|played|jouée?s?|streamed)\s"
+    r"\b(?:vue?s?|viewed|watched|downloaded|téléchargée?s?|played|jouée?s?|streamed|visionnée?s?|écoutée?s?|"
+    r"utilisée?s?|used|listened(?: to)?)\s"
     r"(?:(?:plus de|près de|environ|more than|over|nearly|about|almost)\s)?"
-    r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?\s(?:fois|times)\b")
+    r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?\s(?:de\s|d['’])?(?:fois|times)\b")
 _CAPITALISED_RE = re.compile(r"(?<![\w'’-])[^\W\d_a-zà-ÿ][\w'’-]*")
 _HAY_AMOUNT_RE = re.compile(r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?")
 _HAY_CURRENCY_RE = {"EUR": re.compile(r"€|\beuros?\b|\beur\b"),
@@ -1600,8 +1602,12 @@ def _is_duration(conv: str, m: re.Match) -> bool:
         return True                          # « 15 heures de match »
     if _CLOCK_WORD_BEFORE_RE.search(before) or _CLOCK_CAPITAL_A_RE.search(conv, 0, m.start()) \
             or (_CLOCK_FROM_RE.search(before) and _CLOCK_TO_AFTER_RE.match(conv, m.end())) \
-            or _CLOCK_SHOW_BEFORE_RE.search(before) or _CLOCK_DAY_BEFORE_RE.search(before):
+            or _CLOCK_SHOW_BEFORE_RE.search(before) or (not spelled and _CLOCK_DAY_BEFORE_RE.search(before)):
         return False
+    if spelled:
+        # « 12 heures » en toutes lettres, sans aucun mot d'heure devant (« à », « dès », « le JT de ») :
+        # une durée (« resté allumé 12 heures », « Autonomie : 12 heures », « il code le samedi 20 heures »).
+        return True
     return bool(_DURATION_BEFORE_RE.search(before) or _DURATION_A_NOUN_RE.search(before))
 
 
