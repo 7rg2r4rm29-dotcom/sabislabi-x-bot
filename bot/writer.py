@@ -1365,11 +1365,22 @@ _HAY_COUNT_NOUNS = (
     "clients|clientes|fans|lecteurs|spectateurs|téléspectateurs|visiteurs|internautes|élèves|étudiants|"
     "salariés|employés|habitants|exemplaires|copies|unités|appareils|comptes|followers|subscribers|views|"
     "viewers|users|players|downloads|members|people|customers|visitors|students|employees|units|devices|"
-    "accounts|streams|installs|likes")
-_HAY_COUNT_RE = re.compile(
-    r"(?<![\d.])(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?"
-    r"[\s-]?(?:d['’]|de\s|of\s)?(?:(?:new|monthly|weekly|daily|active|paying|unique|registered|nouveaux|"
-    rf"nouvelles)\s){{0,2}}(?:{_HAY_COUNT_NOUNS})(?![\w-])")
+    "accounts|streams|installs|likes|readers|listeners|sign-ups|signups|subscriptions|streamers|creators|"
+    "auditeurs|auditrices|inscrits|inscrites|créateurs|créatrices")
+# Entre le nombre et le nom : des adjectifs, le nom d'une plateforme (« 250,000 YouTube subscribers »,
+# « 3 million monthly YouTube views ») ou un mot que la source écrit avec une majuscule (`_hay_count_re`).
+_HAY_COUNT_ADJ = ("new|monthly|weekly|daily|active|paying|unique|registered|nouveaux|nouvelles|youtube|tiktok|"
+                  "instagram|twitch|x|steam|spotify|facebook|snapchat|linkedin|discord|reddit|roblox|kick|"
+                  "patreon|substack|whatsapp|telegram|threads|bluesky")
+_HAY_COUNT = (r"(?<![\d.])(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?"
+              r"[\s-]?(?:d['’]|de\s|of\s)?(?:(?:{between})\s){{0,3}}(?:" + _HAY_COUNT_NOUNS + r")(?![\w-])")
+_HAY_COUNT_RE = re.compile(_HAY_COUNT.format(between=_HAY_COUNT_ADJ))
+# « vue 100 000 fois », « downloaded 2 million times » : une audience aussi.
+_HAY_TIMES_RE = re.compile(
+    r"\b(?:vue?s?|viewed|watched|downloaded|téléchargée?s?|played|jouée?s?|streamed)\s"
+    r"(?:(?:plus de|près de|environ|more than|over|nearly|about|almost)\s)?"
+    r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?\s(?:fois|times)\b")
+_CAPITALISED_RE = re.compile(r"(?<![\w'’-])[^\W\d_a-zà-ÿ][\w'’-]*")
 _HAY_AMOUNT_RE = re.compile(r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?")
 _HAY_CURRENCY_RE = {"EUR": re.compile(r"€|\beuros?\b|\beur\b"),
                     "USD": re.compile(r"\$|\bdollars?\b|\busd\b"),
@@ -1466,6 +1477,15 @@ def _hay_money(hay: str) -> tuple[list[tuple[float, str]], set[str]]:
             add(a.group(1), a.group(2), a.group(3), a.group(4), code)
     named = {code for code, rx in _HAY_CURRENCY_RE.items() if rx.search(hay)}
     return pairs, named
+
+
+def _hay_count_re(texts: list[str]) -> re.Pattern:
+    """_HAY_COUNT_RE, avec en plus, entre le nombre et le nom, les mots que les sources écrivent avec
+    une majuscule (« 250,000 Fortnite players ») ; le texte des sources est lu en minuscules."""
+    names = sorted({w.lower() for t in texts for w in _CAPITALISED_RE.findall(t or "")}, key=len, reverse=True)
+    if not names:
+        return _HAY_COUNT_RE
+    return re.compile(_HAY_COUNT.format(between="|".join([_HAY_COUNT_ADJ, *map(re.escape, names)])))
 
 
 def _is_duration(conv: str, m: re.Match) -> bool:
@@ -1572,8 +1592,10 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         if any(c == code and _same_value(value, v) for v, c in pairs):
             continue
         if audience is None:
-            audience = _hay_values(" ".join(a.group(0) for a in _HAY_COUNT_RE.finditer(no_clock)))
-            others = _hay_values(_HAY_COUNT_RE.sub(" ", no_clock)) if audience else set()
+            count_re = _hay_count_re(raw)
+            audience = _hay_values(" ".join(a.group(0) for rx in (count_re, _HAY_TIMES_RE)
+                                            for a in rx.finditer(no_clock)))
+            others = _hay_values(_HAY_TIMES_RE.sub(" ", count_re.sub(" ", no_clock))) if audience else set()
         if any(_same_value(value, v) for v in audience) and not any(_same_value(value, v) for v in others) \
                 and not any(_same_value(value, v) for v, _ in pairs):
             return written                   # « 250 000 $ » : les sources disent 250 000 abonnés

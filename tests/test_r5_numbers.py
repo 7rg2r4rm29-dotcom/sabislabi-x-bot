@@ -88,3 +88,41 @@ def test_an_invented_duration_never_passes_on_the_source_clock(post, src, shown)
 ])
 def test_clock_times_and_real_durations_still_pass(post, src):
     assert fr_check(post, src) is None
+
+
+# ---------------------------------------------------------------------------
+# 2 — une audience avec le nom d'une plateforme ou « N fois » n'est jamais une somme
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("post, src, shown", [
+    ("Il a gagné 250 000 $ selon lui.",
+     "A 14-year-old says he has 250,000 YouTube subscribers and sells a $20 guide.", "250 000 $"),
+    ("Elle a gagné 1,2 million de dollars.", "She has 1.2 million TikTok followers and sells a $49 course.",
+     "1,2 million de dollars"),
+    ("Il a gagné 3 millions de dollars.", "His channel passed 3 million monthly YouTube views; his course costs $9.",
+     "3 millions de dollars"),
+    ("Il a gagné 2 millions de dollars.", "His AI app was downloaded 2 million times. Premium costs $4.99.",
+     "2 millions de dollars"),
+    ("Il a gagné 100 000 $.", "Sa vidéo a été vue 100 000 fois. Sa formation coûte 20 dollars.", "100 000 $"),
+    ("Il a gagné 100 000 $.", "His video was viewed 100,000 times. His course costs $20.", "100 000 $"),
+    ("Il a gagné 100 000 $.", "His newsletter has 100K readers and costs $5 a month.", "100 000 $"),
+    ("Il a gagné 500 000 €.", "Sa chaîne réunit 500 000 auditeurs ; il vend un guide à 49 euros.", "500 000 €"),
+    ("Il a gagné 500 000 €.", "Sa newsletter compte 500 000 inscrits ; elle coûte 5 euros.", "500 000 €"),
+    ("Il a gagné 2 millions de dollars.", "The app has 2 million paying Instagram creators; it costs $5.",
+     "2 millions de dollars"),
+    ("Il a gagné 50 000 $.", "His podcast has 50,000 Spotify listeners. Ads pay $10 per thousand.", "50 000 $"),
+    ("Il a gagné 1 million de dollars.", "The video was watched 1 million times; he sells a $15 guide.",
+     "1 million de dollars"),
+])
+def test_an_audience_with_a_platform_name_never_backs_money(post, src, shown):
+    assert fr_check(post, src) == shown
+
+
+@pytest.mark.parametrize("post, src", [
+    ("Il a gagné 250 000 $ selon lui.", "He has 250,000 YouTube subscribers and says he made $250,000."),
+    ("Il a 250 000 abonnés sur YouTube.", "A 14-year-old says he has 250,000 YouTube subscribers."),
+    ("Sa vidéo a été vue 100 000 fois.", "His video was viewed 100,000 times."),
+    ("Il a gagné 2 millions de dollars.", "His app was downloaded 2 million times and earned $2 million."),
+    ("L'abonnement coûte 9,99 €.", "Sa chaîne YouTube a 9 millions d'abonnés ; l'abonnement coûte 9,99 euros."),
+])
+def test_amounts_and_audiences_given_by_the_source_still_pass(post, src):
+    assert fr_check(post, src) is None
