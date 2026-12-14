@@ -804,8 +804,12 @@ class Analytics:
             first = (str(p.get("text") or "").strip().splitlines() or [""])[0]
             topic = TOPICS[p["topic"]][0] if p.get("topic") in TOPICS else "topic not sorted yet"
             lines.append(f"- \"{excerpt(first, 110)}\" ({topic}, {ratio:.1f}x, {en_int(_m(p, 'impressions'))} views)")
-        lines.append("WHILE IT LASTS: prefer stories of the same kind (same subject, same kind of wow). A follow-up "
-                     "of the same story only when an article brings a real new fact.")
+        # Jamais au-dessus d'une règle, jamais l'émerveillement sur un sujet grave (relecture du 14/12/2026).
+        lines.append("WHILE IT LASTS: prefer stories of the same kind (same subject), when they are as strong as "
+                     "the others. A follow-up of the same story only when an article brings a real new fact. This "
+                     "never overrides a rule above, and never brings wonder to a sober subject: a post taking off "
+                     "on a misfortune (a death, an attack, a disaster, a crime or a trial) is no reason to look for "
+                     "another one.")
         return "\n".join(lines)
 
     def style_notes(self, explore: bool = False) -> str:

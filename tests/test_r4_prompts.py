@@ -278,3 +278,20 @@ def test_lesson_angles_fit_in_the_tweet_maximum(genre):
     angle = FR.THREAD_ANGLES[genre]
     assert "three or four steps" in angle.lower()
     assert f"{wmod.THREAD_MAX_TWEETS} tweets in all" in angle
+
+
+# ---------------------------------------------------------------------------
+# P8 : un post qui décolle ne pousse jamais l'émerveillement sur un sujet grave, ni au-dessus d'une règle
+# ---------------------------------------------------------------------------
+def test_momentum_note_never_pushes_wonder_on_a_sober_subject(settings, state, monkeypatch):
+    from bot.analytics import Analytics
+    an = Analytics(settings, state, None, None)
+    hot = {"text": "Attaque au couteau dans une gare : un robot de sécurité a donné l'alerte en 4 secondes.",
+           "topic": "robots", "metrics": {"impressions": 400}}
+    monkeypatch.setattr(an, "_posts", lambda days, settled=True: [hot] * 6)
+    monkeypatch.setattr(an, "_average_score", lambda posts: 20.0)
+    notes = an.momentum_notes()
+    assert notes.startswith("TAKING OFF RIGHT NOW")
+    assert "same kind of wow" not in notes
+    assert "never overrides a rule" in notes
+    assert "misfortune" in notes and "wonder" in notes
