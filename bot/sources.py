@@ -185,12 +185,20 @@ _CLAUDE = (r"(?<!-)Claude(?!,\s+chef\b)(?!\s+(?-i:(?!(?:Code|Opus|Sonnet|Haiku|P
 _AI_TOOL_FR = r"(?:IA|intelligence artificielle|ChatGPT|" + _CLAUDE + r"|Gemini|Copilot|Midjourney|Sora|Grok|Perplexity)"
 # L'IA dans la même phrase, plus loin (un point entre deux chiffres, « 12.000 € », ne coupe pas la phrase).
 _AI_AHEAD_FR = r"(?=(?:[^.!?]|\.(?=\d)){0,200}?\b" + _AI_TOOL_FR + r"\b)"
-# … et avec l'IA dans le même titre, avant ou après : pas un salaire (« Une infirmière gagne 1 900 € »),
-# pas un footballeur, pas un patron.
+# L'IA comme MOYEN : « avec l'IA », « grâce à ChatGPT », « par l'IA », « avec ses vidéos IA », « en
+# vendant des images IA » ; pas l'IA citée à côté (« … : l'IA va-t-elle changer son métier ? », « et
+# investit dans l'IA »), ni « sans IA ».
+_AI_MEANS_FR = (r"\b(?:avec|grâce\s+à|grâce(?=\s+aux?\b)|via|par|à\s+l'aide\s+d(?:e\s+|')|en\s+\w+ant)\s+"
+                r"(?:(?:l'\s?|d'\s?|une?\s+|des\s+|les?\s+|la\s+|aux?\s+|ses\s+|son\s+|sa\s+|leurs?\s+|ce\s+|cet\s+|"
+                r"cette\s+|ces\s+)(?:[^\s.!?,:;']+\s+){0,3}?(?:d'\s?|de\s+l'\s?)?)?" + _AI_TOOL_FR + r"\b")
+_AI_MEANS_AHEAD_FR = r"(?=(?:[^.!?]|\.(?=\d)){0,200}?" + _AI_MEANS_FR + r")"
+# … et avec l'IA comme moyen dans le même titre, avant ou après : pas un salaire (« Une infirmière gagne
+# 1 900 € »), pas un footballeur, pas un patron, pas un prix gagné à un tournoi.
 _EARN_CORE_FR = (_PERSON_FR + r"\s+(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|"
                  r"près\s+de\s+|jusqu'à\s+|environ\s+)?" + _MONEY + r")(?![^.]{0,80}(?:trimestre|semestre|exercice|"
-                 r"par action|en bourse|à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats))")
-_EARN_FR = (r"(?:" + _EARN_CORE_FR + _AI_AHEAD_FR + r"|\b" + _AI_TOOL_FR + r"\b[^.!?]{0,100}?" + _EARN_CORE_FR + r")")
+                 r"par action|en bourse|à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats|"
+                 r"coupe du monde|tournoi|championnat|loto|loterie|concours|jeu télévisé))")
+_EARN_FR = (r"(?:" + _EARN_CORE_FR + _AI_MEANS_AHEAD_FR + r"|" + _AI_MEANS_FR + r"[^.!?]{0,100}?" + _EARN_CORE_FR + r")")
 # Un âge, seulement pour UNE personne (« un ado de 14 ans », « une étudiante âgée de 20 ans »,
 # « À 17 ans, elle… » en tout début de titre), et seulement avec, dans la même phrase, une audience,
 # une création faite avec l'IA, ou de l'argent GAGNÉ avec l'IA (un montant après « gagne », « a fait »,
@@ -209,9 +217,9 @@ _AGE_SIGNAL_WORDS_FR = (r"(?:\b(?:abonnés|followers|vues|viral\w*|buzz|cartonne
                         r"(?:l'\s?|une?\s+|des\s+)?" + _AI_TOOL_FR + r"\b)")
 # Le montant seulement APRÈS l'âge : essayé à chaque chiffre d'un titre, il serait trop lent.
 _AGE_FR = (r"(?:" + _AGE_ONE_FR + r"(?=[^.!?]{0,150}?" + _AGE_SIGNAL_WORDS_FR + r")|" +
-           _AGE_ONE_FR + r"(?=[^.!?]{0,150}?" + _AGE_MONEY_FR + r")" + _AI_AHEAD_FR + r"|" +
+           _AGE_ONE_FR + r"(?=[^.!?]{0,150}?" + _AGE_MONEY_FR + r")" + _AI_MEANS_AHEAD_FR + r"|" +
            _AGE_SIGNAL_WORDS_FR + r"[^.!?]{0,150}?" + _AGE_ONE_FR + r"|" +
-           _AGE_MONEY_FR + _AI_AHEAD_FR + r"[^.!?]{0,150}?" + _AGE_ONE_FR + r")")
+           _AGE_MONEY_FR + _AI_MEANS_AHEAD_FR + r"[^.!?]{0,150}?" + _AGE_ONE_FR + r")")
 # Une audience, seulement celle d'un créateur : « son compte TikTok », « cette chaîne YouTube »
 # (ou un compte « 100 % IA »), un créateur ou une influenceuse (au singulier), « il/elle … abonnés …
 # l'IA », « abonnés sur sa chaîne ». Jamais une plateforme, une entreprise ou une institution
@@ -305,6 +313,9 @@ _PERSON_EN = (r"(?:I|I'm|he|she|teens?|teenagers?|student|moms?|dads?|mothers?|f
               r"influencer|YouTuber|freelancer|retiree|grandmas?|grandpas?|nurse|teacher|"
               r"(?:this|a|an|one)\s+(?:man|woman|guy|girl|boy|dad|mom|teen|student|creator|retiree|nurse|teacher)|"
               r"\d{1,2}[- ]year[- ]olds?)")
+# L'IA comme moyen, en anglais : « with AI », « using ChatGPT », « built by Claude », « selling AI art ».
+_AI_MEANS_EN = (r"\b(?:with|using|thanks\s+to|via|by|from|(?!(?:during|being|\w*thing)\b)\w+ing)\s+(?:(?:an?|the|his|her|their|my|its)\s+)?"
+                r"(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b")
 # Une audience, ou l'IA : un montant seul ne suffit pas (« made $3 million at the Fortnite World Cup »).
 _EN_SIGNAL = (r"(?:\b(?:followers|subscribers)\b|\bwent viral\b|"
               r"\b(?:with|using)\s+(?:AI|ChatGPT|" + _CLAUDE + r"|Gemini|Midjourney)\b)")
@@ -336,12 +347,12 @@ _PILLAR_STORY_PARTS = [
     r"(?:k|m|million|thousand)?\s+(?:followers|subscribers)\b|"
     r"(?:'s\b|\s+(?:gained|grew|built|builds|made|makes|earns?|earned|created|launched|coded|sold)\b)"
     r"(?=[^.!?]{0,150}?" + _EN_SIGNAL + r"))",
-    # De l'argent gagné par une personne (pas « Nvidia makes $30bn »), avec l'IA dans la même phrase,
-    # avant ou après (pas « She earned $40,000 on Jeopardy », « He made $2 million selling NFTs »).
+    # De l'argent gagné par une personne (pas « Nvidia makes $30bn »), avec l'IA comme moyen dans la même
+    # phrase, avant ou après (pas « She earned $40,000 on Jeopardy », « He made $2 million selling NFTs »,
+    # « A nurse earns $90,000 a year, but AI could change that »).
     r"\b" + _PERSON_EN + r"\s+(?:\w+\s+){0,2}?(?:makes?|made|earns?|earned|brings? in|pulls? in)\s+"
-    r"(?:over |more than |nearly |about |up to )?[$£€]\s?\d[\d.,]*(?=[^.!?]{0,150}?\b(?:" + _AI_TOOL + r"|" +
-    _AI_TOOL_FR + r")\b)",
-    r"\b(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b[^.!?]{0,100}?\b" + _PERSON_EN + r"\s+(?:\w+\s+){0,2}?"
+    r"(?:over |more than |nearly |about |up to )?[$£€]\s?\d[\d.,]*(?=[^.!?]{0,150}?" + _AI_MEANS_EN + r")",
+    _AI_MEANS_EN + r"[^.!?]{0,100}?\b" + _PERSON_EN + r"\s+(?:\w+\s+){0,2}?"
     r"(?:makes?|made|earns?|earned|brings? in|pulls? in)\s+(?:over |more than |nearly |about |up to )?[$£€]\s?\d",
     r"\bhow (?:I|she|he) (?:built|made|makes|grew|uses?|used|turned|earns?|earned)\b[^.!?]{0,80}?"
     r"\b" + _AI_TOOL + r"\b",

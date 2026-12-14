@@ -135,3 +135,42 @@ def test_a_price_forecast_from_a_study_is_news(settings, state):
     assert _hub(settings, state)._blocked_reason(_item(title)) is None
     assert _fr(title) >= 1.0
     assert _en(title) >= 1.0
+
+
+# ---------------------------------------------------------------------------
+# 4. De l'argent : seulement gagné AVEC l'IA (« avec », « grâce à », « en vendant des images IA »),
+#    pas un salaire ou un prix avec l'IA citée à côté, ni « sans IA »
+# ---------------------------------------------------------------------------
+MONEY_AI_NEARBY = [
+    "Une infirmière gagne 1 900 € par mois : l'IA va-t-elle changer son métier ?",
+    "Un enseignant gagne 2 500 € net, l'IA pourrait-elle le remplacer ?",
+    "Kylian Mbappé : il gagne 6 millions d'euros par mois et investit dans l'IA",
+    "A nurse earns $90,000 a year, but AI could change that",
+    "Grâce à l'IA, un ado de 16 ans a gagné 3 millions de dollars à la Coupe du monde de Fortnite",
+    "Un ado de 14 ans gagne 250 000 $ avec ce simple stratagème, sans IA",
+    "A teacher earns $60,000 a year during the AI boom",
+]
+MONEY_WITH_AI = [
+    "Elle gagne 5 000 € par mois sur Etsy en vendant des images Midjourney",
+    "Grâce aux outils d'IA, elle gagne 3 000 € par mois",
+    "Avec ChatGPT, ce retraité gagne 2 000 € par mois",
+    "Ce créateur gagne 10 000 € par mois grâce à ses vidéos faites par IA",
+    "Un ado de 15 ans gagne 20 000 € avec son appli d'IA",
+    "Il gagne 8 000 € par mois en créant des vidéos avec Sora",
+    "Elle gagne 2 000 € par mois avec des livres de coloriage IA",
+    "He earns $4,000 a month thanks to ChatGPT",
+    "Thanks to AI, this mom earns $3,000 a month",
+    "He makes $10,000 a month from AI-generated books",
+    "She makes $8,000 a month with her AI art shop",
+]
+
+
+@pytest.mark.parametrize("title", MONEY_AI_NEARBY)
+def test_money_with_ai_only_nearby_is_not_a_lesson(title):
+    assert not sources.is_pillar(_item(title))
+    assert not sources.is_pillar(_item("Rien", title))
+
+
+@pytest.mark.parametrize("title", MONEY_WITH_AI)
+def test_money_earned_with_ai_is_a_lesson(title):
+    assert sources.is_pillar(_item(title))
