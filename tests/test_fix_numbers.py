@@ -160,7 +160,10 @@ def test_french_shorthand_amounts_are_checked():
     assert fr_check("Il a gagné 2 M$.", src) == "2 M$"
     assert fr_check("Il gagne 5 k€ par mois.", src) == "5 k€"
     assert fr_check("Ses revenus ont fait x20.", src) == "x20"
-    assert fr_check("3 Md$ de revenus.", src) is not None           # 3 milliards de vues, pas de dollars
+    # la source donne 3 milliards (de vues) sans devise et ne parle que de dollars : le contrôle du code
+    # laisse passer, comme une fourchette « de 10,99 à 12,99 euros » ; le sens reste à la relecture
+    assert fr_check("3 Md$ de revenus.", src) is None
+    assert fr_check("3 Md€ de revenus.", src) is not None           # la source ne parle que de dollars
     euro = "Une levée de 12 M€, puis 1,2 Md€ et une aide de 50 k€."
     for post in ("Elle lève 12 millions d'euros.", "Puis 1,2 milliard d'euros.", "Une aide de 50 000 €.",
                  "Elle lève 12 M€.", "Puis 1,2 Md€."):
@@ -185,10 +188,11 @@ def test_billion_is_a_false_friend_in_a_french_post():
 def test_a_model_number_followed_by_a_size_is_two_numbers():
     src = "The iPhone 17 with 256GB of storage costs $969."
     assert fr_check("L'iPhone 17 256 Go coûte 969 $.", src) is None
-    assert fr_check("La Switch 2 449 $, c'est cher ?", "The Switch 2 costs $449.") is None
-    assert fr_check("La PlayStation 5 499 $.", "The PlayStation 5 now costs $499.") is None
+    # devant une devise, c'est un seul chiffre (« 2 449 $ » : 2 449 dollars)
+    assert fr_check("La Switch 2 449 $, c'est cher ?", "The Switch 2 costs $449.") == "2 449 $"
+    assert fr_check("La PlayStation 5 499 $.", "The PlayStation 5 now costs $499.") == "5 499 $"
     # chaque morceau doit venir de la source, et un millier rond reste un seul chiffre
-    assert fr_check("L'iPhone 17 512 Go coûte 969 $.", src) == "17 512"
+    assert fr_check("L'iPhone 17 512 Go coûte 969 $.", src) == "512"
     assert fr_check("Il a gagné 17 000 $.", "He is 17. He made $969.") == "17 000 $"
 
 

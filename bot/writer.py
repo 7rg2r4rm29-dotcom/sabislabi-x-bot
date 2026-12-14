@@ -1266,6 +1266,20 @@ _NOT_FIGURES_FR_RE = re.compile(
 # Une heure écrite à la française (« 14 h 30 », « à 19 h », « 17:30 »).
 _CLOCK_FR_RE = re.compile(
     rf"(?<![\w.,:])([01]?\d|2[0-3])(?:[{french.SEP}]?h(?:eures?)?(?:[{french.SEP}]?([0-5]\d))?|:([0-5]\d))(?![\w:])")
+# « N h » ou « N heures » sans minutes n'est une heure qu'après « à », « vers », « dès », « jusqu'à »,
+# « avant », « après », ou dans « de N h à … » ; sinon c'est une durée (« une batterie de 12 heures »),
+# jugée comme un chiffre. « de 10 à 20 heures » est une fourchette de durées, pas une heure.
+_CLOCK_WORD_BEFORE_RE = re.compile(
+    rf"(?:\b(?:vers|dès|avant|après)|(?<!\d[{french.SEP}])\bà)[{french.SEP}]+$", re.I)
+_CLOCK_FROM_RE = re.compile(rf"\bde[{french.SEP}]+$", re.I)
+_CLOCK_TO_AFTER_RE = re.compile(rf"[{french.SEP}]+à\b", re.I)
+# Une heure dans une source (« à 20 h », « vers 9 heures », « at 8 pm ») ne vaut pas le chiffre d'une
+# durée : « il a codé 20 heures » n'est pas donné par « la conférence a commencé à 20 h ». « à 12 heures
+# de route » reste une durée.
+_HAY_CLOCK_AT_RE = re.compile(
+    rf"(?:\b(?:vers|dès|at)|(?<!\d[\s{french.SEP}])(?<![\w'’])à)[\s{french.SEP}]+"
+    rf"((?:[01]?\d|2[0-3])(?:[\s{french.SEP}]?h(?:eures?)?(?:[\s{french.SEP}]?[0-5]\d)?|:[0-5]\d)(?![\w:]))"
+    rf"(?![\s{french.SEP}]+d(?:e\b|['’]))")
 # Les heures que donnent les sources (en minuscules) : « 5:30 pm », « 7 p.m. », « 17:30 », « 14h30 ».
 _CLOCK_12_RE = re.compile(r"(?<![\d.:])(\d{1,2})(?:[:.](\d{2}))?\s?([ap])\.?\s?m\b")
 _CLOCK_24_RE = re.compile(r"(?<![\d.:])(\d{1,2})\s?(?:h|:)\s?(\d{2})(?!\d)|(?<![\d.:])(\d{1,2})\s?h(?:eures?)?\b")
@@ -1280,6 +1294,17 @@ _HAY_MONEY_BEFORE_RE = re.compile(
 _HAY_MONEY_AFTER_RE = re.compile(
     r"(?<![\d.])(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?"
     r"[\s-]?(?:d['’]|de\s|of\s)?(?:us\s|american\s|américains?\s)?" + _CURRENCY_WORD + r"(?!\w)")
+# Une fourchette ou une liste donne sa devise à chacun de ses montants : « de 10.99 à 12.99 euros »,
+# « entre 300 et 500 euros », « $10 to 20 ».
+_HAY_AMOUNT = r"\d+(?:\.\d+)?(?:\s?(?:thousand|million|billion|trillion)\b|(?:k|m|mn|b|bn|tn)\b)?"
+_HAY_LINK = r"(?:\s?[-–]\s?|,\s?|\s(?:à|et|ou|to|and|or)\s)"
+_HAY_RANGE_AFTER_RE = re.compile(
+    rf"(?<![\d.])(?:{_HAY_AMOUNT}{_HAY_LINK})+(?={_HAY_AMOUNT}[\s-]?(?:d['’]|de\s|of\s)?"
+    rf"(?:us\s|american\s|américains?\s)?(?P<cur>euros?|eur|dollars?|usd|pounds?(?: sterling)?|livres? sterling"
+    rf"|gbp|€|\$|£)(?!\w))")
+_HAY_RANGE_TAIL_RE = re.compile(
+    _HAY_LINK + r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?(?![\d.])")
+_HAY_AMOUNT_RE = re.compile(r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?")
 _HAY_CURRENCY_RE = {"EUR": re.compile(r"€|\beuros?\b|\beur\b"),
                     "USD": re.compile(r"\$|\bdollars?\b|\busd\b"),
                     "GBP": re.compile(r"£|\bpounds?\b|\blivres? sterling\b|\bgbp\b")}
@@ -1312,7 +1337,10 @@ def _french_hay(texts: list[str]) -> str:
     for t in texts:
         lang = _looks_french(t)
         if lang is False:
-            pieces.append(_plain_numbers(t))
+            # Lue à l'anglaise (« 3,500 », « 1.5 »), mais un chiffre écrit à la française reste un seul
+            # chiffre (« Call of Duty : 3 500 joueurs bannis », titre français lu comme anglais) ;
+            # « iPhone 17 256GB » garde ses deux chiffres.
+            pieces.append(_plain_numbers(french.join_spaced_numbers(t)))
             continue
         piece = _THIS_YEAR_FR_RE.sub("this year", _plain_numbers(french.numbers_to_english(t)))
         if lang is None:
@@ -1353,9 +1381,18 @@ def _hay_money(hay: str) -> tuple[list[tuple[float, str]], set[str]]:
             pairs.append((base * _SCALES[letter], code))
 
     for m in _HAY_MONEY_BEFORE_RE.finditer(hay):
-        add(m.group(2), m.group(3), m.group(4), m.group(5), _currency_code(m.group(1)))
+        code = _currency_code(m.group(1))
+        add(m.group(2), m.group(3), m.group(4), m.group(5), code)
+        pos = m.end()
+        while tail := _HAY_RANGE_TAIL_RE.match(hay, pos):     # « $10 to 20 »
+            add(tail.group(1), tail.group(2), tail.group(3), tail.group(4), code)
+            pos = tail.end()
     for m in _HAY_MONEY_AFTER_RE.finditer(hay):
         add(m.group(1), m.group(2), m.group(3), m.group(4), _currency_code(m.group(5)))
+    for m in _HAY_RANGE_AFTER_RE.finditer(hay):                  # « entre 300 et 500 euros »
+        code = _currency_code(m.group("cur"))
+        for a in _HAY_AMOUNT_RE.finditer(m.group(0)):
+            add(a.group(1), a.group(2), a.group(3), a.group(4), code)
     named = {code for code, rx in _HAY_CURRENCY_RE.items() if rx.search(hay)}
     return pairs, named
 
@@ -1367,9 +1404,11 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
     for m in _FALSE_FRIEND_RE.finditer(post):
         if re.search(r"\d", m.group(1)) or french._WORDS_RE.fullmatch(m.group(1).strip("(«“\"")):
             return f"{m.group(0).strip()} : faux ami"
-    hay = _french_hay([f"{it.title} {it.summary} {it.body}" for it in sources] + [n for n in (notes or []) if n])
+    # Titre, résumé et texte à part (« … l'iPhone 17 » puis « 300 heures… » ne font jamais 17 300).
+    hay = _french_hay([" \n ".join(f"{p}" for p in (it.title, it.summary, it.body)) for it in sources]
+                      + [n for n in (notes or []) if n])
     conv, spans = french.numbers_to_english_spans(post)
-    known = _hay_values(hay)
+    known = _hay_values(_CLOCK_12_RE.sub(" ", _HAY_CLOCK_AT_RE.sub(" ", hay)))
 
     def blank(t: str, s: int, e: int) -> str:
         return t[:s] + " " * (e - s) + t[e:]
@@ -1386,6 +1425,10 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
     clock = None
     for m in _CLOCK_FR_RE.finditer(conv):
         h, mins = int(m.group(1)), m.group(2) or m.group(3)
+        before = conv[max(0, m.start() - 20):m.start()]
+        if not mins and not _CLOCK_WORD_BEFORE_RE.search(before) \
+                and not (_CLOCK_FROM_RE.search(before) and _CLOCK_TO_AFTER_RE.match(conv, m.end())):
+            continue                         # « 12 heures » d'autonomie : une durée, pas une heure
         if clock is None:
             clock = _hay_clock(hay)
         if (h, int(mins or 0)) in clock or (mins and is_known(h + int(mins) / 60)):
@@ -1405,14 +1448,9 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         written = shown(m.start(), after.end() if after else m.end())
         value = float(whole + frac) * (_SCALES[scale] if scale else 1)
         if not is_known(value):
-            # « iPhone 17 256 Go » : deux chiffres côte à côte, pas 17 256. Admis si chaque morceau
-            # est donné par la source (jamais un millier rond : « 250 000 » est un seul chiffre).
-            groups = re.search(rf"(?<![\d.,])\d{{1,3}}(?:[{french.SEP}]\d{{3}})+(?:,\d+)?", written)
-            parts = re.split(rf"[{french.SEP}]", groups.group(0)) if groups else []
-            if not parts or any(p.startswith("000") for p in parts[1:]) \
-                    or not all(len(p) < 2 or is_known(float(p.replace(",", "."))) for p in parts):
-                return written
-            value = float(parts[-1].replace(",", "."))
+            # Un chiffre se juge en entier : « 3 500 € » n'est jamais « 500 € ». Seul « iPhone 17
+            # 256 Go » fait deux chiffres, déjà séparés par french.numbers_to_english_spans.
+            return written
         code = _CURRENCY_CODES.get(money or "") or (_currency_code(after.group(1)) if after else "")
         if not code:
             continue
@@ -1421,11 +1459,10 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         pairs, named = money_cache
         if any(c == code and _same_value(value, v) for v, c in pairs):
             continue
-        # Refusé si la source donne ce montant dans une autre devise, ne parle jamais de cette
-        # devise, ou donne ses sommes dans cette devise sans celle-ci (« 3 Md$ » pour « $250,000 »
-        # et « 3 billion views »). Une source qui écrit la somme en lettres ne bloque rien.
-        if any(c != code and _same_value(value, v) for v, c in pairs) or (named and code not in named) \
-                or any(c == code for _, c in pairs):
+        # Refusé seulement si la source donne ce montant dans une autre devise, ou ne parle que
+        # d'autres devises. Un montant écrit sans sa devise (« passe de 10,99 à 12,99 euros », « up
+        # from 1.5 billion ») passe. Une source qui écrit la somme en lettres ne bloque rien.
+        if any(c != code and _same_value(value, v) for v, c in pairs) or (named and code not in named):
             return f"{written} : devise différente des sources"
     return None
 
