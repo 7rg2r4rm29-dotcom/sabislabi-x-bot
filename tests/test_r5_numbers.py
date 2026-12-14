@@ -126,3 +126,28 @@ def test_an_audience_with_a_platform_name_never_backs_money(post, src, shown):
 ])
 def test_amounts_and_audiences_given_by_the_source_still_pass(post, src):
     assert fr_check(post, src) is None
+
+
+# ---------------------------------------------------------------------------
+# 3 — un post qui commence par le nom du produit (que la source écrit devant le même chiffre)
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("post, src", [
+    ("Switch 2 256 Go : Nintendo double le stockage.", "La Switch 2 a 256 Go de stockage."),
+    ("Pixel 10 128 Go : le prix chute.", "Le Pixel 10 en version 128 Go baisse."),
+    ("Nintendo lance sa console. Switch 2 256 Go : 469 €.", "La Switch 2 a 256 Go et coûte 469 euros."),
+    ("Galaxy S26 512 Go : moins cher.", "Le Galaxy S26 512 Go baisse."),
+])
+def test_a_post_opening_with_the_product_name_passes(post, src):
+    assert fr_check(post, src) is None
+
+
+@pytest.mark.parametrize("post, src, shown", [
+    ("Switch 3 256 Go : Nintendo double le stockage.", "La Switch 2 a 256 Go de stockage.", "3 256"),
+    ("Switch 2 512 Go : Nintendo double le stockage.", "La Switch 2 a 256 Go de stockage.", "2 512"),
+    ("Désormais 2 500 Go offerts.", "Désormais 500 Go offerts aux abonnés.", "2 500"),
+    ("Free 3 500 Go.", "Free offre 500 Go.", "3 500"),
+    ("Total 3 500 Go.", "Total 500 Go.", "3 500"),
+    ("Pixel 1 128 Go : le prix chute.", "Le Pixel 10 en version 128 Go baisse.", "1 128"),
+])
+def test_a_sentence_initial_word_without_the_same_pair_is_still_one_number(post, src, shown):
+    assert fr_check(post, src) == shown

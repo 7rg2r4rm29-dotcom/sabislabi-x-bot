@@ -174,11 +174,14 @@ _NOT_MODEL_NAMES = frozenset(
     "disney spotify youtube tiktok instagram facebook whatsapp".split())
 
 
-def _product_word(word: str, start: int, text: str) -> bool:
-    """Un nom de produit devant un numéro (« iPhone », « Pixel », « Switch »), jamais un mot courant."""
+def _product_word(word: str, start: int, text: str, sourced: bool = False) -> bool:
+    """Un nom de produit devant un numéro (« iPhone », « Pixel », « Switch »), jamais un mot courant.
+    `sourced` (pour un post) : la source écrit ce mot juste devant le même chiffre ; il compte alors
+    aussi en tête de phrase (« Switch 2 256 Go : … »)."""
     if not re.search(r"[A-Z]", word) or re.search(r"\d", word) or word.lower() in _NOT_MODEL_NAMES:
         return False
-    if word[0].isupper() and not re.search(r"[A-Z]", word[1:]) and _SENTENCE_START_RE.search(text, max(0, start - 20), start):
+    if not sourced and word[0].isupper() and not re.search(r"[A-Z]", word[1:]) \
+            and _SENTENCE_START_RE.search(text, max(0, start - 20), start):
         return False                         # « Désormais », « Free » en tête de phrase
     return True
 
@@ -193,9 +196,12 @@ def _model_split(m: re.Match, pairs: set[tuple[str, str]] | None = None) -> bool
     if glued:
         return glued.group(1).lower() != "x"           # « PS5 825 Go » ; « x2 » est un multiplicateur
     name = _MODEL_NAME_RE.search(m.string, max(0, m.start() - 40), m.start())
-    if not name or not _product_word(name.group(1), name.start(1), m.string):
+    if not name:
         return False
-    return pairs is None or (name.group(1).lower(), block.group(1)) in pairs
+    sourced = pairs is not None and (name.group(1).lower(), block.group(1)) in pairs
+    if not _product_word(name.group(1), name.start(1), m.string, sourced):
+        return False
+    return pairs is None or sourced
 
 
 _NAME_NUMBER_RE = re.compile(rf"(?<![\w-])([^\W\d_][\w-]*)[{SEP}]+(\d{{1,3}})(?![\d]|[.,]\d)")
