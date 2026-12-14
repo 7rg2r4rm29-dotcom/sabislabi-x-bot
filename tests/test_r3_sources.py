@@ -406,3 +406,9 @@ def test_long_runs_of_numbers_stay_fast():
         sources._SHOPPING_RE.search(text)
         sources._WAS_PRICE_RE.search(text)
         assert time.perf_counter() - start < 0.5
+
+
+@pytest.mark.parametrize("title", ["Tesla says they made $2 billion from robotaxis",
+                                   "Analysts say they earned $5 million last year"])
+def test_they_is_not_a_person_for_earnings(title):
+    assert not sources.is_pillar(_item(title))

@@ -268,7 +268,7 @@ _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
 # audience avec l'IA, et les modes d'emploi. Lu sur le titre et le début du résumé (300 caractères).
 # Sert à réserver une part de la liste des threads et des vidéos du compte en français à ces
 # histoires, rares, qui restent bonnes une semaine (top_for("lesson", …)).
-_PERSON_EN = (r"(?:I|I'm|he|she|they|teens?|teenagers?|students?|moms?|dads?|mothers?|fathers?|creators?|"
+_PERSON_EN = (r"(?:I|I'm|he|she|teens?|teenagers?|students?|moms?|dads?|mothers?|fathers?|creators?|"
               r"influencers?|YouTubers?|freelancers?|retirees?|grandmas?|grandpas?|nurses?|teachers?|"
               r"(?:this|a|an|one)\s+(?:man|woman|guy|girl|boy|dad|mom|teen|student|creator|retiree|nurse|teacher)|"
               r"\d{1,2}[- ]year[- ]olds?)")
