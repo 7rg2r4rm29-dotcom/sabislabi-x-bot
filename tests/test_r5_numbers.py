@@ -151,3 +151,30 @@ def test_a_post_opening_with_the_product_name_passes(post, src):
 ])
 def test_a_sentence_initial_word_without_the_same_pair_is_still_one_number(post, src, shown):
     assert fr_check(post, src) == shown
+
+
+# ---------------------------------------------------------------------------
+# 4 — un groupe de la source n'est coupé qu'après des lettres collées ou un nom qu'elle écrit seul
+# devant le même chiffre
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("post, src, shown", [
+    ("Sosh offre 500 Go.", "Le nouveau forfait Sosh 1 500 Go arrive.", "500"),
+    ("Bouygues Telecom offre 500 Go.", "Le forfait Bouygues Telecom 1 500 Go coûte 20 euros.", "500"),
+    ("Le forfait offre 200 Go.", "Le forfait Red 1 200 Go arrive.", "200"),
+])
+def test_a_source_group_after_a_capitalised_word_stays_whole(post, src, shown):
+    assert fr_check(post, src) == shown
+
+
+@pytest.mark.parametrize("post, src", [
+    ("Sosh offre 1 500 Go.", "Le nouveau forfait Sosh 1 500 Go arrive."),
+    ("Le forfait Sosh 1 500 Go arrive.", "Le nouveau forfait Sosh 1 500 Go arrive."),
+    ("L'iPhone 17 256 Go est en vente.", "L'iPhone 17 256 Go est en vente."),
+    ("L'iPhone 17 avec 256 Go.", "L'iPhone 17 arrive. L'iPhone 17 256 Go coûte 969 euros."),
+    ("L'iPhone 17 256 Go coûte 969 €.", "L'iPhone 17 arrive. L'iPhone 17 256 Go coûte 969 euros."),
+    ("La PS5 a 825 Go.", "La PS5 825 Go revient."),
+    ("Le Galaxy S26 a 512 Go.", "Le Galaxy S26 512 Go baisse."),
+    ("L'iPhone 17 256 Go est vendu 969 $.", "The iPhone 17 256GB costs $969."),
+])
+def test_real_model_numbers_in_the_source_still_pass(post, src):
+    assert fr_check(post, src) is None
