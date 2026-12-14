@@ -276,3 +276,42 @@ def test_product_reviews_are_dropped(settings, state, title):
     reason = _hub(settings, state)._blocked_reason(_item(title))
     assert reason and reason.startswith("bon plan")
     assert sources.audience_factor(_item(title)) < 1.0
+
+
+# ---------------------------------------------------------------------------
+# 5. « N % de réduction sur » et « jusqu'à -N % » : une remise, pas une économie dans l'actu
+# ---------------------------------------------------------------------------
+DISCOUNTS = [
+    "30 % de réduction sur les AirPods Pro 3",
+    "Jusqu'à 50 % de réduction sur les TV Samsung",
+    "20 % de réduction sur les smartphones Xiaomi",
+    "Les AirPods Pro 3 avec 30 % de réduction chez Amazon",
+    "Profitez de 40 % de réduction sur le Galaxy S26",
+    "Les TV Samsung jusqu'à -50 %",
+    "Les TV Samsung jusqu'à -50 % !",
+    "Les TV Samsung jusqu'à -50 %.",
+    "Les TV Samsung (jusqu'à -50 %)",
+    "Réductions : les TV Samsung jusqu'à -50 %",
+]
+SAVINGS_NEWS = [
+    "L'IA permet 30 % de réduction sur la facture d'électricité des écoles",
+    "30 % de réduction sur les émissions grâce à l'IA",
+    "40 % de réduction sur les coûts de l'énergie dans les usines",
+    "La consommation baisse jusqu'à -50 %",
+    "La consommation d'eau des usines baisse jusqu'à -50 %",
+    "L'IA réduit la facture jusqu'à -30 %.",
+    "Une réduction de 30 % des émissions grâce à l'IA",
+]
+
+
+@pytest.mark.parametrize("title", DISCOUNTS)
+def test_discounts_are_dropped(settings, state, title):
+    reason = _hub(settings, state)._blocked_reason(_item(title))
+    assert reason and reason.startswith("bon plan")
+    assert sources.audience_factor(_item(title)) < 1.0
+
+
+@pytest.mark.parametrize("title", SAVINGS_NEWS)
+def test_savings_in_the_news_are_kept(settings, state, title):
+    assert _hub(settings, state)._blocked_reason(_item(title)) is None
+    assert sources.audience_factor(_item(title)) >= 1.0

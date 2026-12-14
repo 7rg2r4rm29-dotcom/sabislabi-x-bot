@@ -345,9 +345,20 @@ _SHOPPING_BLOCK_RE = re.compile(
     r"vaut-il|craquer|on\s+a\s+(?:essayé|testé))\b|"
     # Une remise : « -30 % sur… », « -30 % chez… », « 30 % de remise » (jamais « 10-20 % »).
     r"^\s*[-−]\s?\d+\s?%|(?<![\d.,])[-−]\s?\d+(?:[.,]\d+)?\s?%\s+(?:sur|chez)\b|\b\d+\s?%\s+de\s+remise\b|"
-    # « 30 % de réduction sur les AirPods » (mais « une réduction de 30 % des émissions » reste une
-    # actu), « Les TV Samsung jusqu'à -50 % » en fin de titre.
-    r"\b\d+(?:[.,]\d+)?\s?%\s+de\s+réduction\s+sur\b|\bjusqu['’]à\s+[-−]\s?\d+(?:[.,]\d+)?\s?%\s*$|"
+    # « 30 % de réduction sur les AirPods » : en début de titre, ou devant un produit, une marque ou
+    # un magasin (« sur les TV », « sur le Galaxy », « chez Amazon »). Jamais devant une facture, une
+    # consommation, des émissions ou des coûts (« L'IA permet 30 % de réduction sur la facture
+    # d'électricité »), ni « une réduction de 30 % des émissions ».
+    r"^\s*(?:jusqu['’]à\s+)?[-−]?\s?\d+(?:[.,]\d+)?\s?%\s+de\s+réduction\b(?!\s+(?:sur|de|des|du)\s+"
+    r"(?:(?:la|les|le|vos|votre|leurs?|ses|sa|son)\s+|l['’])?(?:factures?|consommations?|émissions|coûts?|"
+    r"énergie|prix\s+de\s+l['’]électricité|dépenses?|délais|pertes|déchets)\b)|"
+    r"\b\d+(?:[.,]\d+)?\s?%\s+de\s+réduction\s+(?:chez\s+\w|sur\s+(?:(?:les?|la|des|ce|cet|cette|ces|vos|votre|"
+    r"un|une)\s+|l['’])?(?:(?-i:(?:[A-Z]|i[A-Z])[\w+-]*)|(?:smartphones?|téléphones?|ordinateurs?|PC|écouteurs|"
+    r"casques?|montres?|aspirateurs?|téléviseurs?|consoles?|tablettes?|abonnements?|forfaits?)\b))|"
+    # « Les TV Samsung jusqu'à -50 % » en fin de titre (« ! », « . » ou « ) » permis après), jamais
+    # après une baisse (« La consommation baisse jusqu'à -50 % », « L'IA réduit la facture… »).
+    r"^(?![^\n]*\b(?:baiss\w*|réduit|réduisent|réduire|réduction\s+de|consommations?)\b)[^\n]*?"
+    r"\bjusqu['’]à\s+[-−]\s?\d+(?:[.,]\d+)?\s?%[\s!.)]*$|"
     # Une baisse de prix : « passent de 279 à 199 € chez Amazon », « tombe de 499 à 349 € » (une
     # hausse, « passe de 17,99 à 26,99 € », est écartée par _deal_hit).
     r"\b(?:tombe|tombent|chute|chutent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€|"
