@@ -297,3 +297,31 @@ def test_pillar_words_alone_get_no_boost(title):
 def test_a_real_how_to_keeps_its_boost_on_the_french_account():
     title = "Voici comment utiliser ChatGPT pour faire vos courses"
     assert _fr(title) == pytest.approx(sources.WOW_BOOST)
+
+
+# ---------------------------------------------------------------------------
+# 8. « jusqu'à -N % » : une baisse racontée par l'actu (facture, émissions, consommation) n'est pas
+#    une remise ; une baisse de prix d'un produit reste au moins freinée
+# ---------------------------------------------------------------------------
+SAVINGS_KEPT = [
+    "La facture d'électricité réduite jusqu'à -50 %",
+    "Les émissions de CO2 chutent jusqu'à -30 %",
+    "Ce frigo connecté consomme jusqu'à -40 %",
+    "L'État accorde 30 % de réduction sur les abonnements de transport",
+]
+
+
+@pytest.mark.parametrize("title", SAVINGS_KEPT)
+def test_savings_in_the_news_are_not_deals(settings, state, title):
+    assert _hub(settings, state)._blocked_reason(_item(title)) is None
+    assert sources.audience_factor(_item(title)) >= 1.0
+
+
+def test_a_product_price_drop_is_at_least_penalised():
+    title = "Les prix des AirPods baissent jusqu'à -40 %"
+    assert sources.audience_factor(_item(title)) == pytest.approx(sources.SHOPPING_PENALTY)
+
+
+def test_a_subscription_discount_is_still_a_deal(settings, state):
+    reason = _hub(settings, state)._blocked_reason(_item("30 % de réduction sur les abonnements Netflix"))
+    assert reason and reason.startswith("bon plan")

@@ -444,10 +444,14 @@ _SHOPPING_BLOCK_RE = re.compile(
     r"énergie|prix\s+de\s+l['’]électricité|dépenses?|délais|pertes|déchets)\b)|"
     r"\b\d+(?:[.,]\d+)?\s?%\s+de\s+réduction\s+(?:chez\s+\w|sur\s+(?:(?:les?|la|des|ce|cet|cette|ces|vos|votre|"
     r"un|une)\s+|l['’])?(?:(?-i:(?:[A-Z]|i[A-Z])[\w+-]*)|(?:smartphones?|téléphones?|ordinateurs?|PC|écouteurs|"
-    r"casques?|montres?|aspirateurs?|téléviseurs?|consoles?|tablettes?|abonnements?|forfaits?)\b))|"
+    r"casques?|montres?|aspirateurs?|téléviseurs?|consoles?|tablettes?|abonnements?|forfaits?)\b)"
+    # pas une aide publique : « 30 % de réduction sur les abonnements de transport »
+    r"(?!\s+(?:de|d['’]|aux?)\s*(?:transports?|trains?|bus|métro|vélos?|TER|TGV|Navigo)\b))|"
     # « Les TV Samsung jusqu'à -50 % » en fin de titre (« ! », « . » ou « ) » permis après), jamais
-    # après une baisse (« La consommation baisse jusqu'à -50 % », « L'IA réduit la facture… »).
-    r"^(?![^\n]*\b(?:baiss\w*|réduit|réduisent|réduire|réduction\s+de|consommations?)\b)[^\n]*?"
+    # après une baisse (« La consommation baisse jusqu'à -50 % », « L'IA réduit la facture… », « La
+    # facture réduite… », « Les émissions chutent… », « Ce frigo consomme… »).
+    r"^(?![^\n]*\b(?:baiss\w*|réduit\w*|réduis\w*|réduire|réduction\s+de|consomm\w*|chut\w*|émissions|"
+    r"factur\w*)\b)[^\n]*?"
     r"\bjusqu['’]à\s+[-−]\s?\d+(?:[.,]\d+)?\s?%[\s!.)]*$|"
     # Une baisse de prix : « passent de 279 à 199 € chez Amazon », « tombe de 499 à 349 € » (une
     # hausse, « passe de 17,99 à 26,99 € », est écartée par _deal_hit).
@@ -469,6 +473,10 @@ _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|perce
                           # … et en français : un comparatif, un prix réduit, un prix qui tombe.
                           r"\b(?:comparatif|à\s+prix\s+(?:réduit|mini))\b|"
                           r"\b(?:tombe|tombent|chute|chutent)\s+à\s+\d[\d\s.,]*€|"
+                          # « Les prix des AirPods baissent jusqu'à -40 % » : le prix d'un produit.
+                          r"\bprix\s+(?:des?|du|de\s+la|de\s+l['’])\s*(?:(?-i:(?:[A-Z]|i[A-Z])[\w+-]*)|smartphones?|"
+                          r"téléphones?|ordinateurs?|PC|écouteurs|casques?|montres?|aspirateurs?|téléviseurs?|TV|"
+                          r"consoles?|tablettes?)[^\n]{0,40}?\bbaiss\w*\s+jusqu['’]à\s+[-−]?\s?\d+(?:[.,]\d+)?\s?%|"
                           # « à 699 € au lieu de 899 € », « : 699 € (au lieu de 899 €) », en début de titre,
                           # ou avec un magasin, une promo, des soldes (seulement une baisse : voir
                           # _deal_hit). Jamais une économie racontée par l'actu : « Ce robot coûte 20 000 €
