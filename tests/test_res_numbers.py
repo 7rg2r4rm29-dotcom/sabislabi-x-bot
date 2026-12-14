@@ -115,3 +115,24 @@ def test_a_different_currency_is_still_refused():
         == "300 $ : devise différente des sources"
     assert fr_check("Il a gagné 250 000 €.", "Teen made $250,000 with an AI app") \
         == "250 000 € : devise différente des sources"
+
+
+# ---------------------------------------------------------------------------
+# 3 — un numéro de modèle dans une source française ; titre, résumé et texte jamais collés
+# ---------------------------------------------------------------------------
+def test_a_model_number_in_a_french_source():
+    src = "Apple lance l'iPhone 17 256 Go, vendu 1 329 euros en France dans les boutiques."
+    assert fr_check("L'iPhone 17 est vendu 1 329 euros.", src) is None
+    assert fr_check("L'iPhone 17 256 Go est vendu 1 329 €.", src) is None
+    assert fr_check("Il a 256 Go.", src) is None
+    assert fr_check("Il coûte 329 euros.", src) == "329 euros"
+    assert fr_check("La PS5 a 825 Go.", "Sony : la PS5 825 Go est vendue 499 euros en France, selon la marque.") \
+        is None
+
+
+def test_title_summary_and_body_are_never_fused():
+    assert fr_check("L'iPhone 17 coûte 1 329 €.",
+                    ("Apple dévoile l'iPhone 17", "256 Go de stockage pour 1 329 euros, selon la marque.")) is None
+    assert fr_check("Un ado de 17 ans a codé 300 heures.",
+                    ("Un ado de 17", "300 heures de code pour son appli, d'après lui.")) is None
+    assert fr_check("Il a 25 ans.", ("Il a 25", "", "300 heures de code pour son appli, d'après lui.")) is None

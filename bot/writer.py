@@ -1387,7 +1387,9 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
     for m in _FALSE_FRIEND_RE.finditer(post):
         if re.search(r"\d", m.group(1)) or french._WORDS_RE.fullmatch(m.group(1).strip("(«“\"")):
             return f"{m.group(0).strip()} : faux ami"
-    hay = _french_hay([f"{it.title} {it.summary} {it.body}" for it in sources] + [n for n in (notes or []) if n])
+    # Titre, résumé et texte à part (« … l'iPhone 17 » puis « 300 heures… » ne font jamais 17 300).
+    hay = _french_hay([" \n ".join(f"{p}" for p in (it.title, it.summary, it.body)) for it in sources]
+                      + [n for n in (notes or []) if n])
     conv, spans = french.numbers_to_english_spans(post)
     known = _hay_values(hay)
 
