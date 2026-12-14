@@ -394,9 +394,30 @@ _PILLAR_TROUBLE_RE = re.compile(
     r"lost(?!\s+(?:his|her|their|my)\s+(?:job|work)\b)|loses|losing|banned|sued|suing|lawsuit|scam\w*)\b", re.I)
 
 
+# Jamais de bonus « formation » pour la bourse, le trading, la crypto ou les placements, même quand
+# l'IA y est (« Il gagne 2 000 € par mois en tradant avec l'IA », « devenu millionnaire grâce à l'IA en
+# achetant des ETF ») : le compte raconte ce qu'une personne a gagné AVEC l'IA, jamais en investissant
+# ni en spéculant (limite dite au propriétaire le 03/12/2026). Ce test ne fait que retirer un bonus.
+_PILLAR_MARKET_RE = re.compile(
+    r"(?i)\btrading\b(?!\s+cards?\b)|\btrad(?:ant|ent|ez|ons|é|ée|ées|és|er|ers|e|es|ed)\b"
+    r"(?!\s+(?:wars?|shows?|schools?|deals?|unions?|fairs?)\b|-in\b)|\bsp[ée]cul\w*|\bETFs?\b|\bNasdaq\b|\bWall\s+Street\b|"
+    r"\bmarchés?\s+financiers?\b|\bforex\b|\bdividend\w*|\bmeme\s?coins?\b|\bNFTs?\b|\bcrypto\w*|\bbitcoins?\b|"
+    r"\bethereum\b|\baltcoins?\b|\b(?:en|la)\s+bourse\b|\bactions?\s+(?:en\s+bourse|de\s+(?:la\s+)?bourse|d'entreprises?|"
+    r"de\s+sociétés?|Nvidia|Tesla|Apple|Microsoft|Google|Alphabet|Amazon|Meta|Palantir|AMD)\b|"
+    r"\bstock\s+(?:market|picks?|trading|portfolio|tips?|boom)\b|\bpenny\s+stocks?\b|\b(?:AI|IA)\s+stocks\b(?!\s+(?:photos?|images?|footage|videos?))|"
+    r"\b(?:AI|IA)\s+boom\b|\bbulle\s+(?:de\s+l'IA|financière|spéculative|de\s+l'intelligence\s+artificielle)\b|"
+    r"\b(?:buy|buys|bought|buying|pick|picks|picked|picking)\s+(?:\w+\s+)?(?:stocks|shares)\b|\bshares\s+(?:of|in)\b|"
+    r"\b(?:buy|buys|bought|buying|achet\w*)\s+(?:des\s+actions\s+)?(?:Nvidia|Tesla|Palantir|AMD|bitcoins?|ethereum)\b|"
+    r"\binvest\w*\s+(?:en\s+bourse|dans\s+(?:des|les)\s+(?:actions|cryptos?|bitcoins?)|in\s+(?:stocks|shares|crypto\w*|"
+    r"bitcoin|the\s+stock\s+market))\b|\bplacements?\s+financiers?\b|"
+    r"\bmis(?:ant|é|ée|er)\s+sur\s+(?:les\s+|des\s+|le\s+)?(?:meme\s?coins?|cryptos?|actions|bitcoins?)\b")
+
+
 def _pillar_in(text: str) -> bool:
     """Vrai si ce texte (un titre, ou le début d'un résumé) raconte le second pilier."""
     text = (text or "").replace("’", "'")
+    if _PILLAR_MARKET_RE.search(text):
+        return False
     if _PILLAR_HOWTO_RE.search(text) and not _HOWTO_VETO_RE.search(text):
         return True
     return bool(_PILLAR_STORY_RE.search(text)) and not _PILLAR_TROUBLE_RE.search(text)
@@ -416,8 +437,25 @@ def is_pillar(item: NewsItem) -> bool:
 # année ni « Covid-19 » (« COVID-19 », « H5N1 » : la casse ne compte pas).
 _PRODUCT_WORD = r"(?:[A-Z][\w+-]*|i[A-Z][\w+-]*|\d[\w+-]*)"
 _PRODUCT_MODEL = r"(?!(?:19|20)\d\d\b)(?!(?i:covid|h5n\d))(?:[A-Z][A-Za-z+-]*\d[\w+-]*|i[A-Z][A-Za-z+-]*\d[\w+-]*|\d[\w+-]*)"
-_PRODUCT_NAME = (r"(?-i:(?:" + _PRODUCT_WORD + r"\s+){0,6}" + _PRODUCT_MODEL + r"(?:\s+" + _PRODUCT_WORD +
-                 r"){0,4})")
+# « Covid » ou « H5N1 » n'importe où dans le nom (« Test Covid 19 : … ») : jamais un produit.
+_PRODUCT_NAME = (r"(?![^:\n]*?\b(?i:covid|h5n\d))(?-i:(?:" + _PRODUCT_WORD + r"\s+){0,6}" + _PRODUCT_MODEL +
+                 r"(?:\s+" + _PRODUCT_WORD + r"){0,4})")
+# Le titre dit que c'est le test d'un produit grand public : un mot d'avis n'importe où (« verdict »,
+# « notre avis », « prise en main »… ; « avis » tout seul est souvent une actu : « avis favorable de
+# l'EMA »), ou une marque ou une sorte d'appareil DANS le nom du produit (avant les deux-points) ou
+# juste après les deux-points (« : la console qui… »). Sans lui, « Test Ariane 6 : … », « Test du
+# Neuralink N2 : le patient joue sur PC », « Test Starship 12 : … », « Test: GPT-5 passes… » sont des
+# actus (bloquées à tort jusqu'au 14/12/2026). (« montre » seulement « connectée » : « la fusée
+# montre… » est un verbe.)
+_REVIEW_WORDS = (r"\b(?:verdict|(?:notre|mon)\s+avis|avis\s+complet|l['’]\s*avis\s+de\s+la\s+rédaction|"
+                 r"on\s+a\s+testé|prise\s+en\s+main|reviews?|hands[- ]on|faut-il\s+(?:l['’]\s*)?acheter)\b")
+_REVIEW_KIND = (r"(?:smartphones?|téléphones?|téléviseurs?|casques?|écouteurs|consoles?|ordinateurs?\s+portables?|"
+                r"tablettes?|montres?\s+connectées?|aspirateurs?|enceintes?|moniteurs?|caméras?|liseuses?|"
+                r"(?-i:TV|PC|Galaxy|iPhone\w*|iPad\w*|Pixel|Xiaomi|Sony|Samsung|Apple|Dyson|Bose|Garmin|Switch|PS\d|"
+                r"Xbox|MacBook\w*|Nothing|Fairphone|OnePlus|Oppo|Honor|Huawei|Motorola|Kindle|Roborock|Vision\s+Pro|"
+                r"Logitech|Razer|Asus|Lenovo|Acer|MSI))\b")
+_REVIEW_SIGNAL = (r"(?=[^\n]*?" + _REVIEW_WORDS + r"|[^:\n]*?\b" + _REVIEW_KIND +
+                  r"|[^:\n]*:\s*(?:(?:le|la|l['’]|un|une)\s*)?" + _REVIEW_KIND + r")")
 # Bons plans, guides d'achat, tests de produits : pas des histoires à raconter. Bloqués quand
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal
 # with OpenAI »), « goes on sale » (un lancement), « cheapest », « could save 34,000 lives »
@@ -441,12 +479,13 @@ _SHOPPING_BLOCK_RE = re.compile(
     # « verdict », « faut-il craquer ? », « on a essayé »). Un mot en minuscules (un verbe, « réussi »,
     # « sur … », « robotaxi »), une année ou « de Turing » : c'est une actu (« Test du robotaxi de Tesla
     # en 2026 : … », « Test de Turing réussi par GPT-5 : … »).
-    r"^\s*test\s*:\s*(?:(?:le|la|les|l['’])\s*)?" + _PRODUCT_NAME + r"(?![\w+-])|"
-    r"^\s*test\s+(?:du|des|de\s+la|de\s+l['’]|de|d['’])\s*(?!Turing\b)" + _PRODUCT_NAME +
+    # Dans les trois cas, le titre doit aussi le dire (_REVIEW_SIGNAL).
+    r"^" + _REVIEW_SIGNAL + r"\s*test\s*:\s*(?:(?:le|la|les|l['’])\s*)?" + _PRODUCT_NAME + r"(?![\w+-])|"
+    r"^" + _REVIEW_SIGNAL + r"\s*test\s+(?:du|des|de\s+la|de\s+l['’]|de|d['’])\s*(?!Turing\b)" + _PRODUCT_NAME +
     r"\s*(?::|[–—-]\s|$)|"
     # « Test X » tout court : seulement avec l'espace française avant les deux-points (« Test Xiaomi 15T
     # Pro : … ») ; « Test Flight 12: SpaceX… », « Test Pilot 2 - Boeing… » sont des actus.
-    r"^\s*test\s+(?!Turing\b)" + _PRODUCT_NAME + r"\s+:|"
+    r"^" + _REVIEW_SIGNAL + r"\s*test\s+(?!Turing\b)" + _PRODUCT_NAME + r"\s+:|"
     r"^\s*test\b.{0,160}?\b(?:notre\s+avis|avis\s+complet|(?:notre|le)\s+verdict|faut-il\s+l['’]acheter|"
     r"vaut-il|craquer|on\s+a\s+(?:essayé|testé))\b|"
     # Une remise : « -30 % sur… », « -30 % chez… », « 30 % de remise » (jamais « 10-20 % »).
