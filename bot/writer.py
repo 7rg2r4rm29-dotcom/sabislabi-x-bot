@@ -1003,6 +1003,18 @@ EXPLAINER_PROMPT_FR = _swap(
     "\"three times\", \"and\". Prices and numbers are fine as they are (\"$29,990\", \"58%\").",
     "No shorthand a voice would trip on (see THE VIDEO IS IN FRENCH above). Prices and numbers the French way, in "
     "the article's own currency (« 29 990 $ », « 58 % »).")
+# Les exemples du script, en français (relecture du 14/12/2026) : un exemple anglais tire la vidéo
+# vers l'anglais traduit, et « 15 feet per second » vers des pieds au lieu de mètres.
+for _en, _fr in (
+        ("(\"How does a car know you're not watching the road?\")",
+         "(« Comment une voiture sait-elle que vous ne regardez pas la route ? »)"),
+        ("e.g. \"How it works\"", "par exemple « Comment ça marche »"),
+        ("\"Before: …\" / \"Now: …\", \"A human: …\" / \"The robot: …\"",
+         "« Avant : … » / « Maintenant : … », « Un humain : … » / « Le robot : … »"),
+        ("(\"a soft robot, made of a rubber-like material\")",
+         "(« un robot souple, fait d'une matière qui ressemble au caoutchouc »)"),
+        ("(\"15 feet per second\", never \"15 ft/s\")", "(« 5 mètres par seconde », jamais « 5 m/s »)")):
+    EXPLAINER_PROMPT_FR = _swap(EXPLAINER_PROMPT_FR, _en, _fr)
 _MID_NOVEMBER = ("in mid-November the account moved from tips for people who already use AI to news for everybody, "
                  "with photos and closing questions — don't credit a photo or a question for what the change of "
                  "readers did.")
@@ -2232,14 +2244,15 @@ class Writer:
         props["reason"] = STR
         return schema(props)
 
-    @staticmethod
-    def _poll_line(polls_left: int) -> str:
+    def _poll_line(self, polls_left: int) -> str:
         if polls_left <= 0:
             return "POLL: not available right now — poll_options must be an empty list.\n\n"
-        return ("POLL (optional): when the story splits people (\"Exciting or terrifying?\", \"Would you use "
-                "it?\"), you may make the post a poll: the text tells the story and ends with the question, and "
-                "poll_options holds 2 to 4 short answers (max 25 characters each, no emojis needed). A poll has "
-                "no photo: visual_url = \"\". Otherwise poll_options = []. Keep it for a debate everyone "
+        examples = ("« Génial ou flippant ? », « Vous l'utiliseriez ? »" if self.fr
+                    else "\"Exciting or terrifying?\", \"Would you use it?\"")
+        return (f"POLL (optional): when the story splits people ({examples}), you may make the post a poll: "
+                "the text tells the story and ends with the question, and poll_options holds 2 to 4 short "
+                "answers (max 25 characters each, no emojis needed). A poll has no photo: visual_url = \"\". "
+                "Otherwise poll_options = []. Keep it for a debate everyone "
                 "already has an opinion on (school, privacy at home, kids and screens): the account allows two "
                 "polls a week at most.\n\n")
 
@@ -2259,11 +2272,13 @@ class Writer:
                 "Fill every field of the JSON."
             )
         if kind == "tip":
+            scene = ("« Bientôt, vous n'aurez plus besoin de manette pour jouer. »" if self.fr
+                     else "\"Soon, you won't need a controller to play video games.\"")
             mood = ("THE FUTURE IS COMING — tell the ONE story below that best shows something in daily life "
                     "about to change: how people will play, drive, work, talk, shop, learn or see. Name the "
                     "thing in line 1, say what already exists today, straight from the article, and how far "
                     "it still is (a demo, a prototype, early tests, on sale). Open with a scene from the "
-                    "reader's life (\"Soon, you won't need a controller to play video games.\") only when the "
+                    f"reader's life ({scene}) only when the "
                     "article says the thing is meant to reach ordinary people; otherwise lead with the thing "
                     "itself and what it does. Cite it in source_ids.")
         elif kind == "reactive":
@@ -2693,8 +2708,8 @@ class Writer:
             f"{self._notes_block(notes)}{self._perf_block(perf)}{recent_b}"
             f"{self._p('THREAD_ANGLES')[genre]}\n\n"
             f"{self._photo_line()}"
-            f"Write the thread now: {THREAD_MIN_TWEETS} to {THREAD_MAX_TWEETS} tweets{empty_ok}. Tweet 1 must work as a "
-            "complete, striking post on its own (only tweet 1 reaches non-followers). Fill every field of "
+            f"Write the thread now: {THREAD_MIN_TWEETS} to {THREAD_MAX_TWEETS} tweets{empty_ok}. "
+            "Tweet 1 must work as a complete, striking post on its own (only tweet 1 reaches non-followers). Fill every field of "
             "the JSON."
         )
 

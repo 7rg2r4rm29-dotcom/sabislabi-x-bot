@@ -327,3 +327,42 @@ def test_style_models_are_left_out_when_only_threads_are_best(settings, state, m
     monkeypatch.setattr(an, "what_works", lambda: {"best": [_best("Billy.\n\n5 autres ci-dessous.", "thread")],
                                                    "hooks": {}})
     assert "OUR BEST RECENT POSTS" not in an.style_notes()
+
+
+# ---------------------------------------------------------------------------
+# P10 : des exemples en français dans les consignes françaises
+# ---------------------------------------------------------------------------
+_ENGLISH_EXAMPLES = ("How does a car know", "15 feet per second", "\"How it works\"", "\"Before: …\"",
+                     "\"A human: …\"", "a soft robot, made of")
+
+
+@pytest.mark.parametrize("which", ["_FRENCH_SET", "_FRENCH_OPEN_SET"])
+def test_french_explainer_has_french_examples(which):
+    text = getattr(wmod, which)["EXPLAINER_PROMPT"]
+    for english in _ENGLISH_EXAMPLES:
+        assert english not in text
+    assert "« Avant : … » / « Maintenant : … »" in text and "mètres par seconde" in text
+
+
+def test_english_explainer_keeps_its_examples():
+    for english in _ENGLISH_EXAMPLES:
+        assert english in wmod.EXPLAINER_PROMPT
+
+
+def _tip_user(settings, state, items, fr: bool) -> str:
+    settings.post_language = "fr" if fr else "en"
+    w, _llm = make_writer(settings, state, {})
+    return w._post_user("tip", items[:1], [], "", polls_left=2)
+
+
+def test_french_tip_and_poll_examples(settings, state, items):
+    user = _tip_user(settings, state, items, fr=True)
+    assert "Soon, you won't need a controller" not in user and "Exciting or terrifying?" not in user
+    assert "« Bientôt, vous n'aurez plus besoin de manette pour jouer. »" in user
+    assert "« Génial ou flippant ? »" in user
+
+
+def test_english_tip_and_poll_examples_unchanged(settings, state, items):
+    user = _tip_user(settings, state, items, fr=False)
+    assert "Soon, you won't need a controller to play video games." in user
+    assert "\"Exciting or terrifying?\", \"Would you use it?\"" in user
