@@ -223,3 +223,40 @@ class TestFrenchThreadPlan:
         settings.thread_candidates = 1
         assert w.thread_plan([]) == ["weekly"]
         assert "lesson_tried" not in state.data
+
+
+# ---------------------------------------------------------------------------
+# Tâche 5 : la typographie française seulement sur une réponse à un commentaire français
+# ---------------------------------------------------------------------------
+NBSP = " "
+
+
+class TestReplyTypography:
+    def test_english_comment_gets_no_french_spacing(self, fr, state):
+        text = 'Good question! Ask it: "explain this bill simply". Did it work?'
+        w, _ = make_writer(fr, state, {"comment-reply": reply(text)})
+        out = w.draft_comment_reply(MY_POST_FR, "bob", "Does it work in English too? I tried it on my bill")
+        assert out == text and NBSP not in out
+
+    def test_french_comment_keeps_french_spacing(self, fr, state):
+        w, _ = make_writer(fr, state, {"comment-reply": reply(GOOD_FR)})
+        out = w.draft_comment_reply(MY_POST_FR, "bob", "Et moi, je peux le faire avec mon téléphone ?")
+        assert out and f"question{NBSP}!" in out
+
+    def test_radar_follows_the_post_language(self, fr, state):
+        text = "Wild detail: it reads the bill out loud. Would you trust it?"
+        w, _ = make_writer(fr, state, {"radar-reply": {"reply": True, "reason": "ok", "text": text, "angle": "x"}})
+        out = w.draft_radar_reply("someone", "This new app reads your bills out loud and flags the errors.", 5, 3)
+        assert out and out[0] == text
+
+    def test_posts_and_threads_keep_it(self, fr, state):
+        w, _ = make_writer(fr, state)
+        text, _ = w._vet("Vous l'essayez ?", max_len=280, sources=[], recent=[])
+        assert text.endswith(f"essayez{NBSP}?")
+
+    @pytest.mark.parametrize("text,french", [
+        ("Et moi, je peux gagner combien ?", True), ("Génial, merci !", True), ("C'est fou", True),
+        ("Ça marche sur iPhone ?", True), ("would you use it?", False), ("Is this free in France?", False),
+        ("I love it, can't wait to try", False), ("Wow 🤯", False)])
+    def test_light_language_check(self, text, french):
+        assert wmod._looks_french(text) is french

@@ -40,6 +40,7 @@ import logging
 import random
 import re
 import time
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeout
 from dataclasses import dataclass, field
@@ -1289,6 +1290,21 @@ def _reply_problem(text: str) -> str | None:
     return f"hors ligne éditoriale ({off})" if off else None
 
 
+# Petits mots qui trahissent un texte français (aucun n'est un mot anglais courant).
+_FRENCH_WORDS = frozenset("""le la les une des du et est je tu il elle nous vous ils elles pas ne que qui quoi
+pour avec dans sur ce cette ça mais ou où au aux mon mes ton votre vos ses leur merci oui non comment pourquoi
+très aussi bien qu sont été avoir être fait faire peut trop encore déjà rien tout tous""".split())
+
+
+def _looks_french(text: str) -> bool:
+    """Vérification légère : le texte est-il en français ? Au moins deux petits mots français
+    différents (un seul suffit pour un texte de quatre mots au plus). Sert à ne mettre la
+    typographie française (espace avant « ? ! : ») que sur une réponse à un commentaire français."""
+    words = re.findall(r"[a-zà-öø-ÿœ]+", unicodedata.normalize("NFC", text or "").lower())
+    hits = {w for w in words if w in _FRENCH_WORDS}
+    return len(hits) >= 2 or (bool(hits) and len(words) <= 4)
+
+
 class Writer:
     def __init__(self, settings, llm, state, read_article=None) -> None:
         self.settings = settings
@@ -1584,14 +1600,17 @@ class Writer:
 
     def _vet(self, raw: str, *, max_len: int, sources: list[str], recent: list[str],
              thread: bool = False, gm: bool = False, check_numbers: bool = True,
-             plain: bool = False, position: int | None = None) -> tuple[str, str | None]:
+             plain: bool = False, position: int | None = None,
+             typography: bool = True) -> tuple[str, str | None]:
         """Nettoie un texte candidat et dit pourquoi il est refusé (ou None).
         `plain` : texte pour le grand public, aucun mot de jargon tech.
-        `position` : rang du tweet dans le thread (sa numérotation « 3/ » est retirée)."""
+        `position` : rang du tweet dans le thread (sa numérotation « 3/ » est retirée).
+        `typography` : typographie française (compte en français) ; faux pour une réponse à un
+        commentaire qui n'est pas en français."""
         text = clean_output(raw or "")
         if thread:
             text = strip_thread_numbering(text, position)
-        if self.fr:
+        if self.fr and typography:
             text = french.typography(text)       # espace insécable avant « ? ! : » et dans « … »
         # Des faits chiffrés (version, prix, limite) rendent un post d'actu crédible.
         problem = publish_problem(text, sources=sources or None, max_len=max_len,
@@ -2725,7 +2744,7 @@ class Writer:
                 log.info("Commentaire @%s : pas de réponse — %s", handle, _s(obj, "reason")[:120])
                 return None
             text, problem = self._vet(_s(obj, "text"), max_len=COMMENT_MAX, sources=[comment],
-                                      recent=recent, check_numbers=False)
+                                      recent=recent, check_numbers=False, typography=_looks_french(comment))
             if problem is None and self.fr:          # le compte anglais garde ses contrôles d'avant
                 problem = _reply_problem(text)
             if problem is None and is_too_similar(text, [comment], threshold=SIMILAR_RECENT):
@@ -2785,7 +2804,8 @@ class Writer:
             if obj.get("reply") is not True:
                 log.info("Radar @%s : NON — %s", handle, _s(obj, "reason")[:120])
                 return None
-            text, problem = self._vet(_s(obj, "text"), max_len=RADAR_MAX, sources=[post], recent=recent)
+            text, problem = self._vet(_s(obj, "text"), max_len=RADAR_MAX, sources=[post], recent=recent,
+                                      typography=_looks_french(post))
             if problem is None and is_too_similar(text, [post], threshold=SIMILAR_RECENT):
                 problem = "trop proche d'une source"
             if problem is None:
