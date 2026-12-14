@@ -455,14 +455,22 @@ _PRODUCT_MODEL = r"(?!(?:19|20)\d\d\b)(?!(?i:covid|h5n\d))(?:[A-Z][A-Za-z+-]*\d[
 # « Covid » ou « H5N1 » n'importe où dans le nom (« Test Covid 19 : … ») : jamais un produit.
 _PRODUCT_NAME = (r"(?![^:\n]*?\b(?i:covid|h5n\d))(?-i:(?:" + _PRODUCT_WORD + r"\s+){0,6}" + _PRODUCT_MODEL +
                  r"(?:\s+" + _PRODUCT_WORD + r"){0,4})")
-# Le titre dit que c'est le test d'un produit grand public : un mot d'avis, une sorte d'appareil ou une
-# marque. Sans lui, « Test Ariane 6 : … », « Test du Neuralink N2 : … », « Test: GPT-5 passes… » sont
-# des actus. (« montre » seulement « connectée » : « la fusée montre… » est un verbe.)
-_REVIEW_SIGNAL = (r"(?=[^\n]*?\b(?:verdict|avis|on\s+a\s+testé|prise\s+en\s+main|reviews?|hands[- ]on|"
-                  r"faut-il\s+(?:l['’]\s*)?acheter|smartphones?|téléphones?|téléviseurs?|casques?|écouteurs|"
-                  r"consoles?|ordinateurs?\s+portables?|tablettes?|montres?\s+connectées?|aspirateurs?|enceintes?|"
-                  r"moniteurs?|caméras?|(?-i:TV|PC|Galaxy|iPhone\w*|iPad\w*|Pixel|Xiaomi|Sony|Samsung|Apple|Dyson|"
-                  r"Bose|Garmin|Switch|PS5|Xbox|MacBook\w*))\b)")
+# Le titre dit que c'est le test d'un produit grand public : un mot d'avis n'importe où (« verdict »,
+# « notre avis », « prise en main »… ; « avis » tout seul est souvent une actu : « avis favorable de
+# l'EMA »), ou une marque ou une sorte d'appareil DANS le nom du produit (avant les deux-points) ou
+# juste après les deux-points (« : la console qui… », « : un aspirateur-balai… »). Sans lui, « Test
+# Ariane 6 : … », « Test du Neuralink N2 : le patient joue sur PC », « Test Starship 12 : les caméras
+# filment… », « Test: GPT-5 passes… » sont des actus. (« montre » seulement « connectée » : « la fusée
+# montre… » est un verbe.)
+_REVIEW_WORDS = (r"\b(?:verdict|(?:notre|mon)\s+avis|avis\s+complet|l['’]\s*avis\s+de\s+la\s+rédaction|"
+                 r"on\s+a\s+testé|prise\s+en\s+main|reviews?|hands[- ]on|faut-il\s+(?:l['’]\s*)?acheter)\b")
+_REVIEW_KIND = (r"(?:smartphones?|téléphones?|téléviseurs?|casques?|écouteurs|consoles?|ordinateurs?\s+portables?|"
+                r"tablettes?|montres?\s+connectées?|aspirateurs?|enceintes?|moniteurs?|caméras?|liseuses?|"
+                r"(?-i:TV|PC|Galaxy|iPhone\w*|iPad\w*|Pixel|Xiaomi|Sony|Samsung|Apple|Dyson|Bose|Garmin|Switch|PS\d|"
+                r"Xbox|MacBook\w*|Nothing|Fairphone|OnePlus|Oppo|Honor|Huawei|Motorola|Kindle|Roborock|Vision\s+Pro|"
+                r"Logitech|Razer|Asus|Lenovo|Acer|MSI))\b")
+_REVIEW_SIGNAL = (r"(?=[^\n]*?" + _REVIEW_WORDS + r"|[^:\n]*?\b" + _REVIEW_KIND +
+                  r"|[^:\n]*:\s*(?:(?:le|la|l['’]|un|une)\s*)?" + _REVIEW_KIND + r")")
 # Bons plans, guides d'achat, tests de produits : pas des histoires à raconter. Bloqués quand
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal
 # with OpenAI »), « goes on sale » (un lancement), « cheapest », « could save 34,000 lives »
