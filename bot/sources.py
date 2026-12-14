@@ -175,12 +175,22 @@ _PERSON_FR = (r"(?:\b(?:il|elle|ils|elles)|\b(?:un|une|ce|cet|cette|le|la|l')\s?
 _EARN_FR = (_PERSON_FR + r"\s+(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|"
             r"près\s+de\s+|jusqu'à\s+|environ\s+)?" + _MONEY + r")(?![^.]{0,80}(?:trimestre|semestre|exercice|"
             r"par action|en bourse|à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats))")
-# Un âge, seulement pour une personne (« un ado de 14 ans », « âgée de 16 ans », « À 17 ans, il… ») ;
-# jamais « un contrat de 10 ans », « une garantie de 5 ans », « la majorité numérique à 15 ans ».
-_AGE_FR = (r"(?:(?:ado(?:lescent)?e?s?|étudiante?s?|lycéen(?:ne)?s?|collégien(?:ne)?s?|garçons?|filles?|"
-           r"enfants?|jeunes?|retraitée?s?|femmes?|hommes?|mères?|pères?|youtubeu\w+|créat(?:eur|rice)s?)\s+"
-           r"de\s+\d{1,2}\s+ans|âgée?s?\s+de\s+\d{1,2}\s+ans|"
-           r"à\s+\d{1,2}\s+ans\s*,\s*(?:il|elle|ils|elles|ce|cette|un|une|son|sa)(?!\w))")
+# Un âge, seulement pour UNE personne (« un ado de 14 ans », « une étudiante âgée de 20 ans »,
+# « À 17 ans, elle… » en tout début de titre), et seulement avec, dans la même phrase, de l'argent,
+# une audience ou une création faite avec l'IA. Jamais une classe d'âge (« les ados de 15 ans »,
+# « les enfants de 3 ans »), ni « à 18 ans, ce sera interdit », ni un âge seul (« un garçon de 12 ans
+# sauvé par ChatGPT »), ni « un contrat de 10 ans ».
+_AI_TOOL_FR = r"(?:IA|intelligence artificielle|ChatGPT|Claude|Gemini|Copilot|Midjourney|Sora|Grok|Perplexity)"
+_AGE_ONE_FR = (r"(?:\b(?:un|une|ce|cet|cette|le|la|l')\s?(?:ado(?:lescent)?e?|étudiante?|lycéen(?:ne)?|"
+               r"collégien(?:ne)?|garçon|fille|retraitée?|youtubeu(?:r|se)|créat(?:eur|rice))\s+de\s+\d{1,2}\s+ans|"
+               r"\bâgée?\s+de\s+\d{1,2}\s+ans|^\s*[àa]\s+\d{1,2}\s+ans\s*,\s*(?:il|elle)\b)")
+_AGE_SIGNAL_FR = (r"(?:" + _MONEY + r"|\b(?:fortune|millionnaire|milliardaire|abonnés|followers|vues|viral\w*|buzz|"
+                  r"cartonne\w*)\b|\b(?:crée|créé\w*|créent|conçu\w*|conçoit|lance|lancé\w*|code|codé\w*|"
+                  r"fabrique|fabriqué\w*|développe|développé\w*|réalise|réalisé\w*|invente|inventé\w*|écrit\w*|"
+                  r"programmé\w*|fait|faite?s|généré\w*)\b[^.!?]{0,60}?\b(?:avec|grâce à|par|via)\s+"
+                  r"(?:l'\s?|une?\s+|des\s+)?" + _AI_TOOL_FR + r"\b)")
+_AGE_FR = (r"(?:" + _AGE_ONE_FR + r"(?=[^.!?]{0,150}?" + _AGE_SIGNAL_FR + r")|" + _AGE_SIGNAL_FR +
+           r"[^.!?]{0,150}?" + _AGE_ONE_FR + r")")
 # Une audience, seulement près du compte d'un créateur (pas les abonnés de Netflix, de Free ou de Canal+).
 _AUDIENCE_FR = (r"(?:(?:(?:un|le|ce|son|sa|leur|du)\s+compte|(?:sa|son|leur|cette|une)\s+chaîne|TikTok|YouTube|"
                 r"Instagram|Twitch|influenceu\w+|créat(?:eur|rice)s?|youtubeu\w+|tiktokeu\w+)(?!\w)[^.]{0,60}?"
@@ -261,7 +271,7 @@ PILLAR_RE = re.compile("|".join([
     r"\bAI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|models?|songs?|channels?)\b",
     r"\bvibe[- ]cod\w+",
     # En français
-    _EARN_FR, r"\b" + _AGE_FR, r"\b" + _AUDIENCE_FR + r"\b",
+    _EARN_FR, _AGE_FR, r"\b" + _AUDIENCE_FR + r"\b",
     r"\bcomment (?:utiliser|se servir|créer|faire)\b", r"\bvoici comment\b", r"\bétape par étape\b",
     r"\bmode d'emploi\b", r"\btutoriel\b", r"\bpas à pas\b",
     r"\bcomment (?:il|elle|ils|elles|ce \w+|cette \w+) (?:a|ont|gagne|gagnent|utilise|utilisent|s'est|se sert)\b",

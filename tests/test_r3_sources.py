@@ -140,3 +140,44 @@ def test_a_developer_s_earnings_are_a_lesson_story_even_without_the_boost():
     title = "Un développeur gagne 12 000 $ par mois avec une appli codée par Claude"
     assert sources.is_pillar(_item(title))
     assert _fr(title) == pytest.approx(1.0)          # « développeur » est aussi un mot d'initiés
+
+
+# ---------------------------------------------------------------------------
+# 2. Un âge : une seule personne, et de l'argent, une audience ou une création avec l'IA
+# ---------------------------------------------------------------------------
+AGE_GROUPS = [
+    "Réseaux sociaux : les ados de 15 ans devront avoir l'accord des parents",
+    "À 15 ans, ce sera la majorité numérique",
+    "Les jeunes de 18 ans pourront conduire seuls dès 2027",
+    "Les enfants de 3 ans ne doivent pas voir d'écran",
+    "Les femmes de 50 ans oubliées par les IA de recrutement",
+    "Un homme de 40 ans condamné pour un deepfake",
+    "À 18 ans, ce sera interdit",
+    "Le procès a duré, à 60 ans, il se reconvertit",
+    "Une lycéenne âgée de 16 ans invente un capteur",
+    "Un garçon de 12 ans sauvé par ChatGPT",
+    "AVC détecté par ChatGPT : un homme de 60 ans pris en charge après une alerte de l'IA",
+    "À 17 ans, il passe son bac",
+]
+AGE_LESSONS = [
+    "Un ado de 14 ans a gagné 250 000 $ avec Claude",
+    "Une adolescente de 16 ans a créé une appli avec ChatGPT",
+    "Un lycéen de 17 ans compte 2 millions d'abonnés",
+    f"À 17{NBSP}ans, il gagne 3{NNBSP}000{NBSP}€ par mois avec des vidéos IA",
+    "Une étudiante âgée de 20 ans a fait fortune grâce à Midjourney",
+    "À 15 ans, elle a codé un jeu vidéo avec Claude",
+    "Un ado de 14 ans a fait fortune avec une appli",
+    "À 17 ans, elle crée une appli qui cartonne",
+]
+
+
+@pytest.mark.parametrize("title", AGE_GROUPS)
+def test_age_groups_and_bare_ages_are_not_lesson_stories(title):
+    assert not sources.is_pillar(_item(title))
+    assert _fr(title) == pytest.approx(sources.audience_factor(_item(title), french=False))
+
+
+@pytest.mark.parametrize("title", AGE_LESSONS)
+def test_one_young_person_who_earns_or_creates_is_a_lesson_story(title):
+    assert sources.is_pillar(_item(title))
+    assert _fr(title) == pytest.approx(sources.WOW_BOOST)
