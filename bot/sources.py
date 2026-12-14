@@ -158,11 +158,23 @@ _TECH_TOPIC_RE = re.compile(r"\b(?:" + "|".join([
 _MONEY = (r"(?:[$£€]\s?\d[\d\s.,]*(?:k|m|bn|million|thousand)?|\d[\d\s.,]*\s?(?:k|m|millions?|milliers?)?\s?"
           r"(?:€|\$|£|euros?|dollars?)|\d[\d\s.,]*\s?(?:millions?|milliers?)\s+d(?:e\s+|')(?:dollars|euros))")
 # Les formes resserrées du second pilier (PILLAR_RE, et le coup de pouce du compte en français).
-# De l'argent gagné par quelqu'un : un montant suit, et ce ne sont pas les résultats d'une
-# entreprise (« Microsoft a gagné 30 milliards au dernier trimestre », « 2 000 € par action »).
-_EARN_FR = (r"(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|près\s+de\s+|jusqu'à\s+|"
-            r"environ\s+)?" + _MONEY + r")(?![^.]{0,80}(?:trimestre|semestre|exercice|par action|en bourse|"
-            r"à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats))")
+# De l'argent gagné par quelqu'un : une PERSONNE juste avant le verbe (il, elle, un ado, cette
+# créatrice, « Julie, 34 ans, », ce Français…), un montant juste après, et pas les résultats d'une
+# entreprise. Jamais une marque ou une entreprise : « OpenAI gagne 500 millions de dollars par
+# mois », « Apple gagne 30 € sur chaque iPhone », « Microsoft a gagné 30 milliards au dernier
+# trimestre », « 2 000 € par action ».
+_PERSON_NOUN_FR = (r"(?:ado(?:lescent)?e?|étudiante?|lycéen(?:ne)?|collégien(?:ne)?|garçon|fille|"
+                   r"jeune\s+(?:homme|femme|fille|mère|père)|homme|femme|retraitée?|mère|père|maman|papa|"
+                   r"créat(?:eur|rice)|influenceu(?:r|se)|youtubeu(?:r|se)|tiktokeu(?:r|se)|streameu(?:r|se)|"
+                   r"développeu(?:r|se)|infirmi(?:er|ère)|enseignante?|professeure?|artiste|illustrat(?:eur|rice)|"
+                   r"graphiste|auteure?|autrice|écrivaine?|freelance|entrepreneu(?:r|se)|chauffeur|salariée?|"
+                   r"Français(?:e)?|Américaine?|Britannique|Belge|Suisse|Canadienne?|Québécoise?)")
+_PERSON_FR = (r"(?:\b(?:il|elle|ils|elles)|\b(?:un|une|ce|cet|cette|le|la|l')\s?" + _PERSON_NOUN_FR +
+              r"(?:\s+de\s+(?:famille|\d{1,2}\s+ans))?|"
+              r"\b[A-ZÉ][a-zéèëïî-]+,\s+\d{1,2}\s+ans,)")
+_EARN_FR = (_PERSON_FR + r"\s+(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|"
+            r"près\s+de\s+|jusqu'à\s+|environ\s+)?" + _MONEY + r")(?![^.]{0,80}(?:trimestre|semestre|exercice|"
+            r"par action|en bourse|à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats))")
 # Un âge, seulement pour une personne (« un ado de 14 ans », « âgée de 16 ans », « À 17 ans, il… ») ;
 # jamais « un contrat de 10 ans », « une garantie de 5 ans », « la majorité numérique à 15 ans ».
 _AGE_FR = (r"(?:(?:ado(?:lescent)?e?s?|étudiante?s?|lycéen(?:ne)?s?|collégien(?:ne)?s?|garçons?|filles?|"
@@ -249,7 +261,7 @@ PILLAR_RE = re.compile("|".join([
     r"\bAI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|models?|songs?|channels?)\b",
     r"\bvibe[- ]cod\w+",
     # En français
-    r"\b" + _EARN_FR, r"\b" + _AGE_FR, r"\b" + _AUDIENCE_FR + r"\b",
+    _EARN_FR, r"\b" + _AGE_FR, r"\b" + _AUDIENCE_FR + r"\b",
     r"\bcomment (?:utiliser|se servir|créer|faire)\b", r"\bvoici comment\b", r"\bétape par étape\b",
     r"\bmode d'emploi\b", r"\btutoriel\b", r"\bpas à pas\b",
     r"\bcomment (?:il|elle|ils|elles|ce \w+|cette \w+) (?:a|ont|gagne|gagnent|utilise|utilisent|s'est|se sert)\b",

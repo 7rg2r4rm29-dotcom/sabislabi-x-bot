@@ -90,3 +90,53 @@ def test_breaking_news_appeal_follows_the_account(settings, open_fr):
     assert Bot._appeal(lesson) == pytest.approx(sources.WOW_BOOST)
     filters.configure(None)
     assert Bot._appeal(lesson) == pytest.approx(1.0)
+
+
+# ---------------------------------------------------------------------------
+# 1. De l'argent gagné : par une personne, jamais par une marque ou une entreprise
+# ---------------------------------------------------------------------------
+COMPANY_EARNINGS = [
+    "OpenAI gagne 500 millions de dollars par mois avec ChatGPT",
+    "Ubisoft a gagné 200 millions d'euros grâce à Assassin's Creed",
+    "Nintendo a gagné 1 million d'euros par jour avec la Switch 2",
+    "Mistral a gagné 300 millions d'euros l'an dernier",
+    "Tesla gagne 2 000 $ sur chaque voiture vendue",
+    "Apple gagne 30 € sur chaque iPhone",
+    "Le PSG a gagné 5 millions d'euros",
+    "Selon elle, Apple gagne 30 € sur chaque iPhone",
+    "Les joueurs ont gagné 10 000 € au tournoi",
+]
+PERSON_EARNINGS = [
+    "Elle gagne 3 000 € par mois avec ses vidéos",
+    "Il a gagné 120 000 € en vendant des coloriages générés par l'IA",
+    "Ils gagnent 5 000 euros par mois avec des livres écrits par l'IA",
+    "Un étudiant gagne 40 000 $ grâce à des applis faites avec Claude",
+    "Ce créateur gagne 10 000 € par mois avec l'IA",
+    "Cette créatrice a gagné 80 000 € avec ses vidéos IA",
+    "Cette mère de famille gagne 2 000 € par mois avec ChatGPT",
+    "Julie, 34 ans, gagne 4 000 € par mois grâce à Midjourney",
+    "Ce Français a gagné 50 000 € avec une appli faite par l'IA",
+    "Cette Américaine gagne 8 000 $ par mois avec Claude",
+    "Une infirmière gagne 1 500 € de plus par mois grâce à l'IA",
+    "Un retraité a gagné 20 000 € avec des livres pour enfants",
+    "Une graphiste gagne 12 000 $ par mois avec une appli codée par Claude",
+    f"Une adolescente gagne 3{NNBSP}000{NBSP}€ par mois avec ChatGPT",
+]
+
+
+@pytest.mark.parametrize("title", COMPANY_EARNINGS)
+def test_company_earnings_are_not_lesson_stories(title):
+    assert not sources.is_pillar(_item(title))
+    assert _fr(title) == pytest.approx(sources.audience_factor(_item(title), french=False))
+
+
+@pytest.mark.parametrize("title", PERSON_EARNINGS)
+def test_a_person_s_earnings_are_lesson_stories(title):
+    assert sources.is_pillar(_item(title))
+    assert _fr(title) == pytest.approx(sources.WOW_BOOST)
+
+
+def test_a_developer_s_earnings_are_a_lesson_story_even_without_the_boost():
+    title = "Un développeur gagne 12 000 $ par mois avec une appli codée par Claude"
+    assert sources.is_pillar(_item(title))
+    assert _fr(title) == pytest.approx(1.0)          # « développeur » est aussi un mot d'initiés
