@@ -696,9 +696,11 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
       3e essai ; « à chaud » : bon au 2e, après un refus du relecteur pour « acteur de la série Ramy »,
       absent des articles) ; retenu : 6 tweets sur Skydive avec Steve Way, né avec une dystrophie
       musculaire, raconté sur le ton habituel (la règle « machine qui aide » marche) ; 0,99 $.
-  - **Coût** : consignes plus longues, trois candidats pour le thread en semaine au lieu de deux (+57 %
-    pour ce créneau), la liste de la semaine lue à chaque relevé à chaud : environ +15 %, soit 4,5 $ par
-    jour et 135 $ par mois, sous le plafond de 195 $. À regarder dans le journal dès le 15/12.
+  - **Coût** : avant l'installation, 4,1 $ par jour en moyenne du 08 au 14/12 (3,5 à 5,2 $, compté dans
+    le journal). Consignes plus longues, trois candidats pour le thread en semaine au lieu de deux (+57 %
+    pour ce créneau), la liste de la semaine lue à chaque relevé à chaud : environ +15 % attendus, soit
+    4,7 $ par jour et 140 $ par mois, sous le plafond de 195 $ et sous les 80 % (156 $) au-delà desquels
+    l'agent ne peut plus ajouter de post. À regarder dans le journal dès le 15/12.
   - **À surveiller** : les premiers posts sur des sujets jusque-là fermés (politique, monde, justice,
     religion : ton sobre, rien d'inventé) ; les refus « hors ligne éditoriale » en français (un mot
     innocent bloqué à tort se corrige dans `bot/french.py`, avec un test) ; la part des threads
