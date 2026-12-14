@@ -756,7 +756,8 @@ def run_preview(settings, raw_kinds: str = PREVIEW_DEFAULT, state_path=None, *, 
             # Les mêmes actus que le bot en service : 4 jours pour « le futur arrive » et les
             # threads, 7 jours pour la semaine en revue (fin de semaine), le frais sinon.
             weekly = kind == "thread" and utils.now_local().weekday() in WEEKLY_RECAP_WEEKDAYS
-            hours = news_hours(kind, weekly, french.is_french(settings))
+            french_account = french.is_french(settings)
+            hours = news_hours(kind, weekly, french_account)
             picked = items
             if hours:
                 try:
@@ -766,8 +767,9 @@ def run_preview(settings, raw_kinds: str = PREVIEW_DEFAULT, state_path=None, *, 
             picker = getattr(news, "top_for", None)
             if callable(picker) and picked:
                 try:
-                    picked = picker("weekly" if weekly else kind, picked,
-                                    NEWS_PER_THREAD if kind == "thread" else NEWS_PER_POST)
+                    rank_as = "weekly" if weekly else (
+                        "lesson" if french_account and kind in ("thread", "explainer") else kind)
+                    picked = picker(rank_as, picked, NEWS_PER_THREAD if kind == "thread" else NEWS_PER_POST)
                 except Exception:  # noqa: BLE001
                     pass
             if kind == "thread":

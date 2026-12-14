@@ -197,3 +197,149 @@ OLD_RELEASE_EN = [
 def test_english_titles_are_treated_as_in_the_old_release(title, blocked, penalised):
     assert bool(sources._SHOPPING_BLOCK_RE.search(title)) is blocked
     assert bool(sources._SHOPPING_RE.search(title)) is penalised
+
+
+# ---------------------------------------------------------------------------
+# Tâche 3 : les histoires « formation » arrivent à la rédaction en chef
+# ---------------------------------------------------------------------------
+PILLAR_YES = [
+    "Un ado de 14 ans a fait 250 000 $ avec Claude",
+    "Elle gagne 3 000 € par mois avec des vidéos générées par IA",
+    "À 17 ans, il a gagné une fortune avec une appli",
+    "Ce compte TikTok 100 % généré par IA a 3 M d'abonnés",
+    "Comment utiliser ChatGPT pour préparer un entretien",
+    "Voici comment elle a codé son appli sans savoir programmer",
+    "Créer un site web avec l'IA, étape par étape",
+    "Cette chanson créée avec l'IA est numéro 1 des ventes",
+    "Ce créateur compte 2 millions d'abonnés sur TikTok",
+    "Un side hustle avec l'IA qui rapporte vraiment",
+    "A 17-year-old built an app with ChatGPT and makes $10,000 a month",
+    "How to use Claude to plan your week",
+    "Step-by-step: build a website with AI",
+    "She built her online store with ChatGPT",
+    "This AI band has 1 million followers",
+    "His AI cat video went viral",
+    "He makes $5,000 a month selling AI art",
+]
+PILLAR_NO = [
+    "L'action Nvidia gagne 4 % à Wall Street",
+    "Apple a gagné 3 % à Wall Street après ses résultats",
+    "Windows 10 : Microsoft promet encore 2 ans de mises à jour de sécurité",
+    "Garantie 5 ans sur les TV OLED",
+    "Le PDG de Nvidia promet des puces 10 fois plus puissantes d'ici 5 ans",
+    "Il y a 5 ans, Apple lançait le M1",
+    "SFR augmente encore ses prix : les abonnés vont payer 3 € de plus",
+    "Canal+ perd 200 000 abonnés en un trimestre",
+    "ChatGPT Plus passe à 25 € par mois",
+    "Un robot plie le linge tout seul",
+    "OpenAI unveils a new model",
+    "ChatGPT Plus costs $20 a month",
+]
+
+
+@pytest.mark.parametrize("title", PILLAR_YES)
+def test_pillar_words_find_lesson_stories(title):
+    assert sources.PILLAR_RE.search(title)
+    assert sources.is_pillar(_item(title))
+
+
+@pytest.mark.parametrize("title", PILLAR_NO)
+def test_pillar_words_skip_ordinary_news(title):
+    assert not sources.is_pillar(_item(title))
+
+
+def test_pillar_words_are_read_in_the_start_of_the_summary():
+    lead = "Il a 17 ans. " + "x" * 400
+    assert sources.is_pillar(_item("Une appli qui cartonne", "Voici comment il a fait, étape par étape."))
+    assert not sources.is_pillar(_item("Une appli qui cartonne", "x" * 320 + " étape par étape"))
+    assert not sources.is_pillar(_item("Une appli qui cartonne", lead))
+
+
+def _pool():
+    """300 actus fraîches (0 à 30 h) de 30 sources, et une histoire d'argent vieille de 6 jours."""
+    items = [_item(f"Robot story number {i} folds laundry", source=f"Src{i % 30}", hours=(i % 30) + 0.5,
+                   appeal=1.0 + (i % 5) * 0.1) for i in range(300)]
+    money = _item("Un ado de 17 ans gagne 10 000 € par mois avec une appli créée avec l'IA",
+                  source="Business Insider", hours=6 * 24, appeal=0.8)
+    return items, money
+
+
+def test_lesson_ranking_keeps_an_old_money_story_that_thread_ranking_drops():
+    items, money = _pool()
+    lesson = sources.top_for("lesson", items + [money], 120)
+    thread = sources.top_for("thread", items + [money], 120)
+    assert money in lesson and lesson[0] is money          # le bloc « formation » d'abord
+    assert money not in thread
+    assert len(lesson) == 120 and len({id(i) for i in lesson}) == 120
+
+
+def test_lesson_ranking_caps_the_pillar_block_and_keeps_the_source_caps():
+    items, _money = _pool()
+    pillar = [_item(f"Voici comment le créateur numéro {i} gagne 2 000 € par mois avec l'IA",
+                    source=f"Pillar{i % 4}", hours=24 + i, appeal=1.0) for i in range(80)]
+    got = sources.top_for("lesson", items + pillar, 120)
+    assert len(got) == 120
+    first = [g for g in got if sources.is_pillar(g)]
+    assert len(first) <= 120 // 3
+    assert got[:len(first)] == first                        # bloc « formation » en tête
+    per_source = max(3, 120 // 8)
+    for src in {g.source for g in got}:
+        assert sum(1 for g in got if g.source == src) <= per_source
+
+
+def test_lesson_ranking_respects_the_official_cap():
+    items, _money = _pool()
+    official = [_item(f"How to use our new AI tool, part {i}", source=f"Off{i}", official=True, appeal=3.0)
+                for i in range(20)]
+    got = sources.top_for("lesson", items + official, 120)
+    assert sum(1 for g in got if g.official) <= max(3, 120 // 15)
+
+
+def test_lesson_ranking_without_pillar_story_is_the_thread_ranking():
+    items, _money = _pool()
+    assert sources.top_for("lesson", items, 120) == sources.top_for("thread", items, 120)
+
+
+# Le câblage : Bot._news et l'aperçu demandent « lesson » seulement pour le compte en français.
+import tests.test_scheduler as ts  # noqa: E402
+import tests.test_main as tm       # noqa: E402
+
+
+def _bot(settings, state, budget, news):
+    parts = {"writer": ts.StubWriter(), "news": news, "approvals": ts.StubApprovals(state),
+             "publisher": ts.StubPublisher(), "comments": ts.StubDesk(), "radar": ts.StubDesk(),
+             "analytics": ts.StubAnalytics(), "visual": ts.VisualRecorder()}
+    return ts.make_bot(settings, state, budget, parts)
+
+
+@pytest.mark.parametrize("lang,kind,day,picker", [
+    ("fr", "thread", 15, "lesson"), ("fr", "explainer", 15, "lesson"),
+    ("fr", "thread", 16, "weekly"),          # vendredi : la semaine en revue ne change pas
+    ("fr", "tip", 15, "tip"), ("fr", "news", 15, "news"), ("fr", "reactive", 15, "reactive"),
+    ("en", "thread", 15, "thread"), ("en", "explainer", 15, "explainer"), ("en", "thread", 16, "weekly"),
+    ("en", "tip", 15, "tip"),
+])
+def test_bot_news_asks_for_lesson_only_in_french(settings, state, budget, clock, lang, kind, day, picker):
+    clock(10, 0, day=day)
+    settings.post_language = lang
+    news = ts.WindowNews()
+    bot = _bot(settings, state, budget, news)
+    bot._news(kind)
+    assert news.picks == [(picker, 120)]
+
+
+class _ExplainerPreviewWriter(tm.PreviewWriter):
+    def draft_explainer(self, news, notes, perf):
+        self.calls.append(("explainer", len(news), tuple(notes)))
+        return None
+
+
+@pytest.mark.parametrize("lang,expected", [("fr", ["lesson", "lesson", "tip"]),
+                                           ("en", ["thread", "explainer", "tip"])])
+def test_preview_asks_for_lesson_only_in_french(settings, tmp_path, clock, monkeypatch, lang, expected):
+    clock(10, 0, day=15)
+    settings.post_language = lang
+    news = tm.PickingNews(["n1", "n2"])
+    monkeypatch.setattr(tm, "PreviewWriter", _ExplainerPreviewWriter)
+    tm.TestPreview()._run(settings, tmp_path, {}, kinds="thread,explainer,tip", news=news)
+    assert [k for k, _n in news.picks] == expected

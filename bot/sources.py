@@ -64,6 +64,7 @@ X_TITLE_MAX = 120
 HALF_LIFE_HOURS = 10.0
 SLOW_HALF_LIFE_HOURS = 48.0     # « le futur arrive » et les threads : une belle histoire ne périme pas en un jour
 DAY_HALF_LIFE_HOURS = 24.0      # « l'histoire du jour » : parmi le frais, l'intérêt compte plus que l'heure
+LESSON_HALF_LIFE_HOURS = 168.0  # histoires « formation » (compte en français) : bonnes toute la semaine
 UNDATED_AGE_HOURS = 24.0        # un article sans date compte comme vieux d'un jour
 X_ACCOUNT_WEIGHT = 2.0          # comptes officiels lus via l'API X
 DEFAULT_WEIGHT = 1.0
@@ -203,6 +204,49 @@ _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
     r"rachat", r"rachète", r"régulat\w+", r"PDG", r"chiffre d['’]affaires", r"licenciements?", r"start-?ups?",
     r"partenariats?", r"centres? de données", r"souveraineté",
 ]) + r")\b", re.I)
+# Le « second pilier » du compte (03/12/2026) : une vraie personne qui gagne de l'argent ou une
+# audience avec l'IA, et les modes d'emploi. Lu sur le titre et le début du résumé (300 caractères).
+# Sert à réserver une part de la liste des threads et des vidéos du compte en français à ces
+# histoires, rares, qui restent bonnes une semaine (top_for("lesson", …)).
+_MONEY = r"(?:[$£€]\s?\d[\d\s.,]*(?:k|m|bn|million|thousand)?|\d[\d\s.,]*\s?(?:k|m|millions?|milliers?)?\s?(?:€|\$|euros?|dollars?))"
+PILLAR_RE = re.compile("|".join([
+    # En anglais
+    r"\bside (?:hustles?|gigs?|projects?)\b", r"\b\d{1,2}[- ]year[- ]olds?\b",
+    r"\b(?:makes?|made|making|earns?|earned|earning|brings? in|pulls? in)\s+"
+    r"(?:over |more than |nearly |about |up to )?[$£€]\s?\d",
+    r"\bhow to use\b", r"\bhere'?s how\b", r"\bstep[- ]by[- ]step\b", r"\b\d+ ways to use\b",
+    r"\bhow (?:I|she|he|they|we|this \w+) (?:built|made|makes|grew|uses?|used|turned|earns?|earned)\b",
+    r"\b(?:built|made|created|launched|coded|wrote)\s+(?:an? |his |her |their |my )?[\w-]+(?:\s[\w-]+){0,2}\s+"
+    r"(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b",
+    r"\busing (?:ChatGPT|Claude|Gemini|AI) to\b", r"\bfollowers\b", r"\bsubscribers\b", r"\bwent viral\b",
+    r"\b(?:AI|virtual) influencers?\b",
+    r"\bAI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|models?|songs?|channels?)\b",
+    r"\bvibe[- ]cod\w+",
+    # En français
+    r"\b(?:a|ont|avait|avaient) gagné\b(?![^.]{0,30}(?:%|en bourse|à wall street|\bpoints?\b))",
+    r"\bgagnen?t?\s+(?:déjà |plus de |près de |jusqu'à |environ )?" + _MONEY,
+    r"(?<!plus )(?<!moins )(?<!près )\bde\s+\d{1,2}\s+ans\b", r"\bà\s+\d{1,2}\s+ans\b", r"(?<!y a )\b\d{1,2}\s+ans\s*,",
+    r"\bâgée?s?\s+de\s+\d{1,2}\s+ans\b",
+    r"\babonnés\s+sur\s+(?:TikTok|YouTube|Instagram|X|Twitch|Snapchat|LinkedIn)\b",
+    r"\b(?:millions?|milliers?|\d+(?:[.,]\d+)?\s?[MK])\s+d'abonnés\b",
+    r"\b(?:compte|chaîne|influenceu\w+|créat(?:eur|rice)s?)\b[^.]{0,60}\babonnés\b",
+    r"\bcomment (?:utiliser|se servir|créer|faire)\b", r"\bvoici comment\b", r"\bétape par étape\b",
+    r"\bmode d'emploi\b", r"\btutoriel\b", r"\bpas à pas\b",
+    r"\bcomment (?:il|elle|ils|elles|ce \w+|cette \w+) (?:a|ont|gagne|gagnent|utilise|utilisent|s'est|se sert)\b",
+    r"\b(?:créé|généré|conçu|fabriqué|réalisé|codé)(?:e|s|es)?\s+(?:avec|par|grâce à)\s+(?:l'\s?|une?\s+)?"
+    r"(?:IA|intelligence artificielle|ChatGPT|Claude|Gemini|Midjourney)\b",
+    r"\b100\s?%\s+(?:IA|généré\w*)", r"\binfluenceu\w+\s+(?:IA|virtuel\w*)\b", r"\bdevenue?s?\s+vira(?:l|le|ux|les)\b",
+    r"\bfait le buzz\b", r"\bcompléments? de revenus?\b",
+]), re.I)
+
+
+def is_pillar(item: NewsItem) -> bool:
+    """Vrai si l'actu raconte le second pilier (argent ou audience gagnés avec l'IA, mode d'emploi)."""
+    title = getattr(item, "title", "") or ""
+    lead = (getattr(item, "summary", "") or "")[:300]
+    return bool(PILLAR_RE.search(f"{title} {lead}".replace("’", "'")))
+
+
 # Bons plans, guides d'achat, tests de produits : pas des histoires à raconter. Bloqués quand
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal
 # with OpenAI »), « goes on sale » (un lancement), « cheapest », « could save 34,000 lives »
@@ -1107,6 +1151,10 @@ def top_for(kind: str, items: list[NewsItem], n: int = 15) -> list[NewsItem]:
       intérêt avec une fraîcheur LENTE (demi-vie 48 h) : une belle histoire d'avant-hier
       passe devant une actu tiède de ce matin ;
     - weekly (la semaine en revue) : classé par intérêt seul, sans fraîcheur.
+    - lesson (threads et vidéos du compte en français) : d'abord les histoires du second
+      pilier (PILLAR_RE : argent ou audience gagnés avec l'IA, modes d'emploi), classées par
+      intérêt avec une fraîcheur d'une semaine, au plus `n // 3` ; puis le classement d'un
+      thread pour le reste, sans doublon.
 
     Chaque source est plafonnée (`max(3, n // 8)` titres), pour qu'un seul site ne
     remplisse pas la liste, et les blogs officiels d'entreprises aussi (`max(3, n // 15)`
@@ -1140,6 +1188,16 @@ def top_for(kind: str, items: list[NewsItem], n: int = 15) -> list[NewsItem]:
                     chosen.add(id(it))
                     picked.append(it)
         return picked[:n]
+    if kind == "lesson":
+        pillar = sorted((i for i in items if is_pillar(i)),
+                        key=lambda i: _slow_rank(i, now, LESSON_HALF_LIFE_HOURS), reverse=True)
+        counts = {}                             # le plafond par source vaut pour les deux blocs
+        picked = _diverse(pillar, n // 3, per_source, max_official, counts=counts, fill=False)
+        chosen = {id(p) for p in picked}
+        rest = sorted((i for i in items if id(i) not in chosen),
+                      key=lambda i: _slow_rank(i, now, SLOW_HALF_LIFE_HOURS), reverse=True)
+        left = max(0, max_official - sum(1 for p in picked if p.official))
+        return picked + _diverse(rest, n - len(picked), per_source, left, counts=counts)
     half_life = None if kind == "weekly" else SLOW_HALF_LIFE_HOURS
     ranked = sorted(items, key=lambda i: _slow_rank(i, now, half_life), reverse=True)
     return _diverse(ranked, n, per_source, max_official)
