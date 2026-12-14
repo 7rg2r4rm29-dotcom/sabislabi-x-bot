@@ -370,13 +370,14 @@ _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|perce
                           # … et en français : un comparatif, un prix réduit, un prix qui tombe.
                           r"\b(?:comparatif|à\s+prix\s+(?:réduit|mini))\b|"
                           r"\b(?:tombe|tombent|chute|chutent)\s+à\s+\d[\d\s.,]*€|"
-                          # « à 699 € au lieu de 899 € » (seulement une baisse : voir _deal_hit).
-                          r"\bà\s+\d[\d\s.,]*€\s+au\s+lieu\s+de\s+\d[\d\s.,]*€", re.I)
-# Un prix qui change : « passe de 279 à 199 € » (l'ancien, puis le nouveau) ; « à 699 € au lieu
-# de 899 € » (le nouveau, puis l'ancien).
+                          # « à 699 € au lieu de 899 € », « 699 € (au lieu de 899 €) » (seulement une
+                          # baisse : voir _deal_hit).
+                          r"(?<![\w.,])\d[\d\s.,]*€\s*\(?\s*au\s+lieu\s+de\s+\d[\d\s.,]*€", re.I)
+# Un prix qui change : « passe de 279 à 199 € » (l'ancien, puis le nouveau) ; « (à) 699 € (au lieu
+# de 899 €) » (le nouveau, puis l'ancien).
 _PRICE_MOVE_RE = re.compile(r"\b(?:passe|passent|tombe|tombent|chute|chutent)\s+de\s+(\d[\d\s.,]*?)\s*(?:€\s*)?"
                             r"à\s+(\d[\d\s.,]*?)\s*€", re.I)
-_WAS_PRICE_RE = re.compile(r"\bà\s+(\d[\d\s.,]*?)\s*€\s+au\s+lieu\s+de\s+(\d[\d\s.,]*?)\s*€", re.I)
+_WAS_PRICE_RE = re.compile(r"(?<![\w.,])(\d[\d\s.,]*?)\s*€\s*\(?\s*au\s+lieu\s+de\s+(\d[\d\s.,]*?)\s*€", re.I)
 
 
 def _price(text: str) -> float | None:

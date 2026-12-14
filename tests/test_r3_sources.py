@@ -315,3 +315,28 @@ def test_discounts_are_dropped(settings, state, title):
 def test_savings_in_the_news_are_kept(settings, state, title):
     assert _hub(settings, state)._blocked_reason(_item(title)) is None
     assert sources.audience_factor(_item(title)) >= 1.0
+
+
+# ---------------------------------------------------------------------------
+# 6. Un prix barré : « 699 € au lieu de 899 € », avec ou sans « à », avec ou sans parenthèse
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("title", [
+    "Le Galaxy S26 : 699 € au lieu de 899 €",
+    "Le Galaxy S26 est à 699 € (au lieu de 899 €)",
+    "Le Galaxy S26 à 699 € au lieu de 899 €",
+    f"Le Galaxy S26 Ultra : 1{NNBSP}099{NBSP}€ au lieu de 1{NNBSP}399{NBSP}€",
+    "Le Galaxy S26 : 699€ (au lieu de 899€)",
+])
+def test_was_price_without_a_is_penalised(title):
+    plain = sources.audience_factor(_item("Le Galaxy S26 arrive en France"))
+    assert sources.audience_factor(_item(title)) == pytest.approx(plain * sources.SHOPPING_PENALTY)
+
+
+@pytest.mark.parametrize("title", [
+    "ChatGPT Plus coûtera 25 € au lieu de 20 €",
+    "ChatGPT Plus passera à 25 € (au lieu de 20 €) en janvier",
+    "Le forfait Free : 30 € au lieu de 25 € dès mars",
+    "Le Galaxy S26 699 € au lieu de 599 €",
+])
+def test_a_price_rise_is_not_a_deal(title):
+    assert sources.audience_factor(_item(title)) >= 1.0
