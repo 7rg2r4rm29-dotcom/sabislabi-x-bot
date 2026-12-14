@@ -305,3 +305,29 @@ class TestTrendMatch:
         toks = set(trends._tokens("Des Moines gets a robot bus"))
         assert trends.trend_matches("Des Moines", toks)
         assert not trends.trend_matches("Des Moines", set(trends._tokens("Moines robot")))
+
+
+# ---------------------------------------------------------------------------
+# Tâche 7 : sujets ouverts posés à l'installation, sans écraser un réglage fait à la main
+# ---------------------------------------------------------------------------
+import os  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+MIGRATE = Path(__file__).resolve().parent.parent / "deploy" / "migrate_env_v2.sh"
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash nécessaire")      # migrate n'utilise pas flock
+@pytest.mark.parametrize("before,after", [("", "OPEN_TOPICS=true"), ("OPEN_TOPICS=false\n", "OPEN_TOPICS=false")])
+def test_migrate_sets_open_topics_by_default(tmp_path, before, after):
+    app = tmp_path / "app"
+    (app / "config").mkdir(parents=True)
+    env = app / "config" / ".env"
+    env.write_text("X_HANDLE=sabislabi\n" + before)
+    res = subprocess.run(["bash", str(MIGRATE)], env={"XBOT_APP_DIR": str(app), "PATH": os.environ["PATH"]},
+                         capture_output=True, text=True, timeout=60)
+    assert res.returncode == 0, res.stdout + res.stderr
+    lines = env.read_text().splitlines()
+    assert after in lines and sum(line.startswith("OPEN_TOPICS=") for line in lines) == 1
+    assert after in res.stdout                                   # affiché avec les réglages non secrets

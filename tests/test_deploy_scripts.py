@@ -128,6 +128,9 @@ def test_migrate_adds_v2_settings_without_overwriting(tmp_path):
                "REACTIVE_CHECK_EVERY_MINUTES=15", "REACTIVE_SLOT_GAP_MINUTES=10"}
     assert quality <= set(lines)
     assert all(q in res.stdout for q in quality)
+    # 08/12/2026 : le compte en français, sujets ouverts (sauf la liste du propriétaire)
+    assert {"POST_LANGUAGE=fr", "OPEN_TOPICS=true"} <= set(lines)
+    assert "OPEN_TOPICS=true" in res.stdout and "OPEN_TOPICS" in res.stdout.split("ajouté :")[1]
     assert stat.S_IMODE(env.stat().st_mode) == 0o600
     assert (app / "config" / ".env.avant_v2").read_text() == V1_ENV.rstrip("\n")
 
