@@ -162,8 +162,8 @@ def test_french_numbers_are_read_like_the_source_s():
           "1,5 million d'utilisateurs, +25 % en 6 mois.")
     assert wmod.ungrounded_number(ok, src, french_text=True) is None
     assert wmod.ungrounded_number("Il a gagné 250.000 dollars.", src, french_text=True) is None
-    assert wmod.ungrounded_number("Il a gagné 300 000 $.", src, french_text=True) == "$300000"
-    assert wmod.ungrounded_number("Deux milliards de vues.", src, french_text=True) == "2 billion"
+    assert wmod.ungrounded_number("Il a gagné 300 000 $.", src, french_text=True) == "300 000 $"
+    assert wmod.ungrounded_number("Deux milliards de vues.", src, french_text=True) == "Deux milliards"
     assert wmod.ungrounded_number("Il a gagné 250 000 $.", src) is not None     # sans le mode français : mal lu
 
 
@@ -173,7 +173,7 @@ def test_french_sources_work_too():
                     summary="Son compte a 3 millions d'abonnés et deux milliards de vues cette année.")]
     assert wmod.ungrounded_number("12 000 € par mois, 3 millions d'abonnés, 2 milliards de vues.", src,
                                   french_text=True) is None
-    assert wmod.ungrounded_number("15 000 € par mois.", src, french_text=True) == "€15000"
+    assert wmod.ungrounded_number("15 000 € par mois.", src, french_text=True) == "15 000 €"
 
 
 def test_one_french_figure_is_one_number():

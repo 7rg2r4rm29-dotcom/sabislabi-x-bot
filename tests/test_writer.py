@@ -2383,7 +2383,7 @@ class TestExplainer:
         assert kinds == ["fact", "steps", "compare", "quote"]
         # Le relecteur vérifie TOUT ce qui s'écrit à l'écran, et le post.
         fc = llm.calls[2]["user"]
-        assert "FREE Voice chat with ChatGPT" in fc and "Before: you had to pay for it" in fc
+        assert "FREE — Voice chat with ChatGPT" in fc and "Before: you had to pay for it" in fc
         assert '"Voice conversations no longer require a paid plan." — OpenAI' in fc
         assert "Talking out loud with ChatGPT is now free" in fc
 
