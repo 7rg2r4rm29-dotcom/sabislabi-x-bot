@@ -399,14 +399,16 @@ _PILLAR_TROUBLE_RE = re.compile(
 # achetant des ETF ») : le compte raconte ce qu'une personne a gagné AVEC l'IA, jamais en investissant
 # ni en spéculant (limite dite au propriétaire le 03/12/2026). Ce test ne fait que retirer un bonus.
 _PILLAR_MARKET_RE = re.compile(
-    r"(?i)\btrading\b(?!\s+cards?\b)|\btrad(?:ant|ent|ez|ons|é|ée|ées|és|er|ers|e|es|ed)\b"
-    r"(?!\s+(?:wars?|shows?|schools?|deals?|unions?|fairs?)\b|-in\b)|\bsp[ée]cul\w*|\bETFs?\b|\bNasdaq\b|\bWall\s+Street\b|"
-    r"\bmarchés?\s+financiers?\b|\bforex\b|\bdividend\w*|\bmeme\s?coins?\b|\bNFTs?\b|\bcrypto\w*|\bbitcoins?\b|"
-    r"\bethereum\b|\baltcoins?\b|\b(?:en|la)\s+bourse\b|\bactions?\s+(?:en\s+bourse|de\s+(?:la\s+)?bourse|d'entreprises?|"
+    r"(?i)(?<!insider\s)\btrading\b(?![\s-]+cards?\b|\s+(?:firms?|compan(?:y|ies)|desks?)\b)|"
+    r"\btrad(?:ant|ent|ez|ons|é|ée|ées|és|er|ers|e|es|ed)\b"
+    r"(?!\s+(?:wars?|shows?|schools?|deals?|unions?|fairs?|his|her|their|my|our|your)\b|-in\b)|\bsp[ée]cul\w*|\bETFs?\b|"
+    r"(?<!listed\s)(?<!cotée\s)(?<!coté\s)\b(?:sur|on)\s+(?:le\s+|the\s+)?Nasdaq\b|"
+    r"\bmarchés?\s+financiers?\b|\bforex\b|\bdividend\w*|\bmeme\s?coins?\b|\bNFTs?\b|\bcrypto(?!graph)(?![\s-]*free\b)\w*|\bbitcoins?\b|"
+    r"\bethereum\b|\baltcoins?\b|\b(?:en|la)\s+bourse\b(?!\s+(?:du\s+travail|d'études|de\s+l'emploi|aux\s+\w+))|\bactions?\s+(?:en\s+bourse|de\s+(?:la\s+)?bourse|d'entreprises?|"
     r"de\s+sociétés?|Nvidia|Tesla|Apple|Microsoft|Google|Alphabet|Amazon|Meta|Palantir|AMD)\b|"
     r"\bstock\s+(?:market|picks?|trading|portfolio|tips?|boom)\b|\bpenny\s+stocks?\b|\b(?:AI|IA)\s+stocks\b(?!\s+(?:photos?|images?|footage|videos?))|"
-    r"\b(?:AI|IA)\s+boom\b|\bbulle\s+(?:de\s+l'IA|financière|spéculative|de\s+l'intelligence\s+artificielle)\b|"
-    r"\b(?:buy|buys|bought|buying|pick|picks|picked|picking)\s+(?:\w+\s+)?(?:stocks|shares)\b|\bshares\s+(?:of|in)\b|"
+    r"\bbulle\s+(?:financière|spéculative)\b|"
+    r"\b(?:buy|buys|bought|buying|pick|picks|picked|picking)\s+(?:\w+\s+)?(?:stocks|shares)\b|"
     r"\b(?:buy|buys|bought|buying|achet\w*)\s+(?:des\s+actions\s+)?(?:Nvidia|Tesla|Palantir|AMD|bitcoins?|ethereum)\b|"
     r"\binvest\w*\s+(?:en\s+bourse|dans\s+(?:des|les)\s+(?:actions|cryptos?|bitcoins?)|in\s+(?:stocks|shares|crypto\w*|"
     r"bitcoin|the\s+stock\s+market))\b|\bplacements?\s+financiers?\b|"
@@ -450,12 +452,15 @@ _PRODUCT_NAME = (r"(?![^:\n]*?\b(?i:covid|h5n\d))(?-i:(?:" + _PRODUCT_WORD + r"\
 _REVIEW_WORDS = (r"\b(?:verdict|(?:notre|mon)\s+avis|avis\s+complet|l['’]\s*avis\s+de\s+la\s+rédaction|"
                  r"on\s+a\s+testé|prise\s+en\s+main|reviews?|hands[- ]on|faut-il\s+(?:l['’]\s*)?acheter)\b")
 _REVIEW_KIND = (r"(?:smartphones?|téléphones?|téléviseurs?|casques?|écouteurs|consoles?|ordinateurs?\s+portables?|"
-                r"tablettes?|montres?\s+connectées?|aspirateurs?|enceintes?|moniteurs?|caméras?|liseuses?|"
+                r"tablettes?|montres?\s+connectées?|aspirateurs?|enceintes?|moniteurs?|caméras?|liseuses?|drones?|"
+                r"imprimantes?(?:\s+3D)?|assistants?\s+(?:IA\s+)?de\s+poche|"
                 r"(?-i:TV|PC|Galaxy|iPhone\w*|iPad\w*|Pixel|Xiaomi|Sony|Samsung|Apple|Dyson|Bose|Garmin|Switch|PS\d|"
                 r"Xbox|MacBook\w*|Nothing|Fairphone|OnePlus|Oppo|Honor|Huawei|Motorola|Kindle|Roborock|Vision\s+Pro|"
-                r"Logitech|Razer|Asus|Lenovo|Acer|MSI))\b")
+                r"Logitech|Razer|Asus|Lenovo|Acer|MSI|DJI|GoPro|Insta360|Bambu|Steam\s+Deck|Quest|Rabbit|LG|TCL|Hisense|"
+                r"Ecovacs|OLED|Withings|Philips|Panasonic|Canon|Nikon|Fujifilm))\b")
 _REVIEW_SIGNAL = (r"(?=[^\n]*?" + _REVIEW_WORDS + r"|[^:\n]*?\b" + _REVIEW_KIND +
-                  r"|[^:\n]*:\s*(?:(?:le|la|l['’]|un|une)\s*)?" + _REVIEW_KIND + r")")
+                  r"|[^:\n]*:\s*(?:(?:le|la|l['’]|un|une)\s*)?(?:(?:meilleure?|nouveaux?|nouvelles?|petite?|robot)\s+)?" +
+                  _REVIEW_KIND + r")")
 # Bons plans, guides d'achat, tests de produits : pas des histoires à raconter. Bloqués quand
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal
 # with OpenAI »), « goes on sale » (un lancement), « cheapest », « could save 34,000 lives »
