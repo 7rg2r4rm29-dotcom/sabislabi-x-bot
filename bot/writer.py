@@ -1266,6 +1266,20 @@ _NOT_FIGURES_FR_RE = re.compile(
 # Une heure écrite à la française (« 14 h 30 », « à 19 h », « 17:30 »).
 _CLOCK_FR_RE = re.compile(
     rf"(?<![\w.,:])([01]?\d|2[0-3])(?:[{french.SEP}]?h(?:eures?)?(?:[{french.SEP}]?([0-5]\d))?|:([0-5]\d))(?![\w:])")
+# « N h » ou « N heures » sans minutes n'est une heure qu'après « à », « vers », « dès », « jusqu'à »,
+# « avant », « après », ou dans « de N h à … » ; sinon c'est une durée (« une batterie de 12 heures »),
+# jugée comme un chiffre. « de 10 à 20 heures » est une fourchette de durées, pas une heure.
+_CLOCK_WORD_BEFORE_RE = re.compile(
+    rf"(?:\b(?:vers|dès|avant|après)|(?<!\d[{french.SEP}])\bà)[{french.SEP}]+$", re.I)
+_CLOCK_FROM_RE = re.compile(rf"\bde[{french.SEP}]+$", re.I)
+_CLOCK_TO_AFTER_RE = re.compile(rf"[{french.SEP}]+à\b", re.I)
+# Une heure dans une source (« à 20 h », « vers 9 heures », « at 8 pm ») ne vaut pas le chiffre d'une
+# durée : « il a codé 20 heures » n'est pas donné par « la conférence a commencé à 20 h ». « à 12 heures
+# de route » reste une durée.
+_HAY_CLOCK_AT_RE = re.compile(
+    rf"(?:\b(?:vers|dès|at)|(?<!\d[\s{french.SEP}])(?<![\w'’])à)[\s{french.SEP}]+"
+    rf"((?:[01]?\d|2[0-3])(?:[\s{french.SEP}]?h(?:eures?)?(?:[\s{french.SEP}]?[0-5]\d)?|:[0-5]\d)(?![\w:]))"
+    rf"(?![\s{french.SEP}]+d(?:e\b|['’]))")
 # Les heures que donnent les sources (en minuscules) : « 5:30 pm », « 7 p.m. », « 17:30 », « 14h30 ».
 _CLOCK_12_RE = re.compile(r"(?<![\d.:])(\d{1,2})(?:[:.](\d{2}))?\s?([ap])\.?\s?m\b")
 _CLOCK_24_RE = re.compile(r"(?<![\d.:])(\d{1,2})\s?(?:h|:)\s?(\d{2})(?!\d)|(?<![\d.:])(\d{1,2})\s?h(?:eures?)?\b")
@@ -1394,7 +1408,7 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
     hay = _french_hay([" \n ".join(f"{p}" for p in (it.title, it.summary, it.body)) for it in sources]
                       + [n for n in (notes or []) if n])
     conv, spans = french.numbers_to_english_spans(post)
-    known = _hay_values(hay)
+    known = _hay_values(_CLOCK_12_RE.sub(" ", _HAY_CLOCK_AT_RE.sub(" ", hay)))
 
     def blank(t: str, s: int, e: int) -> str:
         return t[:s] + " " * (e - s) + t[e:]
@@ -1411,6 +1425,10 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
     clock = None
     for m in _CLOCK_FR_RE.finditer(conv):
         h, mins = int(m.group(1)), m.group(2) or m.group(3)
+        before = conv[max(0, m.start() - 20):m.start()]
+        if not mins and not _CLOCK_WORD_BEFORE_RE.search(before) \
+                and not (_CLOCK_FROM_RE.search(before) and _CLOCK_TO_AFTER_RE.match(conv, m.end())):
+            continue                         # « 12 heures » d'autonomie : une durée, pas une heure
         if clock is None:
             clock = _hay_clock(hay)
         if (h, int(mins or 0)) in clock or (mins and is_known(h + int(mins) / 60)):

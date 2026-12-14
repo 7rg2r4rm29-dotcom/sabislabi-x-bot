@@ -155,3 +155,31 @@ def test_english_sources_still_read_the_english_way():
     assert fr_check("Il a 256 Go.", src) is None
     assert fr_check("3 500 développeurs.", "CD Projekt now has 3,500 developers") is None
     assert fr_check("500 développeurs.", "CD Projekt now has 3,500 developers") == "500"
+
+
+# ---------------------------------------------------------------------------
+# 5 — une durée n'est pas une heure
+# ---------------------------------------------------------------------------
+def test_a_duration_is_not_a_clock_time():
+    assert fr_check("Une batterie de 12 heures.", "Lancement à midi, la batterie tient 8 heures selon la marque.") \
+        == "12"
+    assert fr_check("Il a codé 20 heures d'affilée.",
+                    "La conférence a commencé à 20 h, il a codé 10 heures selon lui.") == "20"
+    assert fr_check("20 heures d'autonomie.",
+                    "La présentation a eu lieu à 20 h, et le casque tient 10 heures selon la marque.") == "20"
+
+
+def test_clock_times_and_right_durations_still_pass():
+    src = "La présentation a eu lieu à 20 h, et le casque tient 10 heures selon la marque."
+    assert fr_check("Le casque tient 10 heures.", src) is None
+    assert fr_check("La présentation a eu lieu à 20 h.", src) is None
+    assert fr_check("Ouvert de 9 h à 18 h.", "It is open from 9 am to 6 pm.") is None
+    assert fr_check("Ouvert jusqu'à 20 h.", "It is open until 8 pm.") is None
+    assert fr_check("Dès 19 h, le jeu est en ligne.", "The game goes live from 7 p.m.") is None
+    assert fr_check("Vers 21 heures, tout change.", "It changes at 9 pm.") is None
+    assert fr_check("Rendez-vous avant 22 h.", "Sign up before 10 pm.") is None
+    assert fr_check("Une autonomie de 20 heures.", "The battery lasts 20 hours.") is None
+    assert fr_check("Elle tient 20 heures.", "L'autonomie passe de 10 à 20 heures selon la marque.") is None
+    assert fr_check("Ouvert jusqu'à 21 h.", "It is open until 8 pm.") is not None
+    assert fr_check("Il faut 12 heures de route.", "Le village est à 12 heures de route de Paris, selon le guide.") \
+        is None
