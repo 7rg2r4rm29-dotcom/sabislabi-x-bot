@@ -846,7 +846,8 @@ class Bot:
         # autres threads et le post « le futur arrive » puisent dans les 4 derniers
         # jours (une belle histoire ne périme pas en 36 h) ; l'actu, dans le frais.
         weekly = kind == "thread" and now_local().weekday() in WEEKLY_RECAP_WEEKDAYS
-        hours = news_hours(kind, weekly, french.is_french(self.settings))
+        french_account = french.is_french(self.settings)
+        hours = news_hours(kind, weekly, french_account)
         try:
             items = (self.news.collect(max_age_hours=hours, use_x=use_x) if hours
                      else self.news.collect(use_x=use_x)) or []
@@ -858,8 +859,11 @@ class Bot:
             try:
                 # La semaine en revue se classe par intérêt seul ; les autres threads et « le
                 # futur arrive », avec une fraîcheur lente (voir sources.top_for).
-                items = picker("weekly" if weekly else kind, items,
-                               NEWS_PER_THREAD if kind == "thread" else NEWS_PER_POST)
+                # Compte en français : threads et vidéos gardent une part de la liste pour les
+                # histoires « formation » de la semaine (sources.top_for("lesson", …)).
+                rank_as = "weekly" if weekly else (
+                    "lesson" if french_account and kind in ("thread", "explainer") else kind)
+                items = picker(rank_as, items, NEWS_PER_THREAD if kind == "thread" else NEWS_PER_POST)
             except Exception as e:  # noqa: BLE001
                 log.warning("Actu : sélection pour %s impossible (%s), liste complète", kind, e)
         return list(items)

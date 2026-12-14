@@ -112,6 +112,17 @@ PRESS_SITES = (
     "techxplore.com", "medicalxpress.com", "sciencedaily.com", "gadgets360.com", "tomshardware.com",
     "strictlyvc.com", "macworld.com", "pcworld.com", "computerworld.com", "nikkei.com",
     "slashdot.org", "news.ycombinator.com", "decrypt.co", "coindesk.com",
+    "gamespot.com", "videogameschronicle.com", "therobotreport.com", "tubefilter.com", "socialmediatoday.com",
+    "makeuseof.com",
+    # Presse française : nos flux, et les sites vers lesquels leurs articles renvoient souvent.
+    "numerama.com", "01net.com", "journaldugeek.com", "presse-citron.net", "siecledigital.fr",
+    "blogdumoderateur.com", "clubic.com", "lesnumeriques.com", "zdnet.fr", "bfmtv.com", "20minutes.fr",
+    "leparisien.fr", "lemonde.fr", "lefigaro.fr", "lesechos.fr", "liberation.fr", "frandroid.com",
+    "francetvinfo.fr", "franceinfo.fr", "tf1info.fr", "huffingtonpost.fr", "usine-digitale.fr",
+    "futura-sciences.com", "latribune.fr", "ouest-france.fr", "lepoint.fr", "lexpress.fr", "nouvelobs.com",
+    "challenges.fr", "journaldunet.com", "slate.fr", "phonandroid.com", "jeuxvideo.com",
+    "gamekult.com", "begeek.fr", "tomsguide.fr", "lci.fr", "europe1.fr", "rtl.fr", "radiofrance.fr",
+    "franceculture.fr", "sciencesetavenir.fr", "cnews.fr", "actu.fr", "maddyness.com",
 )
 # Jamais une source d'image non plus : réseaux sociaux et vidéos (dont YouTube : télécharger
 # y est interdit), revues scientifiques, boutiques, raccourcisseurs, encyclopédies, moteurs.

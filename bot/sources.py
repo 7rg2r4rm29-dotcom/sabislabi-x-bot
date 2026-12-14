@@ -64,6 +64,7 @@ X_TITLE_MAX = 120
 HALF_LIFE_HOURS = 10.0
 SLOW_HALF_LIFE_HOURS = 48.0     # « le futur arrive » et les threads : une belle histoire ne périme pas en un jour
 DAY_HALF_LIFE_HOURS = 24.0      # « l'histoire du jour » : parmi le frais, l'intérêt compte plus que l'heure
+LESSON_HALF_LIFE_HOURS = 168.0  # histoires « formation » (compte en français) : bonnes toute la semaine
 UNDATED_AGE_HOURS = 24.0        # un article sans date compte comme vieux d'un jour
 X_ACCOUNT_WEIGHT = 2.0          # comptes officiels lus via l'API X
 DEFAULT_WEIGHT = 1.0
@@ -182,11 +183,21 @@ _WOW_RE = re.compile(r"\b(?:" + "|".join([
     # Les mêmes mots, dans les flux en français.
     r"jeux? vidéo", r"manettes?", r"lunettes connectées", r"casques?", r"hologrammes?", r"sans (?:chauffeur|pilote)",
     r"voitures? (?:autonomes?|volantes?)", r"taxis? (?:autonomes?|volants?)", r"première mondiale",
-    r"pour la première fois", r"peut désormais", r"peuvent désormais", r"plus besoin", r"dévoile(?:nt)?",
-    r"remplace(?:nt|r)?", r"cerveau", r"implants?", r"prothèses?", r"arnaques?", r"piratée?s?", r"imprim\w+ en 3D",
+    r"pour la première fois", r"peut désormais", r"peuvent désormais", r"plus besoin",
+    r"dévoil(?:e|ent|é|ée|és|ées)", r"remplac(?:e|ent|er|é|ée|és|ées)", r"cerveau", r"implants?", r"prothèses?",
+    r"arnaques?", r"piratée?s?", r"imprim\w+ en 3D",
     r"science-fiction", r"prototypes?", r"votre (?:téléphone|voix|visage|voiture|maison|travail)", r"vos enfants",
-    r"abonnés", r"a gagné", r"gagne \d", r"\d+ ans", r"comment utiliser", r"voici comment", r"astuces?",
-    r"étape par étape", r"créée? (?:avec|par) (?:une? )?IA", r"générée? par (?:une? )?IA", r"influenceu\w+ (?:IA|virtuel\w*)",
+    # Une audience (pas les abonnés d'un opérateur), de l'argent gagné par quelqu'un (pas en Bourse),
+    # un âge (pas « 2 ans de mises à jour » ni « garantie 5 ans »).
+    r"millions? d'abonnés", r"\d+(?:[.,]\d+)? ?[MK] d'abonnés",
+    r"abonnés sur (?:TikTok|YouTube|Instagram|Twitch|Snapchat)",
+    r"a gagné(?![^.]{0,30}(?:%|en bourse|à wall street))",
+    r"gagne \d(?![\d\s.,]*%)(?![^.]{0,30}(?:en bourse|à wall street))",
+    r"(?<!plus )(?<!moins )(?<!près )de \d{1,2} ans", r"à \d{1,2} ans", r"âgée? de \d{1,2} ans",
+    r"(?<!y a )\d{1,2} ans(?=,)",
+    r"comment utiliser", r"voici comment", r"astuces?", r"étape par étape",
+    r"(?:créé|généré)(?:e|s|es)? (?:avec|par) (?:l'|une? )?IA", r"influenceu\w+ (?:IA|virtuel\w*)",
+    r"impression 3D", r"record du monde", r"quantiques?", r"exosquelettes?", r"humanoïdes?",
 ]) + r")\b", re.I)
 _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
     r"APIs?", r"SDKs?", r"developers?", r"devs", r"enterprises?", r"benchmarks?", r"funding",
@@ -200,9 +211,52 @@ _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
     r"compliance", r"procurement", r"governance",
     # … et en français.
     r"levée de fonds", r"lève \d", r"valorisation", r"développeurs?", r"investisseurs?", r"en bourse",
-    r"rachat", r"rachète", r"régulat\w+", r"PDG", r"chiffre d['’]affaires", r"licenciements?", r"start-?ups?",
+    r"rachat", r"rachète", r"régulat\w+", r"PDG", r"chiffre d['’]affaires", r"licenciements?", r"jeunes? pousses?",
     r"partenariats?", r"centres? de données", r"souveraineté",
 ]) + r")\b", re.I)
+# Le « second pilier » du compte (03/12/2026) : une vraie personne qui gagne de l'argent ou une
+# audience avec l'IA, et les modes d'emploi. Lu sur le titre et le début du résumé (300 caractères).
+# Sert à réserver une part de la liste des threads et des vidéos du compte en français à ces
+# histoires, rares, qui restent bonnes une semaine (top_for("lesson", …)).
+_MONEY = r"(?:[$£€]\s?\d[\d\s.,]*(?:k|m|bn|million|thousand)?|\d[\d\s.,]*\s?(?:k|m|millions?|milliers?)?\s?(?:€|\$|euros?|dollars?))"
+PILLAR_RE = re.compile("|".join([
+    # En anglais
+    r"\bside (?:hustles?|gigs?|projects?)\b", r"\b\d{1,2}[- ]year[- ]olds?\b",
+    r"\b(?:makes?|made|making|earns?|earned|earning|brings? in|pulls? in)\s+"
+    r"(?:over |more than |nearly |about |up to )?[$£€]\s?\d",
+    r"\bhow to use\b", r"\bhere'?s how\b", r"\bstep[- ]by[- ]step\b", r"\b\d+ ways to use\b",
+    r"\bhow (?:I|she|he|they|we|this \w+) (?:built|made|makes|grew|uses?|used|turned|earns?|earned)\b",
+    r"\b(?:built|made|created|launched|coded|wrote)\s+(?:an? |his |her |their |my )?[\w-]+(?:\s[\w-]+){0,2}\s+"
+    r"(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b",
+    r"\busing (?:ChatGPT|Claude|Gemini|AI) to\b", r"\bfollowers\b", r"\bsubscribers\b", r"\bwent viral\b",
+    r"\b(?:AI|virtual) influencers?\b",
+    r"\bAI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|models?|songs?|channels?)\b",
+    r"\bvibe[- ]cod\w+",
+    # En français
+    r"\b(?:a|ont|avait|avaient) gagné\b(?![^.]{0,30}(?:%|en bourse|à wall street|\bpoints?\b))",
+    r"\bgagnen?t?\s+(?:déjà |plus de |près de |jusqu'à |environ )?" + _MONEY,
+    r"(?<!plus )(?<!moins )(?<!près )\bde\s+\d{1,2}\s+ans\b", r"\bà\s+\d{1,2}\s+ans\b", r"(?<!y a )\b\d{1,2}\s+ans\s*,",
+    r"\bâgée?s?\s+de\s+\d{1,2}\s+ans\b",
+    r"\babonnés\s+sur\s+(?:TikTok|YouTube|Instagram|X|Twitch|Snapchat|LinkedIn)\b",
+    r"\b(?:millions?|milliers?|\d+(?:[.,]\d+)?\s?[MK])\s+d'abonnés\b",
+    r"\b(?:compte|chaîne|influenceu\w+|créat(?:eur|rice)s?)\b[^.]{0,60}\babonnés\b",
+    r"\bcomment (?:utiliser|se servir|créer|faire)\b", r"\bvoici comment\b", r"\bétape par étape\b",
+    r"\bmode d'emploi\b", r"\btutoriel\b", r"\bpas à pas\b",
+    r"\bcomment (?:il|elle|ils|elles|ce \w+|cette \w+) (?:a|ont|gagne|gagnent|utilise|utilisent|s'est|se sert)\b",
+    r"\b(?:créé|généré|conçu|fabriqué|réalisé|codé)(?:e|s|es)?\s+(?:avec|par|grâce à)\s+(?:l'\s?|une?\s+)?"
+    r"(?:IA|intelligence artificielle|ChatGPT|Claude|Gemini|Midjourney)\b",
+    r"\b100\s?%\s+(?:IA|généré\w*)", r"\binfluenceu\w+\s+(?:IA|virtuel\w*)\b", r"\bdevenue?s?\s+vira(?:l|le|ux|les)\b",
+    r"\bfait le buzz\b", r"\bcompléments? de revenus?\b",
+]), re.I)
+
+
+def is_pillar(item: NewsItem) -> bool:
+    """Vrai si l'actu raconte le second pilier (argent ou audience gagnés avec l'IA, mode d'emploi)."""
+    title = getattr(item, "title", "") or ""
+    lead = (getattr(item, "summary", "") or "")[:300]
+    return bool(PILLAR_RE.search(f"{title} {lead}".replace("’", "'")))
+
+
 # Bons plans, guides d'achat, tests de produits : pas des histoires à raconter. Bloqués quand
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal
 # with OpenAI »), « goes on sale » (un lancement), « cheapest », « could save 34,000 lives »
@@ -212,15 +266,27 @@ _SHOPPING_BLOCK_RE = re.compile(
     r"coupons?|promo codes?|discount codes?|buying guide|gift guide|how to choose|best [\w' -]{2,40} of 20\d\d|"
     r"lowest price|good price|price drops?|our (?:favou?rite|top) picks?)\b|"
     r"\breviews?:|\d+ ?% off\b|\bpercent off\b|\$\d+ off\b|\bsave [$£€]\d+|"
-    # Les bons plans des flux français.
-    r"\b(?:bons? plans?|codes? promo|en promo(?:tion)?|prix cass\w+|à prix (?:réduit|abordable|mini|cassé)|"
-    r"meilleur prix|soldes|french days|guide d['’]achat|notre sélection|comparatif|test :|"
-    r"(?:passe|passent|tombe|chute) (?:de \d|à (?:moins de )?\d)[\d ,.]*€|moins de \d+[\d ,.]*€)|"
-    r"-\d+ ?%|\d+ ?% de (?:réduction|remise))", re.I)
+    # Les bons plans des flux français. Seulement des formules sans ambiguïté : un prix (« à moins
+    # de 6 000 € », « passe à 25 € par mois »), un pourcentage (« 10-20 % des emplois »), « le test : »
+    # ou « le bon plan pour… » sont de vraies histoires. \s : les titres français mettent une espace
+    # insécable devant les deux-points.
+    r"\b(?:codes?\s+promo|en\s+promo(?:tion)?|prix\s+cass\w+|meilleur\s+prix|soldes|french\s+days|"
+    r"guide\s+d['’]achat|notre\s+sélection|notre\s+(?:avis|test)\s+complet|bons\s+plans)\b|"
+    r"^\s*bons?\s+plans?\b|\bbons?\s+plans?\s*:|"
+    # Test d'un produit : le titre COMMENCE par « Test » (« Test du Pixel 10 Pro : … »).
+    r"^\s*test\s+(?:du|de\s+la|des|de\s+l['’]|d['’])|^\s*test\b[^:]{0,100}?\s:|"
+    # Une remise : « -30 % sur… », « -30 % chez… », « 30 % de remise » (jamais « 10-20 % »).
+    r"^\s*[-−]\s?\d+\s?%|(?<![\d.,])[-−]\s?\d+(?:[.,]\d+)?\s?%\s+(?:sur|chez)\b|\b\d+\s?%\s+de\s+remise\b|"
+    # Une baisse de prix : « passent de 279 à 199 € chez Amazon », « tombe de 499 à 349 € ».
+    r"\b(?:tombe|tombent|chute|chutent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€|"
+    r"\b(?:passe|passent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€\s+chez\b)", re.I)
 # Freinés seulement (titre ou début du résumé).
 _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|percent\b)|\b(?:deals (?:on|for)|"
                           r"discount(?:s|ed)?|price (?:cut|hike)s?|"
-                          r"save \$\d+|worth (?:buying|it)|hands[- ]on)\b", re.I)
+                          r"save \$\d+|worth (?:buying|it)|hands[- ]on)\b|"
+                          # … et en français : un comparatif, un prix réduit, un prix qui tombe.
+                          r"\b(?:comparatif|à\s+prix\s+(?:réduit|mini))\b|"
+                          r"\b(?:tombe|tombent|chute|chutent)\s+à\s+\d[\d\s.,]*€", re.I)
 # Hors ligne éditoriale du compte (guerres, armement) : jamais montré à Claude.
 _MILITARY_RE = filters.MILITARY_RE
 WOW_BOOST = 1.6
@@ -263,8 +329,10 @@ def topic_filter(feed: dict):
 _BOILERPLATE_RES = (
     # WordPress : « The post X appeared first on Y. »
     re.compile(r"\s*The post (?:(?!The post ).){1,300}? appeared first on .{1,150}?$", re.S),
+    # … et en français : « L'article X est apparu en premier sur Y. »
+    re.compile(r"\s*L['’]article (?:(?!L['’]article ).){1,300}? est apparu en premier sur .{1,150}?$", re.S),
     re.compile(r"(?:\s*(?:\[\s*(?:…|\.\.\.)\s*\]|…|\.\.\.)\s*|(?<=[.!?»”])\s+|^)(?:continue reading|read more|keep reading|"
-               r"read the full (?:story|article|post))\b[^.]{0,80}\.?\s*$", re.I),
+               r"read the full (?:story|article|post)|lire la suite|lire l['’]article)\b[^.]{0,80}\.?\s*$", re.I),
     # Signature en fin de résumé (« … stories are written, fact-checked, and edited by humans, never
     # generated by AI. Don't miss a story, subscribe here. ») : sans rapport avec l'actu, et ses mots
     # (« AI », « humans ») faussent les filtres.
@@ -494,14 +562,16 @@ def hard_block_hit(text: str) -> str | None:
     Ne bloque jamais plus que `filters.hard_blocked` : on ne fait que confirmer
     ce qu'il a trouvé (les résumés d'actu font jusqu'à 600 caractères, « studied »,
     « skilled », « trip » ou « strip » y sont fréquents)."""
-    if not filters.hard_blocked(text):
+    hit = filters.hard_blocked(text)
+    if not hit:
         return None
-    if not _HARD_BLOCK_RES:
-        return filters.hard_blocked(text)
+    if not _HARD_BLOCK_RES or filters.open_topics():
+        return hit          # sujets ouverts : seule la liste « toujours » (suicide, violences sexuelles)
     for term, rx in _HARD_BLOCK_RES:
         if rx.search(text or ""):
             return term
-    return None
+    # Rien en anglais : c'est la liste française qui a trouvé (« mort », « procès », « séisme »).
+    return hit
 
 
 # ---------------------------------------------------------------------------
@@ -615,7 +685,10 @@ _TAXONOMY_CLASS_RE = re.compile(r"^(?:tag|tags|category|categories|topic|topics|
 # Intertitre qui annonce la fin de l'article (la suite n'en fait plus partie).
 _END_HEADING_RE = re.compile(
     r"^(?:related|more (?:on|from|stories|news)|read (?:more|next)|recommended|most (?:popular|read)|"
-    r"you (?:may|might) also like|trending|latest (?:news|stories)|up next|keep reading)\b", re.I)
+    r"you (?:may|might) also like|trending|latest (?:news|stories)|up next|keep reading|"
+    # … et sur les sites français.
+    r"[àa] lire (?:aussi|également)|lire (?:aussi|également)|sur le même sujet|dans la même rubrique|"
+    r"les dernières actualités|articles similaires)\b", re.I)
 
 
 def _noise_names(names: str) -> bool:
@@ -1093,6 +1166,10 @@ def top_for(kind: str, items: list[NewsItem], n: int = 15) -> list[NewsItem]:
       intérêt avec une fraîcheur LENTE (demi-vie 48 h) : une belle histoire d'avant-hier
       passe devant une actu tiède de ce matin ;
     - weekly (la semaine en revue) : classé par intérêt seul, sans fraîcheur.
+    - lesson (threads et vidéos du compte en français) : d'abord les histoires du second
+      pilier (PILLAR_RE : argent ou audience gagnés avec l'IA, modes d'emploi), classées par
+      intérêt avec une fraîcheur d'une semaine, au plus `n // 3` ; puis le classement d'un
+      thread pour le reste, sans doublon.
 
     Chaque source est plafonnée (`max(3, n // 8)` titres), pour qu'un seul site ne
     remplisse pas la liste, et les blogs officiels d'entreprises aussi (`max(3, n // 15)`
@@ -1126,6 +1203,16 @@ def top_for(kind: str, items: list[NewsItem], n: int = 15) -> list[NewsItem]:
                     chosen.add(id(it))
                     picked.append(it)
         return picked[:n]
+    if kind == "lesson":
+        pillar = sorted((i for i in items if is_pillar(i)),
+                        key=lambda i: _slow_rank(i, now, LESSON_HALF_LIFE_HOURS), reverse=True)
+        counts = {}                             # le plafond par source vaut pour les deux blocs
+        picked = _diverse(pillar, n // 3, per_source, max_official, counts=counts, fill=False)
+        chosen = {id(p) for p in picked}
+        rest = sorted((i for i in items if id(i) not in chosen),
+                      key=lambda i: _slow_rank(i, now, SLOW_HALF_LIFE_HOURS), reverse=True)
+        left = max(0, max_official - sum(1 for p in picked if p.official))
+        return picked + _diverse(rest, n - len(picked), per_source, left, counts=counts)
     half_life = None if kind == "weekly" else SLOW_HALF_LIFE_HOURS
     ranked = sorted(items, key=lambda i: _slow_rank(i, now, half_life), reverse=True)
     return _diverse(ranked, n, per_source, max_official)

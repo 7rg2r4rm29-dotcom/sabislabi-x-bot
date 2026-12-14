@@ -290,6 +290,9 @@ class Strategist:
         if not isinstance(m, dict) or not (m.get("editor") or m.get("writer")):
             return ""
         at = parse_iso(m.get("at"))
+        since = line_start(self.settings)
+        if since is not None and (at is None or at < since):
+            return ""            # décidées pour l'ancienne ligne : comme memo(), on ne les redonne pas
         lines = [f"YOUR EARLIER DIRECTIVES (decided on {at:%B %d}; the figures above now include the posts written "
                  "since): keep the ones the figures still support, drop or change the others."
                  if at is not None else "YOUR EARLIER DIRECTIVES:"]
