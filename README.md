@@ -117,8 +117,15 @@ marchent, dans le même style, tant que ça marche, et regarde les tendances à 
 **Le compte en français et les threads « formation »** (ta demande du 03/12/2026, installée le 08/12) :
 
 - Tout est écrit en français : posts, threads, vidéos (texte à l'écran et voix off, une voix de femme
-  française), réponses aux commentaires. Le bot lit toujours la presse anglaise, plus douze journaux tech
-  français (Numerama, 01net, Blog du Modérateur, Clubic, Les Numériques…), et raconte en français.
+  française), réponses aux commentaires. Le bot lit toujours la presse anglaise, plus onze journaux tech
+  français (Numerama, Blog du Modérateur, Clubic, Les Numériques…), et raconte en français. 01net a été
+  retiré le 14/12/2026 : son site refusait tous les relevés depuis le 08/12.
+- **Tous les sujets, sauf ta liste** (ta décision du 08/12/2026, `OPEN_TOPICS=true`) : le compte peut
+  raconter la politique, le monde, la justice ou la religion, sobrement et toujours à partir d'un article.
+  Restent interdits partout : contenu sexuel, jeux d'argent et paris, alcool, porc, drogue, astrologie,
+  crédit à intérêt, ainsi que le suicide et les violences sexuelles ; rien d'inventé en religion, rien qui
+  appelle à la violence ou méprise un peuple ou une religion. Les réponses aux commentaires gardent
+  l'ancienne liste, plus prudente.
 - **Un second pilier** s'ajoute au « futur qui arrive » : **comment de vraies personnes se servent de
   l'IA**. Deux nouveaux genres de thread :
   - 🧑‍🏫 **« sa méthode, étape par étape »** : quelqu'un de réel (un ado, un créateur, un petit commerce, un
@@ -508,6 +515,7 @@ quitter), puis `sudo systemctl restart x-degen-bot`.
 | `MARKET_WATCH_ENABLED` | `false` | veille du marché : une fois par jour, ce qui fait réagir chez 5 gros comptes du même sujet (environ 0,25 $ par jour chez X ; comptes dans `market_accounts` de `config/settings.json`). `true` sur ton serveur depuis le 23/11/2026 |
 | `FORMAT_AUTO` | `false` | le format de chaque jour (vidéo explicative, thread ou post) suit les résultats, au lieu des jours fixes de `THREAD_SLOTS` et `EXPLAINER_SLOTS` (qui restent le repli). `true` sur ton serveur depuis le 24/11/2026 |
 | `POST_LANGUAGE` | `en` | la langue du compte : `fr` (sur le serveur depuis le 08/12/2026) ou `en`. En français, le bot ajoute aussi les threads « formation » et la voix off passe en français |
+| `OPEN_TOPICS` | `false` | compte en français seulement : `true` (sur le serveur depuis le 14/12/2026, posé par l'installateur) = tous les sujets sauf la liste du propriétaire (contenu sexuel, jeux d'argent et paris, alcool, porc, drogue, astrologie, crédit à intérêt), le suicide et les violences sexuelles ; le relecteur rend un avis `safe` en plus. Les réponses aux commentaires et le radar gardent la liste fermée |
 | `STATS_SINCE` | (vide) | le début de la ligne en cours (`2026-12-08T12:00`, heure de Paris) : « ce qui marche », le choix des formats et l'agent d'analyse ne regardent que les posts publiés depuis. Posé tout seul à l'installation du passage au français |
 | `STRATEGY_ENABLED` | `false` | l'analyse automatique : tous les trois jours, deux agents étudient tes chiffres, les tendances et l'algorithme de X, et décident des consignes de choix et d'écriture (environ 2 $ de Claude par mois). `true` sur ton serveur depuis le 24/11/2026 |
 | `DRAFT_LEAD_MINUTES` | `gm:660,tip:150,news:120,thread:240,explainer:240` | combien de minutes avant l'heure la carte arrive |
