@@ -452,8 +452,17 @@ def is_pillar(item: NewsItem) -> bool:
 # année ni « Covid-19 » (« COVID-19 », « H5N1 » : la casse ne compte pas).
 _PRODUCT_WORD = r"(?:[A-Z][\w+-]*|i[A-Z][\w+-]*|\d[\w+-]*)"
 _PRODUCT_MODEL = r"(?!(?:19|20)\d\d\b)(?!(?i:covid|h5n\d))(?:[A-Z][A-Za-z+-]*\d[\w+-]*|i[A-Z][A-Za-z+-]*\d[\w+-]*|\d[\w+-]*)"
-_PRODUCT_NAME = (r"(?-i:(?:" + _PRODUCT_WORD + r"\s+){0,6}" + _PRODUCT_MODEL + r"(?:\s+" + _PRODUCT_WORD +
-                 r"){0,4})")
+# « Covid » ou « H5N1 » n'importe où dans le nom (« Test Covid 19 : … ») : jamais un produit.
+_PRODUCT_NAME = (r"(?![^:\n]*?\b(?i:covid|h5n\d))(?-i:(?:" + _PRODUCT_WORD + r"\s+){0,6}" + _PRODUCT_MODEL +
+                 r"(?:\s+" + _PRODUCT_WORD + r"){0,4})")
+# Le titre dit que c'est le test d'un produit grand public : un mot d'avis, une sorte d'appareil ou une
+# marque. Sans lui, « Test Ariane 6 : … », « Test du Neuralink N2 : … », « Test: GPT-5 passes… » sont
+# des actus. (« montre » seulement « connectée » : « la fusée montre… » est un verbe.)
+_REVIEW_SIGNAL = (r"(?=[^\n]*?\b(?:verdict|avis|on\s+a\s+testé|prise\s+en\s+main|reviews?|hands[- ]on|"
+                  r"faut-il\s+(?:l['’]\s*)?acheter|smartphones?|téléphones?|téléviseurs?|casques?|écouteurs|"
+                  r"consoles?|ordinateurs?\s+portables?|tablettes?|montres?\s+connectées?|aspirateurs?|enceintes?|"
+                  r"moniteurs?|caméras?|(?-i:TV|PC|Galaxy|iPhone\w*|iPad\w*|Pixel|Xiaomi|Sony|Samsung|Apple|Dyson|"
+                  r"Bose|Garmin|Switch|PS5|Xbox|MacBook\w*))\b)")
 # Bons plans, guides d'achat, tests de produits : pas des histoires à raconter. Bloqués quand
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal
 # with OpenAI »), « goes on sale » (un lancement), « cheapest », « could save 34,000 lives »
@@ -482,12 +491,13 @@ _SHOPPING_BLOCK_RE = re.compile(
     # « verdict », « faut-il craquer ? », « on a essayé »). Un mot en minuscules (un verbe, « réussi »,
     # « sur … », « robotaxi »), une année ou « de Turing » : c'est une actu (« Test du robotaxi de Tesla
     # en 2026 : … », « Test de Turing réussi par GPT-5 : … »).
-    r"^\s*test\s*:\s*(?:(?:le|la|les|l['’])\s*)?" + _PRODUCT_NAME + r"(?![\w+-])|"
-    r"^\s*test\s+(?:du|des|de\s+la|de\s+l['’]|de|d['’])\s*(?!Turing\b)" + _PRODUCT_NAME +
+    # Dans les trois cas, le titre doit aussi le dire (_REVIEW_SIGNAL).
+    r"^" + _REVIEW_SIGNAL + r"\s*test\s*:\s*(?:(?:le|la|les|l['’])\s*)?" + _PRODUCT_NAME + r"(?![\w+-])|"
+    r"^" + _REVIEW_SIGNAL + r"\s*test\s+(?:du|des|de\s+la|de\s+l['’]|de|d['’])\s*(?!Turing\b)" + _PRODUCT_NAME +
     r"\s*(?::|[–—-]\s|$)|"
     # « Test X » tout court : seulement avec l'espace française avant les deux-points (« Test Xiaomi 15T
     # Pro : … ») ; « Test Flight 12: SpaceX… », « Test Pilot 2 - Boeing… » sont des actus.
-    r"^\s*test\s+(?!Turing\b)" + _PRODUCT_NAME + r"\s+:|"
+    r"^" + _REVIEW_SIGNAL + r"\s*test\s+(?!Turing\b)" + _PRODUCT_NAME + r"\s+:|"
     r"^\s*test\b.{0,160}?\b(?:notre\s+avis|avis\s+complet|(?:notre|le)\s+verdict|faut-il\s+l['’]acheter|"
     r"vaut-il|craquer|on\s+a\s+(?:essayé|testé))\b|"
     # Une remise : « -30 % sur… », « -30 % chez… », « 30 % de remise » (jamais « 10-20 % »).

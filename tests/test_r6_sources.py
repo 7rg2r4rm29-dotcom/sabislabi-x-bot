@@ -8,7 +8,7 @@ from datetime import timedelta
 
 import pytest
 
-from bot import sources
+from bot import filters, sources
 from bot.models import NewsItem
 from bot.sources import NewsHub
 from bot.utils import now_local
@@ -234,3 +234,46 @@ def test_creator_success_stories_are_lessons(title):
 ])
 def test_platforms_and_fortunes_without_ai_are_not_lessons(title):
     assert not sources.is_pillar(_item(title))
+
+
+# ---------------------------------------------------------------------------
+# 7. « Test X : » : bloqué seulement si le titre dit que c'est le test d'un produit grand public
+# ---------------------------------------------------------------------------
+TEST_NEWS_R6 = [
+    "Test Ariane 6 : le lanceur européen réussit son vol",
+    "Test Starship 12 : SpaceX rattrape le booster",
+    "Test d'Ariane 6 : réussite totale",
+    "Test du Neuralink N2 : le patient joue à Mario Kart",
+    "Test Covid 19 : la HAS change ses règles",
+    "Test: Starship V3 flies for the first time",
+    "Test: GPT-5 passes the bar exam",
+    "Test Ariane 6 : la fusée montre sa puissance",
+]
+TEST_REVIEWS_R6 = [
+    "Test du Galaxy S26 Ultra : notre avis",
+    "Test : iPhone 18 Pro, le meilleur smartphone d'Apple ?",
+    "Test de la PS6 : la console qui change tout",
+    "Test Xiaomi 15T Pro : un excellent rapport qualité-prix",
+    "TEST Galaxy S26 Ultra : le meilleur",
+    "Test Pixel 10 Pro: notre avis complet",
+    # Les trois vrais tests de produits lus dans les flux.
+    "Test Xiaomi Mijia Vacuum Cleaner 4 Max : un aspirateur-balai en manque de souffle",
+    "Test TCL 27P2A Pro-A : un moniteur Mini-Led 1440p 320 Hz réactif et ultra lumineux",
+    "Test Baseus X1 Pro : Faut-il acheter cette caméra solaire 3K sans abonnement ?",
+]
+
+
+@pytest.mark.parametrize("lang", ["en", "fr"])
+@pytest.mark.parametrize("title", TEST_NEWS_R6)
+def test_test_news_is_kept_on_both_accounts(settings, state, title, lang):
+    settings.post_language = lang
+    settings.open_topics = lang == "fr"
+    filters.configure(settings)
+    assert _hub(settings, state)._blocked_reason(_item(title)) is None
+    assert sources._deal_in_title(title) is None
+
+
+@pytest.mark.parametrize("title", TEST_REVIEWS_R6)
+def test_product_reviews_are_still_dropped(settings, state, title):
+    reason = _hub(settings, state)._blocked_reason(_item(title))
+    assert reason and reason.startswith("bon plan")
