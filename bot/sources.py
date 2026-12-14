@@ -262,8 +262,9 @@ _WOW_RE = re.compile(r"\b(?:" + "|".join([
     r"dévoil(?:e|ent|é|ée|és|ées)", r"remplac(?:e|ent|er|é|ée|és|ées)", r"cerveau", r"implants?", r"prothèses?",
     r"arnaques?", r"piratée?s?", r"imprim\w+ en 3D",
     r"science-fiction", r"prototypes?", r"votre (?:téléphone|voix|visage|voiture|maison|travail)", r"vos enfants",
-    r"comment utiliser", r"voici comment", r"astuces?", r"étape par étape",
-    r"(?:créé|généré)(?:e|s|es)? (?:avec|par) (?:l'|une? )?IA", r"influenceu\w+ (?:IA|virtuel\w*)",
+    # (pas « voici comment », « astuces », « étape par étape », « généré par l'IA » : sur le compte en
+    # français, le coup de pouce de ces histoires vient de PILLAR_RE, avec un outil d'IA et une personne)
+    r"influenceu\w+ (?:IA|virtuel\w*)",
     r"impression 3D", r"record du monde", r"quantiques?", r"exosquelettes?", r"humanoïdes?",
 ]) + r")\b", re.I)
 _INSIDER_RE = re.compile(r"\b(?:" + "|".join([

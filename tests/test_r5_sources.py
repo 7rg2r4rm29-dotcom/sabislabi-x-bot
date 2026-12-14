@@ -271,3 +271,29 @@ def test_cost_news_keeps_its_score():
 @pytest.mark.parametrize("title", WAS_PRICE_DEALS)
 def test_a_was_price_in_a_deal_is_penalised(title):
     assert sources._deal_hit(sources._SHOPPING_RE, title)
+
+
+# ---------------------------------------------------------------------------
+# 7. Les mots du second pilier ne donnent plus le coup de pouce tout seuls (« voici comment »,
+#    « astuces », « généré par l'IA ») : sur le compte en français, il vient des histoires « formation »
+# ---------------------------------------------------------------------------
+PILLAR_WORDS_ALONE = [
+    "SNCF : une panne bloque les réservations de TER, voici comment acheter votre billet",
+    "Salaire : votre bulletin de paie va beaucoup changer dès le 1er janvier 2027, voici comment",
+    "Sur LinkedIn, 42 % des publications seraient générées par l’IA",
+    "Cinq astuces pour réussir vos crêpes",
+    "Déclarer ses impôts en ligne, étape par étape",
+    "Comment utiliser le nouveau pass Navigo",
+    "Ces images créées avec l'IA inondent Facebook",
+]
+
+
+@pytest.mark.parametrize("title", PILLAR_WORDS_ALONE)
+def test_pillar_words_alone_get_no_boost(title):
+    assert _fr(title) == pytest.approx(1.0)
+    assert _en(title) == pytest.approx(1.0)
+
+
+def test_a_real_how_to_keeps_its_boost_on_the_french_account():
+    title = "Voici comment utiliser ChatGPT pour faire vos courses"
+    assert _fr(title) == pytest.approx(sources.WOW_BOOST)

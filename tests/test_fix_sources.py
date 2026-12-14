@@ -418,7 +418,7 @@ def test_usual_french_media_are_press_sites(url):
     ("Record du monde : ce train roule à 600 km/h", sources.WOW_BOOST),
     ("Un ordinateur quantique résout un problème en cinq minutes", sources.WOW_BOOST),
     ("Un exosquelette redonne la marche à un paralysé", sources.WOW_BOOST),
-    ("Des vidéos générées par l'IA trompent des millions d'internautes", sources.WOW_BOOST),
+    ("Des vidéos générées par l'IA trompent des millions d'internautes", 1.0),   # « généré par l'IA » seul : pas de coup de pouce
     ("Cette chanson créée par l'IA est numéro 1 des ventes", sources.WOW_BOOST),
     ("L'IA a remplacé 300 employés dans cette banque", sources.WOW_BOOST),
     ("Ce robot humanoïde fait la vaisselle", sources.WOW_BOOST),
