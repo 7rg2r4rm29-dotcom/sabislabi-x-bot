@@ -194,3 +194,44 @@ def test_an_english_age_without_a_success_is_not_a_lesson(title):
 @pytest.mark.parametrize("title", EN_AGE_LESSON)
 def test_an_english_age_with_a_success_is_a_lesson(title):
     _lesson(title)
+
+
+# ---------------------------------------------------------------------------
+# 5. « Test X » tout court : une espace avant les deux-points (à la française), sinon une actu ;
+#    les titres anglais restent bloqués comme avant le travail en français
+# ---------------------------------------------------------------------------
+TEST_HEADLINES_KEPT = [
+    "Test Flight 12: SpaceX catches Starship booster again",
+    "Test GPT-5: OpenAI's model aces the bar exam",
+    "Test Starship V3: SpaceX's rocket explodes on the pad",
+    "Test 2: Neuralink's second patient plays Mario Kart",
+    "Test Pilot 2 - Boeing's Starliner returns",
+    "Test Xbox Series X2 – Microsoft dévoile la console",
+    "Test COVID-19 : la HAS change ses règles",
+    "Test Covid-19 : la HAS change ses règles",
+    "Test H5N1 : les éleveurs dépistés dès lundi",
+    "Test Samsung Galaxy S26 Ultra: our verdict",
+]
+TEST_REVIEWS_STILL = [
+    "Test Samsung Galaxy S26 Ultra : un écran superbe",
+    "Test Xiaomi 15T Pro : le meilleur rapport qualité-prix",
+    "Test Pixel 10 Pro – notre avis complet",
+    "Test du Pixel 10 Pro – le meilleur Android ?",
+    "Test de l'iPhone 17 Air",
+]
+
+
+@pytest.mark.parametrize("lang", ["en", "fr"])
+@pytest.mark.parametrize("title", TEST_HEADLINES_KEPT)
+def test_test_headlines_are_kept_on_both_accounts(settings, state, title, lang):
+    settings.post_language = lang
+    settings.open_topics = lang == "fr"
+    filters.configure(settings)
+    assert _hub(settings, state)._blocked_reason(_item(title)) is None
+    assert sources._deal_in_title(title) is None
+
+
+@pytest.mark.parametrize("title", TEST_REVIEWS_STILL)
+def test_test_reviews_are_still_dropped(settings, state, title):
+    reason = _hub(settings, state)._blocked_reason(_item(title))
+    assert reason and reason.startswith("bon plan")

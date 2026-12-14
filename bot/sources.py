@@ -396,9 +396,9 @@ def is_pillar(item: NewsItem) -> bool:
 
 # Le nom d'un produit, majuscules respectées : des mots qui commencent par une majuscule (ou
 # « iPhone »), dont un numéro de modèle (« S26 », « M5 », « 27P2A », « Pixel 10 ») qui n'est ni une
-# année ni « Covid-19 ».
+# année ni « Covid-19 » (« COVID-19 », « H5N1 » : la casse ne compte pas).
 _PRODUCT_WORD = r"(?:[A-Z][\w+-]*|i[A-Z][\w+-]*|\d[\w+-]*)"
-_PRODUCT_MODEL = r"(?!(?:19|20)\d\d\b)(?!Covid)(?:[A-Z][A-Za-z+-]*\d[\w+-]*|i[A-Z][A-Za-z+-]*\d[\w+-]*|\d[\w+-]*)"
+_PRODUCT_MODEL = r"(?!(?:19|20)\d\d\b)(?!(?i:covid|h5n\d))(?:[A-Z][A-Za-z+-]*\d[\w+-]*|i[A-Z][A-Za-z+-]*\d[\w+-]*|\d[\w+-]*)"
 _PRODUCT_NAME = (r"(?-i:(?:" + _PRODUCT_WORD + r"\s+){0,6}" + _PRODUCT_MODEL + r"(?:\s+" + _PRODUCT_WORD +
                  r"){0,4})")
 # Bons plans, guides d'achat, tests de produits : pas des histoires à raconter. Bloqués quand
@@ -425,8 +425,11 @@ _SHOPPING_BLOCK_RE = re.compile(
     # « sur … », « robotaxi »), une année ou « de Turing » : c'est une actu (« Test du robotaxi de Tesla
     # en 2026 : … », « Test de Turing réussi par GPT-5 : … »).
     r"^\s*test\s*:\s*(?:(?:le|la|les|l['’])\s*)?" + _PRODUCT_NAME + r"(?![\w+-])|"
-    r"^\s*test\s+(?:(?:du|des|de\s+la|de\s+l['’]|de|d['’])\s*)?(?!Turing\b)" + _PRODUCT_NAME +
+    r"^\s*test\s+(?:du|des|de\s+la|de\s+l['’]|de|d['’])\s*(?!Turing\b)" + _PRODUCT_NAME +
     r"\s*(?::|[–—-]\s|$)|"
+    # « Test X » tout court : seulement avec l'espace française avant les deux-points (« Test Xiaomi 15T
+    # Pro : … ») ; « Test Flight 12: SpaceX… », « Test Pilot 2 - Boeing… » sont des actus.
+    r"^\s*test\s+(?!Turing\b)" + _PRODUCT_NAME + r"\s+:|"
     r"^\s*test\b.{0,160}?\b(?:notre\s+avis|avis\s+complet|(?:notre|le)\s+verdict|faut-il\s+l['’]acheter|"
     r"vaut-il|craquer|on\s+a\s+(?:essayé|testé))\b|"
     # Une remise : « -30 % sur… », « -30 % chez… », « 30 % de remise » (jamais « 10-20 % »).
