@@ -290,3 +290,34 @@ def test_capitals_and_missing_alcohol_and_pork_words(mode, text):
 ])
 def test_ordinary_words_near_alcohol_and_pork_words_pass(open_fr, text):
     assert passes(text), text
+
+
+# ---------------------------------------------------------------------------
+# G6 : textes sans accents, somme entre « parié » et « sur »
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("text", [
+    "Il a parié 1 000 € sur un match grâce à l'IA",
+    "Il a parie 1 000 € sur un match grace a l'IA",
+    "Elle a parié 50 euros sur le match grâce à ChatGPT",
+    "Grok genere des images de femmes denudees",
+    "Une IA deshabille des photos",
+    "Les machines a sous intelligentes debarquent",
+    "Un pret avec interets accorde par un chatbot",
+    "Les banques utilisent l'IA pour accorder des prets immobiliers",
+    "Il a contracte un pret pour acheter des cartes graphiques",
+    "Les voyants remplaces par des chatbots",
+    "Une IA predit votre avenir dans les astres",
+])
+def test_unaccented_and_amount_in_the_middle(mode, text):
+    for v in [text, text.upper()]:
+        assert refused_everywhere(v), (mode, v)
+
+
+@pytest.mark.parametrize("text", [
+    "Deforestation has denuded hillsides, satellites show",
+    "Une IA invente une nouvelle recette de rose",        # la fleur : « rosé » sans accent ne se devine pas
+    "Il a parié sur l'IA dès 2015",
+    "Ce robot est pret a tout",
+])
+def test_unaccented_ordinary_words_pass(open_fr, text):
+    assert passes(text), text

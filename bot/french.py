@@ -260,11 +260,12 @@ BETTING_RE = _any([
     r"\bmarchés? de prédictions?\b", r"\bpronostiqueurs?\b",
     r"\bpronostics? (?:sportifs?|hippiques?|foot\w*|de (?:foot\w*|matchs?|courses?|paris))\b",
     r"\bparieurs?\b", r"\bparieuses?\b", r"\bbookmakers?\b",
-    r"\bpari(?:s|e|es|ent|er|ez|ons|ait|é)? sur (?:les |des |le |la |un |une |du )?(?:matchs?|chevaux|foot\w*|"
+    r"\bpari(?:s|e|es|ent|er|ez|ons|ait|é)? (?:\d[\d  ,.]* ?(?:€|\$|euros?|dollars?) )?sur (?:les |des |le |la |un |une |du )?"
+    r"(?:matchs?|chevaux|foot\w*|"
     r"tennis|basket\w*|rugby|tiercé|courses? (?:de chevaux|hippiques?))\b",
     r"\b(?:betclic|winamax|unibet|parions ?sport|zebet|bwin|pokerstars|française des jeux|euromillions?|tiercé|"
     r"quinté)\b", r"(?-i:\bPMU\b)", r"(?-i:\bFDJ\b)", r"\bjeux? de grattage\b", r"\btickets? à gratter\b",
-    r"\bjeux? d['’]argent\b", r"\bjeux? de hasard\b", r"\bloteries?\b", r"\bloto\b", r"\bmachines? à sous\b",
+    r"\bjeux? d['’]argent\b", r"\bjeux? de hasard\b", r"\bloteries?\b", r"\bloto\b", r"\bmachines? [àa] sous\b",
     r"\bjeux? à gratter\b",
     r"\bmis(?:e|es|ent|er|ez|é|ait|aient) (?:de l['’]argent |\d[\d  ]* ?(?:€|euros?|\$|dollars?) )?sur (?:les |des |le |un |une |ses |leurs )?"
     r"(?:matchs?|chevaux|courses? (?:de chevaux|hippiques?)|résultats? (?:des?|du) (?:matchs?|foot\w*|courses?))\b",
@@ -351,6 +352,8 @@ FAITH_RE = _any([
     r"\blibertin\w*", r"\b" + _NUDE_NOUNS + r" (?:\w+ )?(?:dé)?nue?s?\b", r"\bnus de\b",
     r"\b(?:tout|toute|toutes|entièrement|complètement|à moitié|retrouvée?s?|apparaî\w+|posant|poser) nue?s?\b",
     r"\bdénud\w+", r"\bdéshabill\w+", r"\bdévêt\w+",
+    # Sans accents (certains flux les perdent) ; « denuded » (anglais) passe.
+    r"\bdenud(?:ee|ees|ait|aient|ant|er|ent)\b", r"\bdeshabill\w+",
     # Alcool.
     # « vin » et « champagne » en minuscules ou TOUT EN CAPITALES (« Vin Diesel », la Champagne, le VIN d'une
     # voiture en anglais passent).
@@ -387,9 +390,9 @@ FAITH_RE = _any([
     # Astrologie, voyance.
     r"\bzodiaque\b", r"\bastra(?:l|le|ux|les)\b", r"\bvoyance\b",
     r"\b(?:une|la|sa|ma|votre|cette|les|des) voyantes?\b",
-    r"\bvoyants? (?:remplacés?|virtuels?|IA|extralucides?|prédi\w+)\b", r"\bmédiums?\b", r"\bnumérolog\w+",
+    r"\bvoyants? (?:remplac[ée]s?|virtuels?|IA|extralucides?|pr[ée]di\w+)\b", r"\bmédiums?\b", r"\bnumérolog\w+",
     r"\bcartomanc\w+", r"\bchiroman\w+", r"\blignes de (?:la|votre|sa|leur|ta) main\b", r"\bdivinat\w+",
-    r"\bésotéri\w+", r"\bprédi\w+ (?:votre|ton) avenir\b",
+    r"\bésotéri\w+", r"\bpr[ée]di\w+ (?:votre|ton) avenir\b",
     # Crédit à intérêt.
     r"\bcr[ée]dits? (?:à la consommation|conso|renouvelables?|revolving|immobiliers?|auto|bancaires?|personnels?|"
     r"accordés?|instantanés?|rapides?|en ligne|(?:à|a) intérêts?)\b", r"\bà crédit\b", r"\bmicro-?crédits?\b",
@@ -413,7 +416,7 @@ FAITH_RE = _any([
     r"r[ée]mun[ée]r[ée]e?s?\b", r"\blivrets? (?-i:A)\b", r"\blivrets? (?:d['’][ée]pargne|[àa] \d)",
     r"\bint[ée]r[êe]ts? (?:bruts?|nets?|annuels?|mensuels?|vers[ée]s?|garantis?|cumul[ée]s?)\b",
     r"\b\d+(?:[,.]\d+)? ?% d['’]int[ée]r[êe]ts?\b", r"\br[ée]mun[ée]r[ée]e?s? [àa] \d+(?:[,.]\d+)? ?%",
-    r"\b(?:un|le|ce|son|leur|votre|ton|des|les|ses|vos|leurs|du|nos|notre|mon|mes|aucun|chaque) prêts?\b(?![- ]à\b)",
+    r"\b(?:un|le|ce|son|leur|votre|ton|des|les|ses|vos|leurs|du|nos|notre|mon|mes|aucun|chaque) pr[êe]ts?\b(?![- ][àa]\b)",
     r"\bpr[êe]ts? (?:immobiliers?|personnels?|bancaires?|[ée]tudiants?|conso|auto|[àa] la consommation|[àa] taux\b|"
     r"accord[ée]s?|(?:avec|[àa]) int[ée]r[êe]ts?)",
     r"\bemprunts?\b", r"\btaux d['’]intérêts?\b", r"\bintérêts? (?:bancaires?|composés?|d['’]emprunt|du prêt|du crédit)\b",
