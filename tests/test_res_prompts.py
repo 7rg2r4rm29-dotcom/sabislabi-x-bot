@@ -96,3 +96,81 @@ class TestEmptyStoryThreadFeedback:
         assert w.draft_thread(items, [], "") is not None
         calls = [c for c in llm.calls if c["label"] == "thread-timely"]
         assert "the thread had only 0 usable tweets: write 4 to 7" in calls[1]["user"]
+
+
+# ---------------------------------------------------------------------------
+# 3. Réponses : contrôle strict des sujets, avec l'exception « vote », et rien demandé à Claude
+#    quand le commentaire ou notre post est hors ligne
+# ---------------------------------------------------------------------------
+MY_POST = "Ce robot plie votre linge en 2 minutes.\n\nPas encore en vente."
+GOOD_REPLY = "Bonne question ! Le post le dit : il plie un t-shirt en 2 minutes."
+
+
+def reply(text: str) -> dict:
+    return {"reply": True, "reason": "vraie question", "text": text}
+
+
+@pytest.fixture(params=["closed", "open"])
+def any_fr(request, fr):
+    fr.open_topics = request.param == "open"
+    filters.configure(fr)
+    return fr
+
+
+class TestBlockedTopicStrict:
+    def test_open_topics_not_strict_keeps_only_the_always_list(self, open_fr):
+        assert filters.blocked_topic("La police est arrivée.") is None
+        assert filters.blocked_topic("Des missiles partout") is None
+        assert filters.blocked_topic("Il s'est suicidé.") is not None
+
+    def test_open_topics_strict_applies_the_closed_list(self, open_fr):
+        assert filters.blocked_topic("La police est arrivée.", strict=True) == "police"
+        assert filters.blocked_topic("Les hôpitaux testent ce robot", strict=True) == "hôpitaux"
+        assert filters.blocked_topic("Des missiles partout", strict=True) == "missiles"
+        assert filters.blocked_topic("Votez dans le sondage du post !", strict=True) is None
+        assert filters.blocked_topic("Vote below!", strict=True) is None
+
+    @pytest.mark.parametrize("strict", [False, True])
+    def test_closed_topics_unchanged(self, fr, strict):
+        filters.configure(fr)
+        assert filters.blocked_topic("La police est arrivée.", strict=strict) == "police"
+        assert filters.blocked_topic("Des missiles partout", strict=strict) == "missiles"
+        assert filters.blocked_topic("Votez dans le sondage du post !", strict=strict) is None
+
+
+class TestReplyChecks:
+    @pytest.mark.parametrize("text", ["Votez dans le sondage du post !", "Vote below!"])
+    def test_vote_accepted_in_both_modes(self, any_fr, text):
+        assert wmod._reply_problem(text) is None
+
+    @pytest.mark.parametrize("text", ["La police est arrivée.", "Des missiles partout",
+                                      "Vous pouvez gagner 3 000 € par mois avec ça."])
+    def test_still_refused_in_both_modes(self, any_fr, text):
+        assert wmod._reply_problem(text) is not None
+
+    def test_vote_reply_is_sent(self, any_fr, state):
+        w, llm = make_writer(any_fr, state, {"comment-reply": reply("Votez dans le sondage du post !")})
+        assert w.draft_comment_reply(MY_POST, "bob", "Je ne sais pas quoi en penser") is not None
+
+    @pytest.mark.parametrize("comment", ["Les hôpitaux testent déjà ce robot ?", "La police en utilise aussi ?"])
+    def test_off_line_comment_costs_no_call(self, any_fr, state, comment):
+        w, llm = make_writer(any_fr, state, {"comment-reply": reply(GOOD_REPLY)})
+        assert w.draft_comment_reply(MY_POST, "bob", comment) is None
+        assert llm.calls == []
+
+    def test_off_line_post_costs_no_call(self, open_fr, state):
+        w, llm = make_writer(open_fr, state, {"comment-reply": reply(GOOD_REPLY)})
+        post = "Dans les hôpitaux, ce robot range les médicaments.\n\nUn essai de six mois."
+        assert w.draft_comment_reply(post, "bob", "Génial, ça marche comment ?") is None
+        assert llm.calls == []
+
+    def test_fine_comment_still_answered(self, any_fr, state):
+        w, llm = make_writer(any_fr, state, {"comment-reply": reply(GOOD_REPLY)})
+        assert w.draft_comment_reply(MY_POST, "bob", "Il plie aussi les chemises ?") is not None
+        assert len(llm.calls) == 1
+
+    def test_english_account_unchanged(self, settings, state):
+        filters.configure(settings)
+        w, llm = make_writer(settings, state, {"comment-reply": reply("Good question! The post says it folds a shirt.")})
+        w.draft_comment_reply("This robot folds laundry.\n\nNot on sale yet.", "bob", "Do hospitals use it?")
+        assert llm.labels() == ["comment-reply"]

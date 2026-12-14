@@ -399,19 +399,20 @@ def military_term(text: str, strict: bool = False) -> str | None:
 _OWN_TEXT_OK = {"vote"}
 
 
-def blocked_topic(text: str) -> str | None:
+def blocked_topic(text: str, strict: bool = False) -> str | None:
     """Sujet hors ligne éditoriale dans un texte du compte (mort, guerre, armée, police,
     maladie, procès…), même quand l'actu choisie n'en parlait pas dans son titre : le
-    texte de l'article, lu en entier, peut en parler au détour d'une phrase."""
+    texte de l'article, lu en entier, peut en parler au détour d'une phrase.
+    `strict` : les anciens interdits même quand les sujets sont ouverts (réponses aux commentaires)."""
     always = _always(text)
-    if always or _OPEN_TOPICS:
+    if always or (_OPEN_TOPICS and not strict):
         return always
     text = _nfc(text)
     for term, rx in _HARD_BLOCK_RES:
         if term not in _OWN_TEXT_OK and rx.search(text):
             return term
     m = french.HARD_BLOCK_RE.search(text)
-    return m.group(0) if m else military_term(text)
+    return m.group(0) if m else military_term(text, strict=strict)
 
 
 def is_noise(text: str) -> bool:

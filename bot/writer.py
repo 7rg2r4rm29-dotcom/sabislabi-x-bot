@@ -53,7 +53,7 @@ from . import prompts_fr as FR
 from .analytics import TOPICS
 from .config import POST_VERSIONS_MAX
 from .filters import (
-    blocked_topic, clean_output, find_hype, find_tech_jargon, hard_blocked, is_noise, is_too_similar, military_term,
+    blocked_topic, clean_output, find_hype, find_tech_jargon, hard_blocked, is_noise, is_too_similar,
     names_news_outlet, off_limits_term, publish_problem, strip_thread_numbering, weighted_length,
 )
 from .llm import BOOL, INT, INT_LIST, STR, STR_LIST, schema
@@ -1481,10 +1481,14 @@ def _reply_problem(text: str) -> str | None:
     hype = find_hype(text)
     if hype:
         return f"formule toute faite ({hype})"
-    if filters.open_topics():
-        off = off_limits_term(text, strict=True) or hard_blocked(text, strict=True) or military_term(text, strict=True)
-    else:
-        off = off_limits_term(text, strict=True) or blocked_topic(text)
+    return _reply_topic_problem(text)
+
+
+def _reply_topic_problem(text: str) -> str | None:
+    """Les anciens interdits, sujets ouverts ou non (« Votez dans le sondage » reste permis).
+    Passé aussi sur le commentaire et sur notre post avant d'appeler Claude : une réponse qui en
+    parle ne passerait jamais."""
+    off = off_limits_term(text, strict=True) or blocked_topic(text, strict=True)
     return f"hors ligne éditoriale ({off})" if off else None
 
 
@@ -2997,6 +3001,17 @@ class Writer:
         if is_noise(comment) or off_limits_term(comment, strict=True) or self._blacklisted(handle, comment):
             log.info("Commentaire @%s : bruit / hors ligne / blacklist, ignoré", handle)
             return None
+        if self.fr:
+            # Compte en français : la réponse passe un contrôle strict des sujets (_reply_problem).
+            # Quand le commentaire ou notre post en parle déjà, aucune réponse ne passerait :
+            # on n'appelle pas Claude pour rien.
+            off = _reply_topic_problem(comment)
+            where = "commentaire"
+            if not off:
+                off, where = _reply_topic_problem(my_post_text or ""), "post"
+            if off:
+                log.info("Commentaire @%s : pas de réponse, %s %s", handle, where, off)
+                return None
         recent = self.state.recent_texts("comment_reply")
         recent_b = self._recent_block("Your recent replies to other comments (never reuse their wording):",
                                       recent, 6)
