@@ -298,14 +298,20 @@ _SHOPPING_BLOCK_RE = re.compile(
     r"\b(?:codes?\s+promo|en\s+promo(?:tion)?|prix\s+cass\w+|meilleur\s+prix|soldes|french\s+days|"
     r"guide\s+d['’]achat|notre\s+sélection|notre\s+(?:avis|test)\s+complet|bons\s+plans)\b|"
     r"^\s*bons?\s+plans?\b|\bbons?\s+plans?\s*:|"
-    # Test d'un produit : le titre COMMENCE par « Test » (« Test du Pixel 10 Pro : … »).
-    r"^\s*test\s+(?:du|de\s+la|des|de\s+l['’]|d['’])|^\s*test\b[^:]{0,100}?\s:|"
+    # Test d'un produit : le titre COMMENCE par « Test », avec un modèle (un chiffre avant les
+    # deux-points : « Test du Pixel 10 Pro : … », « Test Samsung Galaxy S26 Ultra : … ») ou des mots
+    # d'avis (« notre avis », « verdict », « faut-il craquer ? »). « Test de Turing : … », « Test réussi
+    # pour Starship : … » ou « Test des robotaxis à Paris : … » sont des actus.
+    r"^\s*test\s:|^\s*test\s+(?:du|des|de|d['’])\b[^:]{0,100}?\d|^\s*test\b[^:]{0,100}?\d[^:]{0,100}?\s:|"
+    r"^\s*test\b.{0,160}?\b(?:notre\s+avis|avis\s+complet|(?:notre|le)\s+verdict|faut-il\s+l['’]acheter|"
+    r"vaut-il|craquer)\b|"
     # Une remise : « -30 % sur… », « -30 % chez… », « 30 % de remise » (jamais « 10-20 % »).
     r"^\s*[-−]\s?\d+\s?%|(?<![\d.,])[-−]\s?\d+(?:[.,]\d+)?\s?%\s+(?:sur|chez)\b|\b\d+\s?%\s+de\s+remise\b|"
     # « 30 % de réduction sur les AirPods » (mais « une réduction de 30 % des émissions » reste une
     # actu), « Les TV Samsung jusqu'à -50 % » en fin de titre.
     r"\b\d+(?:[.,]\d+)?\s?%\s+de\s+réduction\s+sur\b|\bjusqu['’]à\s+[-−]\s?\d+(?:[.,]\d+)?\s?%\s*$|"
-    # Une baisse de prix : « passent de 279 à 199 € chez Amazon », « tombe de 499 à 349 € ».
+    # Une baisse de prix : « passent de 279 à 199 € chez Amazon », « tombe de 499 à 349 € » (une
+    # hausse, « passe de 17,99 à 26,99 € », est écartée par _deal_hit).
     r"\b(?:tombe|tombent|chute|chutent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€|"
     r"\b(?:passe|passent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€\s+chez\b)", re.I)
 # Freinés seulement (titre ou début du résumé).
@@ -317,7 +323,10 @@ _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|perce
                           r"\b(?:tombe|tombent|chute|chutent)\s+à\s+\d[\d\s.,]*€|"
                           # « à 699 € au lieu de 899 € » (seulement une baisse : voir _deal_hit).
                           r"\bà\s+\d[\d\s.,]*€\s+au\s+lieu\s+de\s+\d[\d\s.,]*€", re.I)
-# Un prix qui change : « à 699 € au lieu de 899 € » (le prix d'aujourd'hui, puis l'ancien).
+# Un prix qui change : « passe de 279 à 199 € » (l'ancien, puis le nouveau) ; « à 699 € au lieu
+# de 899 € » (le nouveau, puis l'ancien).
+_PRICE_MOVE_RE = re.compile(r"\b(?:passe|passent|tombe|tombent|chute|chutent)\s+de\s+(\d[\d\s.,]*?)\s*(?:€\s*)?"
+                            r"à\s+(\d[\d\s.,]*?)\s*€", re.I)
 _WAS_PRICE_RE = re.compile(r"\bà\s+(\d[\d\s.,]*?)\s*€\s+au\s+lieu\s+de\s+(\d[\d\s.,]*?)\s*€", re.I)
 
 
@@ -336,11 +345,15 @@ def _price(text: str) -> float | None:
 
 def _price_goes_up(fragment: str) -> bool:
     """Vrai si le passage parle d'un prix qui MONTE (ou ne bouge pas) : une actu, pas un bon plan."""
-    m = _WAS_PRICE_RE.search(fragment)
+    m = _PRICE_MOVE_RE.search(fragment)
     if m:
+        was, now = _price(m.group(1)), _price(m.group(2))
+    else:
+        m = _WAS_PRICE_RE.search(fragment)
+        if not m:
+            return False
         now, was = _price(m.group(1)), _price(m.group(2))
-        return now is not None and was is not None and now >= was
-    return False
+    return now is not None and was is not None and now >= was
 
 
 def _deal_hit(rx: re.Pattern, text: str) -> str | None:

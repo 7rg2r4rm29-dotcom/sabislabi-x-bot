@@ -123,3 +123,41 @@ def test_reductions_in_the_news_are_kept(settings, state, title):
     assert sources.audience_factor(_item(title)) >= 1.0
 
 
+# ---------------------------------------------------------------------------
+# 3. Une hausse de prix et les « Test … » qui sont des actus restent
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("title", [
+    "Le Game Pass passe de 17,99 à 26,99 € chez Microsoft",
+    "Le prix de la Switch 2 passe de 449 à 499 € chez Nintendo",
+    "Les abonnements passent de 9 à 12 € chez Disney+",
+    "Test de Turing : une IA a trompé 73 % des participants",
+    "Test réussi pour Starship : la fusée revient se poser",
+    "Test des robotaxis à Paris : ce qu'il faut savoir",
+    "Test du moteur fusée : SpaceX réussit son vol",
+    "Test du vaccin contre la grippe créé avec l'IA",
+])
+def test_real_news_with_price_or_test_words_is_kept(settings, state, title):
+    assert _hub(settings, state)._blocked_reason(_item(title)) is None
+    assert sources.audience_factor(_item(title)) >= 1.0
+
+
+@pytest.mark.parametrize("title", [
+    "Les AirPods Pro 3 passent de 279 à 199 € chez Amazon",
+    f"Les AirPods Pro 3 passent de 279{NBSP}€ à 199{NBSP}€ chez Amazon",
+    "Le Pixel 10 tombe de 899 à 649 €",
+    "Le MacBook Air chute de 1 299 à 999 €",
+    "Test du Pixel 10 Pro : le meilleur Android ?",
+    "Test Samsung Galaxy S26 Ultra : notre avis complet",
+    "Test de la Nintendo Switch 2 : une vraie réussite",
+    "Test de l'iPhone 17 Air",
+    "Test : le Galaxy Z Fold 8 est-il le meilleur pliable ?",
+    "TEST : Pixel 10",
+    "Test – Galaxy S26 : notre verdict",
+    "Test des Meta Ray-Ban : faut-il craquer ?",
+    "Test du casque Sony : vaut-il son prix ?",
+])
+def test_price_drops_and_product_reviews_are_dropped(settings, state, title):
+    reason = _hub(settings, state)._blocked_reason(_item(title))
+    assert reason and reason.startswith("bon plan")
+    assert sources.audience_factor(_item(title)) < 1.0
+
