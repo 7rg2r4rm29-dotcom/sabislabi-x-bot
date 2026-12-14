@@ -494,14 +494,16 @@ def hard_block_hit(text: str) -> str | None:
     Ne bloque jamais plus que `filters.hard_blocked` : on ne fait que confirmer
     ce qu'il a trouvé (les résumés d'actu font jusqu'à 600 caractères, « studied »,
     « skilled », « trip » ou « strip » y sont fréquents)."""
-    if not filters.hard_blocked(text):
+    hit = filters.hard_blocked(text)
+    if not hit:
         return None
-    if not _HARD_BLOCK_RES:
-        return filters.hard_blocked(text)
+    if not _HARD_BLOCK_RES or filters.open_topics():
+        return hit          # sujets ouverts : seule la liste « toujours » (suicide, violences sexuelles)
     for term, rx in _HARD_BLOCK_RES:
         if rx.search(text or ""):
             return term
-    return None
+    # Rien en anglais : c'est la liste française qui a trouvé (« mort », « procès », « séisme »).
+    return hit
 
 
 # ---------------------------------------------------------------------------
