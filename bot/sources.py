@@ -208,20 +208,31 @@ _AGE_FR = (r"(?:" + _AGE_ONE_FR + r"(?=[^.!?]{0,150}?" + _AGE_SIGNAL_WORDS_FR + 
 # (« TikTok compte 1,5 milliard d'abonnés », « Netflix a gagné 9 millions d'abonnés sur YouTube »,
 # « le compte X de la Maison-Blanche »), ni « les influenceurs » en général.
 _CREATOR_FR = r"(?:créat(?:eur|rice)|influenceu(?:r|se)|youtubeu(?:r|se)|tiktokeu(?:r|se)|streameu(?:r|se))"
-_AUDIENCE_FR = (r"(?:\b(?:son|sa|ce|cette)\s+(?:compte|chaîne)\s+(?:(?:TikTok|YouTube|Instagram|Twitch|Snapchat)\b|"
-                r"[^.!?]{0,30}?\b(?:IA|intelligence artificielle)\b)[^.!?]{0,60}?\babonnés|"
-                r"\b(?:un|une|ce|cet|cette|le|la|l')\s?" + _CREATOR_FR + r"(?:\s+(?:IA|virtuel(?:le)?))?\b"
-                r"[^.!?]{0,60}?\babonnés|"
-                r"\b(?:il|elle)\b[^.!?]{0,60}?\babonnés\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b|"
-                r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,40}?\b(?:il|elle)\b[^.!?]{0,60}?\babonnés|"
-                r"\babonnés\s+sur\s+(?:sa|son)\s+(?:chaîne|compte))")
+# Une audience qui GRANDIT (« atteint », « dépasse », « compte », « a 3 millions d'abonnés ») ; pas
+# « perd », « banni », « ses abonnés furieux » (voir aussi _PILLAR_TROUBLE_RE).
+_GROWTH_FR = (r"\b(?:atteint|atteignent|dépassen?t?|(?:a|ont|avait|avaient)\s+(?:gagné|atteint|dépassé|franchi)|"
+              r"gagnen?t?|compten?t?|réunit|réunissent|rassemblen?t?|cartonnen?t?|grimpen?t?|passen?t?\s+la\s+barre|"
+              r"franchit|(?:a|ont|avait|avaient)(?=\s+(?:déjà\s+|plus\s+de\s+|près\s+de\s+|environ\s+)?\d))\b")
+_GROWN_FR = r"[^.!?]{0,60}?" + _GROWTH_FR + r"[^.!?]{0,40}?\babonnés"
+_AUDIENCE_FR = (r"(?:\b(?:son|sa|ce|cette)\s+(?:compte|chaîne)\s+(?:(?:TikTok|YouTube|Instagram|Twitch|Snapchat)\b"
+                # pas le compte d'une institution ou d'une marque : « Ce compte TikTok de McDonald's »
+                r"(?!\s+(?:de\b|d'|du\b|des\b))|"
+                r"[^.!?]{0,30}?\b(?:IA|intelligence artificielle)\b)" + _GROWN_FR + r"|"
+                r"\b(?:un|une|ce|cet|cette|le|la|l')\s?" + _CREATOR_FR + r"(?:\s+(?:IA|virtuel(?:le)?))?\b" +
+                _GROWN_FR + r"|"
+                r"\b(?:il|elle)\b" + _GROWN_FR + r"\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b|"
+                r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,40}?\b(?:il|elle)\b" + _GROWN_FR + r"|" +
+                _GROWTH_FR + r"[^.!?]{0,40}?\babonnés\s+sur\s+(?:sa|son)\s+(?:chaîne|compte))")
 _AI_WORD_EN = r"(?:AI|ChatGPT|Claude|Gemini|Copilot|Midjourney|Sora|Grok)"
-_AUDIENCE_EN = (r"(?:\b(?:his|her|their)\s+(?:(?:AI[- ]\w+|YouTube|TikTok|Instagram|Twitch)\s+){0,2}(?:channel|account)\b"
-                r"[^.!?]{0,60}?\b(?:followers|subscribers)|"
+_GROWTH_EN = (r"\b(?:hits?|passe[sd]|reache[sd]|gain(?:s|ed)|grew|grows|tops|topped|surpasse[sd]|crosse[sd]|"
+              r"(?:has|have|had|now\s+has)(?=\s+(?:over\s+|more\s+than\s+|nearly\s+|about\s+|almost\s+)?\d))\b")
+_GROWN_EN = r"[^.!?]{0,60}?" + _GROWTH_EN + r"[^.!?]{0,40}?\b(?:followers|subscribers)"
+_AUDIENCE_EN = (r"(?:\b(?:his|her|their)\s+(?:(?:AI[- ]\w+|YouTube|TikTok|Instagram|Twitch)\s+){0,2}(?:channel|account)\b" +
+                _GROWN_EN + r"|"
                 r"\b(?:an?|this|the)\s+(?:(?:AI(?:[- ]generated)?|virtual)\s+(?:creator|influencer|YouTuber|TikToker|"
-                r"streamer|band|artist|singer|musician|model)|creator|influencer|YouTuber|TikToker|streamer)\b"
-                r"[^.!?]{0,60}?\b(?:followers|subscribers)|"
-                r"\b(?:he|she)\b[^.!?]{0,60}?\b(?:followers|subscribers)\b[^.!?]{0,80}?\b" + _AI_WORD_EN + r"\b)")
+                r"streamer|band|artist|singer|musician|model)|creator|influencer|YouTuber|TikToker|streamer)\b" +
+                _GROWN_EN + r"|"
+                r"\b(?:he|she)\b" + _GROWN_EN + r"\b[^.!?]{0,80}?\b" + _AI_WORD_EN + r"\b)")
 _AI_TOOL = r"(?:AI|ChatGPT|Claude|Gemini|Copilot|Midjourney|Grok|Perplexity|Sora)"
 # Le compte doit INTRIGUER le grand public : coup de pouce aux actus qui font dire
 # « attends, quoi ? » (un robot, une première mondiale, quelque chose qui remplace un
@@ -354,9 +365,12 @@ _PILLAR_HOWTO_RE = re.compile("|".join(_PILLAR_HOWTO_PARTS), re.I)
 # Une perte, une arnaque, un vol, une réclamation : jamais une histoire de réussite (« Un ado de 17 ans
 # arnaqué de 5 000 € par une fausse IA », « ses 2 000 € volés », « réclame 3 000 € à son école »).
 # Perdre son emploi, en revanche, est souvent le début de l'histoire (« après avoir perdu son emploi »).
+# Pareil pour une audience : banni, condamné, harcelé, un scandale, un procès.
 _PILLAR_TROUBLE_RE = re.compile(
     r"\b(?:arnaqu\w*|escroqu\w*|perd|perdent|perdu(?!e?s?\s+(?:son|sa|leur)\s+(?:emploi|travail|job|poste)\b)|"
-    r"volée?s?|dérobée?s?|piratée?s?|réclam\w*)\b", re.I)
+    r"volée?s?|dérobée?s?|piratée?s?|réclam\w*|banni\w*|condamné\w*|harcel\w*|harcèlement|victimes?|insult\w*|"
+    r"scandal\w*|procès|plainte|"
+    r"lost(?!\s+(?:his|her|their|my)\s+(?:job|work)\b)|loses|losing|banned|sued|suing|lawsuit|scam\w*)\b", re.I)
 
 
 def _pillar_in(text: str) -> bool:

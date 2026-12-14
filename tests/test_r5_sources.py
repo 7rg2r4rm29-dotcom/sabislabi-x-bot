@@ -120,3 +120,44 @@ def test_french_money_without_ai_or_lost_is_not_a_lesson(title):
 def test_french_money_earned_with_ai_is_a_lesson(title):
     _lesson(title)
     assert _fr(title) == pytest.approx(sources.WOW_BOOST)
+
+
+# ---------------------------------------------------------------------------
+# 3. Une audience : celle d'un créateur qui GRANDIT ; pas une institution ni une marque, pas une
+#    perte, une condamnation ou un scandale
+# ---------------------------------------------------------------------------
+AUDIENCE_NOT_LESSON = [
+    "Cette chaîne YouTube de la NASA atteint 20 millions d'abonnés",
+    "Ce compte TikTok de McDonald's a 10 millions d'abonnés",
+    "Ce compte TikTok d’un ministre a 2 millions d'abonnés",
+    "Une créatrice de 25 ans victime de harcèlement perd 100 000 abonnés",
+    "Un youtubeur condamné pour arnaque à ses 500 000 abonnés",
+    "Un streameur banni de Twitch : ses 3 millions d'abonnés furieux",
+    "Elle a perdu 2 millions d'abonnés après un scandale lié à l'IA",
+    "His YouTube channel lost 2 million subscribers after the scandal",
+    "The streamer was banned from Twitch, his 5 million followers react",
+    "Ce youtubeur condamné compte 2 millions d'abonnés",
+    "Il a perdu 2 millions d'abonnés sur sa chaîne",
+    "Banni de TikTok, ce créateur avait 3 millions d'abonnés",
+    "Ce créateur insulte ses 2 millions d'abonnés",
+    "This creator was sued by his 2 million subscribers",
+]
+AUDIENCE_LESSON = [
+    "Cette chaîne YouTube faite avec l'IA atteint 1 million d'abonnés",
+    "Ce compte TikTok 100 % IA réunit 2 millions d'abonnés",
+    "Ce créateur dépasse 2 millions d'abonnés grâce à ses vidéos IA",
+    "Un lycéen de 17 ans compte 2 millions d'abonnés",
+    "This AI creator hits 1 million subscribers",
+    "Her AI cartoon channel reached 3 million subscribers",
+]
+
+
+@pytest.mark.parametrize("title", AUDIENCE_NOT_LESSON)
+def test_institution_brand_and_lost_audiences_are_not_lessons(title):
+    _not_lesson(title)
+
+
+@pytest.mark.parametrize("title", AUDIENCE_LESSON)
+def test_a_creator_s_growing_audience_is_a_lesson(title):
+    _lesson(title)
+    assert _fr(title) == pytest.approx(sources.WOW_BOOST)
