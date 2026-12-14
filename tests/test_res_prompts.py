@@ -154,9 +154,11 @@ class TestReplyChecks:
 
     @pytest.mark.parametrize("comment", ["Les hôpitaux testent déjà ce robot ?", "La police en utilise aussi ?"])
     def test_off_line_comment_costs_no_call(self, any_fr, state, comment):
+        # Troisième revue : le commentaire n'est écarté d'office que sur les interdits durs ; la
+        # réponse, elle, passe toujours le contrôle strict (tests/test_r3_prompts.py).
         w, llm = make_writer(any_fr, state, {"comment-reply": reply(GOOD_REPLY)})
-        assert w.draft_comment_reply(MY_POST, "bob", comment) is None
-        assert llm.calls == []
+        assert w.draft_comment_reply(MY_POST, "bob", comment) is not None
+        assert llm.labels() == ["comment-reply"]
 
     def test_off_line_post_costs_no_call(self, open_fr, state):
         w, llm = make_writer(open_fr, state, {"comment-reply": reply(GOOD_REPLY)})

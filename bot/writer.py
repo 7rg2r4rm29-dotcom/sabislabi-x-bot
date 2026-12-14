@@ -1530,8 +1530,7 @@ def _reply_problem(text: str) -> str | None:
 
 def _reply_topic_problem(text: str) -> str | None:
     """Les anciens interdits, sujets ouverts ou non (« Votez dans le sondage » reste permis).
-    Passé aussi sur le commentaire et sur notre post avant d'appeler Claude : une réponse qui en
-    parle ne passerait jamais."""
+    Passé aussi sur notre post avant d'appeler Claude : une réponse qui en parle ne passerait jamais."""
     off = off_limits_term(text, strict=True) or blocked_topic(text, strict=True)
     return f"hors ligne éditoriale ({off})" if off else None
 
@@ -3049,14 +3048,14 @@ class Writer:
             return None
         if self.fr:
             # Compte en français : la réponse passe un contrôle strict des sujets (_reply_problem).
-            # Quand le commentaire ou notre post en parle déjà, aucune réponse ne passerait :
-            # on n'appelle pas Claude pour rien.
-            off = _reply_topic_problem(comment)
-            where = "commentaire"
-            if not off:
-                off, where = _reply_topic_problem(my_post_text or ""), "post"
+            # Quand NOTRE post en parle déjà, aucune réponse ne passerait : on n'appelle pas Claude
+            # pour rien. Le commentaire, lui, n'est écarté d'office que sur les interdits durs (ligne
+            # du dessus : crypto, liste du propriétaire, suicide…) : « mort de rire », « je suis
+            # mort 😂 » ou « c'est la guerre entre les robots » méritent une réponse, qui n'a pas
+            # besoin de reprendre le mot.
+            off = _reply_topic_problem(my_post_text or "")
             if off:
-                log.info("Commentaire @%s : pas de réponse, %s %s", handle, where, off)
+                log.info("Commentaire @%s : pas de réponse, post %s", handle, off)
                 return None
         recent = self.state.recent_texts("comment_reply")
         recent_b = self._recent_block("Your recent replies to other comments (never reuse their wording):",

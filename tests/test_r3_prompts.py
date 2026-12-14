@@ -95,3 +95,56 @@ def test_everyday_french_passes(text):
 ])
 def test_promises_to_the_reader_are_refused(text):
     assert filters.find_hype(text), text
+
+
+# ---------------------------------------------------------------------------
+# 2. Un commentaire amical avec une expression (« mort de rire ») va au rédacteur ; la réponse,
+#    elle, passe toujours le contrôle strict
+# ---------------------------------------------------------------------------
+from bot import writer as wmod  # noqa: E402
+from tests.test_writer import make_writer  # noqa: E402
+
+MY_POST = "Ce robot plie votre linge en 2 minutes.\n\nPas encore en vente."
+GOOD_REPLY = "Il plie un t-shirt en 2 minutes, oui !"
+
+
+def reply(text: str) -> dict:
+    return {"reply": True, "reason": "vrai commentaire", "text": text}
+
+
+@pytest.fixture(params=["closed", "open"])
+def any_fr(request, fr):
+    fr.open_topics = request.param == "open"
+    filters.configure(fr)
+    return fr
+
+
+class TestCommentPreCheck:
+    @pytest.mark.parametrize("comment", ["Mort de rire 😂 il plie mieux que moi", "Je suis mort 😂 j'en veux un",
+                                         "C'est la guerre entre les robots de linge !",
+                                         "La police en utilise aussi ?"])
+    def test_friendly_comment_reaches_the_writer(self, any_fr, state, comment):
+        w, llm = make_writer(any_fr, state, {"comment-reply": reply(GOOD_REPLY)})
+        out = w.draft_comment_reply(MY_POST, "bob", comment)
+        assert out is not None and out.startswith("Il plie un t-shirt en 2 minutes")
+        assert llm.labels() == ["comment-reply"]
+
+    @pytest.mark.parametrize("comment", ["Je me suis suicidé de rire", "Il donne aussi des paris sportifs ?",
+                                         "Avec une bière à la main, ce serait parfait",
+                                         "Il range aussi mes bitcoins ?", "Et l'horoscope du robot ?"])
+    def test_comment_on_a_hard_line_costs_no_call(self, any_fr, state, comment):
+        w, llm = make_writer(any_fr, state, {"comment-reply": reply(GOOD_REPLY)})
+        assert w.draft_comment_reply(MY_POST, "bob", comment) is None
+        assert llm.calls == []
+
+    def test_post_check_stays_strict(self, open_fr, state):
+        w, llm = make_writer(open_fr, state, {"comment-reply": reply(GOOD_REPLY)})
+        post = "La police teste ce robot.\n\nUn essai de six mois."
+        assert w.draft_comment_reply(post, "bob", "Mort de rire 😂") is None
+        assert llm.calls == []
+
+    @pytest.mark.parametrize("bad", ["La police aussi est morte de rire !", "Je suis mort aussi 😂",
+                                     "Vous pourriez gagner 3 000 € par mois avec ça !"])
+    def test_the_reply_still_passes_the_strict_check(self, any_fr, state, bad):
+        w, llm = make_writer(any_fr, state, {"comment-reply": reply(bad)})
+        assert w.draft_comment_reply(MY_POST, "bob", "Je suis mort 😂 j'en veux un") is None
