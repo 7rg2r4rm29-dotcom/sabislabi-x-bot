@@ -512,6 +512,13 @@ _DROP_OBJECT_BAD = (r"(?:[\w-]*['’])?(?:(?:prix|TV|téléviseurs?|smartphones?
 _DROP_VERB = (r"\b(?:baiss\w*|réduit\w*|réduis\w*|réduire|réduction\s+(?:de\s+la|de\s+l['’]|des|du|de|d['’])|"
               r"consommation|consommen?t?|chut\w*)"
               r"(?:(?:\s+|(?<=['’]))(?!" + _DROP_OBJECT_BAD + r")[^\s:;,!?]+){0,6}?\s+jusqu['’]à\b")
+# Le prix d'un bien qui n'est jamais un bon plan de magasin (« Les prix de l'électricité baissent
+# jusqu'à -15 % », « Le prix des batteries chute jusqu'à -30 % ») : sa baisse est une actu, sauf avec une
+# marque juste après, ou « chez » ou un appareil plus loin dans le titre.
+_ENERGY_PRICE = (r"\s+(?:de\s+l['’]\s*|de\s+la\s+|du\s+|des\s+|de\s+)(?:électricité|énergie|gaz|carburants?|essence|"
+                 r"gazole|panneaux\s+solaires|batteries(?:\s+de\s+voitures?\s+électriques)?)\b"
+                 r"(?!\s+(?-i:[A-ZÉ]|i[A-Z]))(?![^\n]*?\b(?:chez|TV|téléviseurs?|smartphones?|téléphones?|ordinateurs?|"
+                 r"PC|écouteurs|casques?|montres?|aspirateurs?|consoles?|tablettes?)\b)")
 _SHOPPING_BLOCK_RE = re.compile(
     r"(?:\b(?:black friday|cyber monday|prime day|deal of the day|best [\w' -]{2,40} deals|"
     r"coupons?|promo codes?|discount codes?|buying guide|gift guide|how to choose|best [\w' -]{2,40} of 20\d\d|"
@@ -559,7 +566,8 @@ _SHOPPING_BLOCK_RE = re.compile(
     # jusqu'à -50 % », « La facture réduite jusqu'à… », « Les émissions chutent jusqu'à… », « Ce frigo
     # consomme jusqu'à… »), et jamais celle d'un prix (« Les prix des TV chutent jusqu'à -50 % »). Ailleurs
     # dans le titre, ces mots ne changent rien (« Les prix chutent : les TV Samsung jusqu'à -50 % »).
-    r"^(?!(?![^\n]*?\bprix\b[^:;,!?\n]*?" + _DROP_VERB + r")[^\n]*?" + _DROP_VERB + r")[^\n]*?"
+    # Le prix de l'électricité, de l'essence ou des batteries, en revanche, peut baisser (_ENERGY_PRICE).
+    r"^(?!(?![^\n]*?\bprix\b(?!" + _ENERGY_PRICE + r")[^:;,!?\n]*?" + _DROP_VERB + r")[^\n]*?" + _DROP_VERB + r")[^\n]*?"
     r"\bjusqu['’]à\s+[-−]\s?\d+(?:[.,]\d+)?\s?%[\s!.)]*$|"
     # Une baisse de prix : « passent de 279 à 199 € chez Amazon », « tombe de 499 à 349 € » (une
     # hausse, « passe de 17,99 à 26,99 € », est écartée par _deal_hit).

@@ -229,3 +229,29 @@ def test_claude_before_title_case_words_is_the_ai_tool(title):
 ])
 def test_claude_namesakes_stay_non_lessons(title):
     assert not sources.is_pillar(_item(title))
+
+
+# ---------------------------------------------------------------------------
+# 8. Le prix de l'électricité, de l'essence ou des batteries qui baisse est une actu
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("title", [
+    "Les prix de l'électricité baissent jusqu'à -15 %",
+    "Le prix des batteries chute jusqu'à -30 %",
+    "Le prix des panneaux solaires baisse jusqu'à -30 %",
+    "Le prix de l'essence baisse jusqu'à -10 %",
+])
+def test_an_energy_price_drop_is_news(settings, state, title):
+    for _ in _both(settings):
+        assert _hub(settings, state)._blocked_reason(_item(title)) is None
+    assert _fr(title) >= 1.0
+
+
+@pytest.mark.parametrize("title", [
+    "Le prix des batteries Anker chute jusqu'à -30 %",
+    "Le prix de l'électricité baisse chez TotalEnergies jusqu'à -15 %",
+    "Le prix des batteries pour smartphones chute jusqu'à -30 %",
+    "Les prix des TV chutent jusqu'à -50 %",
+])
+def test_an_energy_price_with_a_brand_shop_or_device_is_still_a_deal(settings, state, title):
+    reason = _hub(settings, state)._blocked_reason(_item(title))
+    assert reason and reason.startswith("bon plan")
