@@ -467,11 +467,17 @@ _REVIEW_SIGNAL = (r"(?=[^\n]*?\b(?:verdict|avis|on\s+a\s+testé|prise\s+en\s+mai
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal
 # with OpenAI »), « goes on sale » (un lancement), « cheapest », « could save 34,000 lives »
 # ne sont PAS des bons plans.
-# Une baisse juste avant « jusqu'à », ou avec seulement une facture, des émissions… entre les deux
-# (« L'IA réduit la facture d'électricité jusqu'à… ») : voir « jusqu'à -N % » plus bas.
-_DROP_VERB = (r"\b(?:baiss\w*|réduit\w*|réduis\w*|réduire|consommation|consommen?t?|chut\w*)"
-              r"(?:\s+(?:(?:la|le|les|sa|son|ses|leurs?|votre|vos)\s+|l['’])?(?:factures?|consommations?|émissions|"
-              r"coûts?|dépenses?|pertes|déchets)(?:\s+[^\s:;,!?]+){0,2})?\s+jusqu['’]à\b")
+# Une baisse juste avant « jusqu'à », ou suivie d'un complément court dans la même proposition (six
+# mots au plus, sans « : ; , ! ? » : « L'IA réduit le temps de diagnostic jusqu'à… », « Réduction des
+# émissions jusqu'à… ») : voir « jusqu'à -N % » plus bas. Jamais quand ce complément nomme un prix, une
+# marque (un mot à majuscule, pas un sigle : « CO2 », « IA » restent permis) ou un appareil (« Samsung
+# baisse ses TV jusqu'à… », « Amazon réduit ses écouteurs Sony jusqu'à… »).
+_DROP_OBJECT_BAD = (r"(?:[\w-]*['’])?(?:(?:prix|TV|téléviseurs?|smartphones?|téléphones?|ordinateurs?|PC|écouteurs|"
+                    r"casques?|montres?|aspirateurs?|consoles?|tablettes?|radiateurs?|abonnements?|forfaits?)\b|"
+                    r"(?-i:[A-ZÉ][a-zà-ÿ]|i[A-Z]))")
+_DROP_VERB = (r"\b(?:baiss\w*|réduit\w*|réduis\w*|réduire|réduction\s+(?:de\s+la|de\s+l['’]|des|du|de|d['’])|"
+              r"consommation|consommen?t?|chut\w*)"
+              r"(?:(?:\s+|(?<=['’]))(?!" + _DROP_OBJECT_BAD + r")[^\s:;,!?]+){0,6}?\s+jusqu['’]à\b")
 _SHOPPING_BLOCK_RE = re.compile(
     r"(?:\b(?:black friday|cyber monday|prime day|deal of the day|best [\w' -]{2,40} deals|"
     r"coupons?|promo codes?|discount codes?|buying guide|gift guide|how to choose|best [\w' -]{2,40} of 20\d\d|"
