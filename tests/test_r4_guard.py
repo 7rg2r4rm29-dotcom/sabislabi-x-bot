@@ -374,3 +374,27 @@ def test_betting_and_wine_trends_are_refused(mode, text):
 ])
 def test_ordinary_trends_pass(open_fr, text):
     assert trends.acceptable(text), text
+
+
+# ---------------------------------------------------------------------------
+# Précision : des phrases ordinaires proches des nouveaux mots
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("text", [
+    "Les données personnelles de 2 millions de personnes violées par une faille",
+    "Les données de milliers de clientes violées lors d'une cyberattaque",
+    "L'acteur a prêté sa voix pour 5 millions de dollars à un jeu vidéo",
+    "Elle prête son visage à une IA pour 10 000 €",
+    "TikTok : un compte rémunéré dès 10 000 abonnés",
+    "Son compte Instagram rémunéré grâce à l'IA",
+])
+def test_close_but_ordinary_sentences_pass(open_fr, text):
+    assert passes(text), text
+
+
+@pytest.mark.parametrize("text", [
+    "Un compte courant rémunéré piloté par une IA",
+    "Une salariée violée par son supérieur, l'IA aide l'enquête",
+    "Sa banque lui a prêté 50 000 € pour son agence IA",
+])
+def test_close_sentences_on_the_real_subject_are_refused(mode, text):
+    assert refused_everywhere(text), (mode, text)

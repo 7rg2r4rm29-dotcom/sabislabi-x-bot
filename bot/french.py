@@ -279,14 +279,15 @@ BETTING_RE = _any([
 _VICTIM_NOUNS = (r"(?:(?:jeunes? )?femmes?|(?:jeunes? )?filles?|fillettes?|adolescente?s?|ados?|enfants?|gamine?s?|"
                  r"mineure?s?|joueuses?|[ée]tudiantes?|patientes?|[ée]l[èe]ves?|coll[ée]giennes?|lyc[ée]ennes?|"
                  r"[ée]pouses?|compagnes?|ni[èe]ces?|cousines?|s(?:œ|oe)urs?|belles?-filles?|petites?-filles?|"
-                 r"touristes?|b[ée]b[ée]s?|gar[çc]ons?|m[èe]res?|clientes?|salari[ée]es?|employ[ée]es?)")
-_VICTIMS = r"(?:" + _VICTIM_NOUNS[3:-1] + r"|personnes?|victimes?)"
+                 r"touristes?|b[ée]b[ée]s?|gar[çc]ons?|m[èe]res?|salari[ée]es?|employ[ée]es?)")
+_VICTIMS = r"(?:" + _VICTIM_NOUNS[3:-1] + r"|personnes?|victimes?)"     # après le verbe seulement
 _RAPED = r"viol(?:ée|ee|é|e)s?"
 ALWAYS_RE = _any([
     r"\bsuicid\w+\b(?! squad\b)", r"\bautomutil\w+", r"\bse donner la mort\b", r"\bmis fin à ses jours\b", r"\bviols?\b",
     r"\bvioleurs?\b", r"\bagress\w+ sexuel\w+", r"\bviolences? sexuelles?\b", r"\babus sexuels?\b",
     r"\bp[ée]do(?:porn|crimin|phil)\w*", r"\binceste\w*", r"\battouchements?\b",
-    r"(?<!droits des )\b" + _VICTIMS + r" (?:[\w-]+ )?" + _RAPED + r"\b",
+    # « 2 millions de personnes violées » peut parler de leurs données : « personnes » ne compte qu'après le verbe.
+    r"(?<!droits des )\b" + _VICTIM_NOUNS + r" (?:[\w-]+ )?" + _RAPED + r"\b",
     r"\b" + _VICTIM_NOUNS + r" (?:a|ont|avait|avaient|aurait|auraient) [ée]t[ée] " + _RAPED + r"\b",
     r"\b(?:violer|violée?s?|violee?s?|viole|violait|violaient|violant|violera|violeront)\b (?:(?:une?|des|la|le|les|"
     r"sa|son|ses|leurs?|deux|trois|quatre|cinq|plusieurs|\d+) |l['’])(?:[\w-]+ )?" + _VICTIMS + r"\b",
@@ -412,10 +413,12 @@ FAITH_RE = _any([
     r"\bemprunt(?:é|ée|és|ées|e|es|er|ent|ait|aient|ant|ons|ez)\b (?:[\w'’]+ ){0,3}?(?:" + _LOAN_AMOUNT
     + r"|de l['’]argent\b)",
     r"\bemprunt\w* (?:\w+ ){0,2}?(?:à|auprès d['’]une?|auprès de (?:la|sa|leur|leurs|ses|des)) banques?\b",
-    r"\bpr[êe]t(?:é|ée|és|ées|e|es|er|ent|ait|aient|ant)\b(?! [àa]\b) (?:[\w'’]+ ){0,3}?(?:" + _LOAN_AMOUNT
+    r"\bpr[êe]t(?:é|ée|és|ées|e|es|er|ent|ait|aient|ant)\b(?! [àa]\b| (?:sa|son|ses|leurs?) (?:voix|nom|image|visage|"
+    r"concours|talent|plume|traits)\b) (?:[\w'’]+ ){0,3}?(?:" + _LOAN_AMOUNT
     + r"|de l['’]argent\b)",
     # Épargne rémunérée, intérêts versés.
-    r"\b(?:comptes?|livrets?|[ée]pargnes?|placements?)(?: (?:courants?|[ée]pargne|d['’][ée]pargne|bancaires?))? "
+    # « Un compte rémunéré dès 10 000 abonnés » (un créateur payé) passe : le compte doit être bancaire.
+    r"\b(?:comptes? (?:courants?|[ée]pargne|d['’][ée]pargne|bancaires?|sur livret)|livrets?|[ée]pargnes?|placements?) "
     r"r[ée]mun[ée]r[ée]e?s?\b", r"\blivrets? (?-i:A)\b", r"\blivrets? (?:d['’][ée]pargne|[àa] \d)",
     r"\bint[ée]r[êe]ts? (?:bruts?|nets?|annuels?|mensuels?|vers[ée]s?|garantis?|cumul[ée]s?)\b",
     r"\b\d+(?:[,.]\d+)? ?% d['’]int[ée]r[êe]ts?\b", r"\br[ée]mun[ée]r[ée]e?s? [àa] \d+(?:[,.]\d+)? ?%",
