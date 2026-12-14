@@ -1323,7 +1323,10 @@ def _french_hay(texts: list[str]) -> str:
     for t in texts:
         lang = _looks_french(t)
         if lang is False:
-            pieces.append(_plain_numbers(t))
+            # Lue à l'anglaise (« 3,500 », « 1.5 »), mais un chiffre écrit à la française reste un seul
+            # chiffre (« Call of Duty : 3 500 joueurs bannis », titre français lu comme anglais) ;
+            # « iPhone 17 256GB » garde ses deux chiffres.
+            pieces.append(_plain_numbers(french.join_spaced_numbers(t)))
             continue
         piece = _THIS_YEAR_FR_RE.sub("this year", _plain_numbers(french.numbers_to_english(t)))
         if lang is None:

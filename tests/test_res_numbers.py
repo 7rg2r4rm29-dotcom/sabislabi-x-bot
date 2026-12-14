@@ -136,3 +136,22 @@ def test_title_summary_and_body_are_never_fused():
     assert fr_check("Un ado de 17 ans a codé 300 heures.",
                     ("Un ado de 17", "300 heures de code pour son appli, d'après lui.")) is None
     assert fr_check("Il a 25 ans.", ("Il a 25", "", "300 heures de code pour son appli, d'après lui.")) is None
+
+
+# ---------------------------------------------------------------------------
+# 4 — un titre français avec un mot anglais
+# ---------------------------------------------------------------------------
+def test_a_french_title_with_an_english_word():
+    assert fr_check("500 joueurs bannis.", "Call of Duty : 3 500 joueurs bannis") == "500"
+    assert fr_check("3 500 joueurs bannis.", "Call of Duty : 3 500 joueurs bannis") is None
+    witcher = "The Witcher 4 : CD Projekt annonce 3 500 développeurs"
+    assert fr_check("Elle compte 500 développeurs.", witcher) == "500"
+    assert fr_check("Elle compte 3 500 développeurs.", witcher) is None
+
+
+def test_english_sources_still_read_the_english_way():
+    src = "The iPhone 17 256GB costs $969 in the US, the company said."
+    assert fr_check("L'iPhone 17 coûte 969 $.", src) is None
+    assert fr_check("Il a 256 Go.", src) is None
+    assert fr_check("3 500 développeurs.", "CD Projekt now has 3,500 developers") is None
+    assert fr_check("500 développeurs.", "CD Projekt now has 3,500 developers") == "500"
