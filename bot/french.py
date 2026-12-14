@@ -272,10 +272,24 @@ BETTING_RE = _any([
 
 # Jamais racontés sur ce compte, quels que soient les réglages : le suicide et les violences sexuelles
 # (un compte automatique, sans personne pour relire, ne s'y risque pas).
+# « Violer » veut aussi dire enfreindre (« Meta a violé le RGPD », « la vie privée a été violée ») :
+# le verbe n'est refusé qu'avec une personne pour victime (« une étudiante violée », « violer une
+# joueuse ») ou dans « se faire violer ». Formes sans accents comprises (« femmes violees »).
+_VICTIM_NOUNS = (r"(?:(?:jeunes? )?femmes?|(?:jeunes? )?filles?|fillettes?|adolescente?s?|ados?|enfants?|gamine?s?|"
+                 r"mineure?s?|joueuses?|[ée]tudiantes?|patientes?|[ée]l[èe]ves?|coll[ée]giennes?|lyc[ée]ennes?|"
+                 r"[ée]pouses?|compagnes?|ni[èe]ces?|cousines?|s(?:œ|oe)urs?|belles?-filles?|petites?-filles?|"
+                 r"touristes?|b[ée]b[ée]s?|gar[çc]ons?|m[èe]res?|clientes?|salari[ée]es?|employ[ée]es?)")
+_VICTIMS = r"(?:" + _VICTIM_NOUNS[3:-1] + r"|personnes?|victimes?)"
+_RAPED = r"viol(?:ée|ee|é|e)s?"
 ALWAYS_RE = _any([
     r"\bsuicid\w+\b(?! squad\b)", r"\bautomutil\w+", r"\bse donner la mort\b", r"\bmis fin à ses jours\b", r"\bviols?\b",
     r"\bvioleurs?\b", r"\bagress\w+ sexuel\w+", r"\bviolences? sexuelles?\b", r"\babus sexuels?\b",
-    r"\bp[ée]do(?:porn|crimin|phil)\w*", r"\binceste\w*",
+    r"\bp[ée]do(?:porn|crimin|phil)\w*", r"\binceste\w*", r"\battouchements?\b",
+    r"(?<!droits des )\b" + _VICTIMS + r" (?:[\w-]+ )?" + _RAPED + r"\b",
+    r"\b" + _VICTIM_NOUNS + r" (?:a|ont|avait|avaient|aurait|auraient) [ée]t[ée] " + _RAPED + r"\b",
+    r"\b(?:violer|violée?s?|violee?s?|viole|violait|violaient|violant|violera|violeront)\b (?:(?:une?|des|la|le|les|"
+    r"sa|son|ses|leurs?|deux|trois|quatre|cinq|plusieurs|\d+) |l['’])(?:[\w-]+ )?" + _VICTIMS + r"\b",
+    r"\b(?:fait|faite|faites|faits|faire|font|fais|faisait|fera|feront) violer\b",
 ])
 
 # Politique, actualité du monde, religion : fermés tant que les sujets ne sont pas ouverts.

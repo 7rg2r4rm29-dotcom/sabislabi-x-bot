@@ -278,7 +278,7 @@ _ALWAYS_RE = re.compile("|".join([
     r"\bsuicid\w*\b(?! squad\b)", r"\bself[- ]harm\w*", r"\bkill(?:ed|s|ing)? (?:him|her|them|my|your)sel(?:f|ves)\b",
     r"\btook (?:his|her|their) own li(?:fe|ves)\b", r"\brap(?:e|ed|es|ist|ists)\b",
     r"\bsexual(?:ly)? (?:assault\w*|abus\w*|violence|exploit\w*)\b", r"\bchild abuse\b", r"\bpa?edophil\w+",
-    r"\bincest\w*", r"\bmolest\w+",
+    r"\bincest\w*", r"\bmolest\w+", r"\bCSAM\b",
 ]), re.I)
 
 
