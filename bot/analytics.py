@@ -209,6 +209,10 @@ def _local(p: dict):
     return dt.astimezone(now_local().tzinfo) if dt is not None else None
 
 
+# Un texte qui renvoie à la suite d'un thread : jamais un modèle de post simple (style_notes).
+_POINTS_BELOW = re.compile(r"ci-dessous|\bmore (?:stories )?below\b|👇|🧵", re.IGNORECASE)
+
+
 class Analytics:
     def __init__(self, settings, state, x, budget) -> None:
         self.settings = settings
@@ -832,7 +836,9 @@ class Analytics:
                     "line, another rhythm), still in plain words and still true, so the account learns what else "
                     "works.")
         lines: list[str] = []
-        best = ww["best"]
+        # Modèles pour un post SIMPLE : jamais le 1er tweet d'un thread, ni un texte qui renvoie plus bas
+        # (« … ci-dessous. », « 4 more below. ») — un post seul ne renvoie à rien (relecture du 14/12/2026).
+        best = [b for b in ww["best"] if b.get("kind") != "thread" and not _POINTS_BELOW.search(b.get("text") or "")]
         if best:
             lines.append("OUR BEST RECENT POSTS — insist on what works: write in the same style (the same kind of "
                          "first line, the same length and rhythm, the same plain words), never copy their words:")

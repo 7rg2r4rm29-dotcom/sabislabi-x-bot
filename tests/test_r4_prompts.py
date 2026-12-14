@@ -295,3 +295,35 @@ def test_momentum_note_never_pushes_wonder_on_a_sober_subject(settings, state, m
     assert "same kind of wow" not in notes
     assert "never overrides a rule" in notes
     assert "misfortune" in notes and "wonder" in notes
+
+
+# ---------------------------------------------------------------------------
+# P9 : un tweet de thread (« … ci-dessous. ») n'est jamais un modèle de post simple
+# ---------------------------------------------------------------------------
+def _best(text, kind):
+    return {"text": text, "kind": kind, "impressions": 45, "likes": 0, "replies": 0, "reposts": 1, "bookmarks": 0,
+            "lift": 1.6}
+
+
+def test_style_models_leave_out_threads_and_teasers(settings, state, monkeypatch):
+    from bot.analytics import Analytics
+    an = Analytics(settings, state, None, None)
+    best = [
+        _best("Un homme demandait à ChatGPT de l'aider.\n\nIl était en train de faire un AVC.\n\n"
+              "Ce qui a donné l'alerte, ci-dessous.", "thread"),
+        _best("Le jour de la sortie, comme tout le monde.", "news"),
+        _best("Une IA a trouvé la faille.\n\nLa suite ci-dessous.", "reactive"),     # un post qui renvoie plus bas
+        _best("Robots at the post office.\n\n4 more below.", "tip"),
+    ]
+    monkeypatch.setattr(an, "what_works", lambda: {"best": best, "hooks": {}})
+    notes = an.style_notes()
+    assert "Le jour de la sortie" in notes
+    assert "ci-dessous" not in notes and "AVC" not in notes and "more below" not in notes
+
+
+def test_style_models_are_left_out_when_only_threads_are_best(settings, state, monkeypatch):
+    from bot.analytics import Analytics
+    an = Analytics(settings, state, None, None)
+    monkeypatch.setattr(an, "what_works", lambda: {"best": [_best("Billy.\n\n5 autres ci-dessous.", "thread")],
+                                                   "hooks": {}})
+    assert "OUR BEST RECENT POSTS" not in an.style_notes()
