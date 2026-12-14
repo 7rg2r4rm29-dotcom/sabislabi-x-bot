@@ -937,6 +937,13 @@ EXPLAINER_PROMPT_FR = _in_french(_swap(_swap(_swap(
     "THE SCRIPT — scenes that appear one after the other:",
     FR.LANGUAGE + "\n\n" + FR.EXPLAINER_FRENCH + "\n\nTHE SCRIPT — scenes that appear one after the other:"),
     ", ".join(HOOK_SHAPES), ", ".join(HOOK_SHAPES_FR)))
+# Les exemples de l'écran « entendu » sont anglais (« $29,990 ») : chiffres à la française en vidéo aussi.
+EXPLAINER_PROMPT_FR = _swap(
+    EXPLAINER_PROMPT_FR,
+    "No shorthand a voice would trip on (\"vs.\", \"w/\", \"3x\", \"→\", \"&\", \"e.g.\"): write \"versus\", \"with\", "
+    "\"three times\", \"and\". Prices and numbers are fine as they are (\"$29,990\", \"58%\").",
+    "No shorthand a voice would trip on (see THE VIDEO IS IN FRENCH above). Prices and numbers the French way, in "
+    "the article's own currency (« 29 990 $ », « 58 % »).")
 _MID_NOVEMBER = ("in mid-November the account moved from tips for people who already use AI to news for everybody, "
                  "with photos and closing questions — don't credit a photo or a question for what the change of "
                  "readers did.")

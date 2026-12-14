@@ -249,3 +249,31 @@ def test_a_promising_reply_is_refused(fr, state):
     filters.configure(fr)
     w, llm = make_writer(fr, state, {"comment-reply": reply("Vous pourriez vous aussi gagner pas mal avec ça !")})
     assert w.draft_comment_reply(MY_POST, "bob", "Ça rapporte combien ?") is None
+
+
+# ---------------------------------------------------------------------------
+# 6. Chiffres à la française dans les consignes françaises ; devise de l'article ; « milliard »
+# ---------------------------------------------------------------------------
+_WRITERS = ("SYSTEM_PROMPT", "THREAD_SYSTEM_PROMPT", "EXPLAINER_PROMPT")
+
+
+class TestFrenchNumbersInPrompts:
+    @pytest.mark.parametrize("name", _WRITERS)
+    @pytest.mark.parametrize("which", ["closed", "open"])
+    def test_no_english_number_format(self, name, which):
+        import re
+        prompt = (wmod._FRENCH_OPEN_SET if which == "open" else wmod._FRENCH_SET)[name]
+        assert not re.search(r"\$\d|\d,\d{3}", prompt), re.search(r".{40}(?:\$\d|\d,\d{3}).{20}", prompt)
+
+    @pytest.mark.parametrize("which", ["closed", "open"])
+    def test_video_example_is_french(self, which):
+        prompt = (wmod._FRENCH_OPEN_SET if which == "open" else wmod._FRENCH_SET)["EXPLAINER_PROMPT"]
+        assert "29 990 $" in prompt and "58 %" in prompt
+        assert '("$29,990", "58%")' in wmod.EXPLAINER_PROMPT          # l'anglais ne bouge pas
+
+    @pytest.mark.parametrize("name", _WRITERS)
+    def test_currency_and_billion(self, name):
+        prompt = wmod._FRENCH_SET[name]
+        assert "Keep the currency the article gives" in prompt
+        assert "« milliard »" in prompt and "never « billion »" in prompt
+        assert "milliard" not in getattr(wmod, name)
