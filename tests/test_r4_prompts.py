@@ -219,3 +219,26 @@ def test_open_judge_uses_the_owner_s_list():
 def test_closed_and_english_judges_unchanged():
     assert _JUDGE_OLD in wmod._FRENCH_SET["JUDGE_SYSTEM_PROMPT"]
     assert _JUDGE_OLD in wmod.JUDGE_SYSTEM_PROMPT
+
+
+# ---------------------------------------------------------------------------
+# P5 : réponses aux commentaires en français — personne ne relit, et la liste fermée complète
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("which", ["_FRENCH_SET", "_FRENCH_OPEN_SET"])
+def test_french_reply_prompt_does_not_promise_a_human_check(which):
+    text = getattr(wmod, which)["COMMENT_REPLY_PROMPT"]
+    assert "The owner validates every reply" not in text
+    assert "nobody rereads it" in text
+
+
+@pytest.mark.parametrize("which", ["_FRENCH_SET", "_FRENCH_OPEN_SET"])
+@pytest.mark.parametrize("word", ["religio", "haram", "pork", "interest", "violence", "war", "police", "death"])
+def test_french_reply_prompt_skips_the_closed_list(which, word):
+    text = getattr(wmod, which)["COMMENT_REPLY_PROMPT"]
+    skip = text[text.index("Reply ONLY if"):text.index("How to reply:")]
+    assert word in skip
+
+
+def test_english_reply_prompt_unchanged_for_p5():
+    assert "The owner validates every reply before it goes out." in wmod.COMMENT_REPLY_PROMPT
+    assert "haram" not in wmod.COMMENT_REPLY_PROMPT
