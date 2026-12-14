@@ -3225,6 +3225,12 @@ class Writer:
                     sc[key] = text
             if kind == "quote":
                 sc["text"] = sc["text"].strip("\"“”")
+                if self.fr:
+                    # La paire de « » qui entoure toute la citation part aussi (deux fragments
+                    # cités gardent les leurs) : le relecteur lisait « "« C'est l'avenir »" — Waymo »
+                    # (14/12/2026) ; l'écran et la voix font déjà de même (explainer._unquoted_fr).
+                    from .explainer import _unquoted_fr
+                    sc["text"] = _unquoted_fr(sc["text"])
             scenes.append(sc)
         plan = {"title": title, "scenes": scenes, "ending": ending}
         if self.fr:

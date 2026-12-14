@@ -57,6 +57,17 @@ _RULE_RE = re.compile(
     r"\blik(?:e|es|ing) (?:each|every|our|its|other|their|big|the) (?:\w+ ){0,2}posts?\b|\bautomat\w* lik\w*")
 
 
+# Second pilier : on raconte ce qu'une vraie personne a gagné, on ne promet rien, et jamais de
+# trading, de crypto pour s'enrichir ni de « revenus passifs » (limite dite au propriétaire le
+# 03/12/2026). Une consigne ne peut pas y pousser, même quand les sujets sont ouverts.
+_MONEY_LIMIT_RE = re.compile(
+    r"(?i)\bpassive[- ]income\b|\brevenus? passifs?\b|\b(?:day|algo|algorithmic|crypto|forex|stock)?[- ]?trad(?:ing|ers?)\b"
+    r"|\bforex\b|\bget(?:ting)?[- ]rich\b|\b(?:fast|easy|quick) money\b|\bmake money fast\b|\bargent facile\b"
+    r"|\bdevenir riches?\b|\bs['’]enrichir\b|\bcrypto\w*\b[^.;]{0,40}\b(?:money|profits?|gains?|earn\w*|rich|fortune|"
+    r"millionaires?|gagn\w+|argent)\b|\b(?:money|profits?|gains?|earn\w*|rich|fortune|millionaires?|gagn\w+|argent)\b"
+    r"[^.;]{0,40}\bcrypto\w*\b")
+
+
 # Une consigne vit plusieurs jours : rien qui tienne à l'actu du jour (la rédaction en chef voit déjà
 # les tendances avant chaque choix).
 _TODAY_RE = re.compile(r"(?i)\b(?:today|tonight|tomorrow|yesterday|this (?:week|weekend|morning|evening)|right now|"
@@ -81,6 +92,8 @@ def directive_problem(d: dict) -> str | None:
     bad = off_limits_term(text) or blocked_topic(text)
     if bad:
         return f"sujet interdit ({bad})"
+    if _MONEY_LIMIT_RE.search(text) or _MONEY_LIMIT_RE.search(" ".join(str(d.get("fr") or "").split())):
+        return "pousse au trading, à la crypto pour s'enrichir ou aux « revenus passifs »"
     basis = str(d.get("basis") or "")
     if basis not in BASES:
         return "sans fondement déclaré"
