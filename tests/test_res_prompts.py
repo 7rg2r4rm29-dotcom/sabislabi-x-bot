@@ -307,3 +307,14 @@ class TestEchoesRecentAccents:
         state.remember_text("news", "Don't look now: robots fold laundry.\n\nWild.")
         assert "don't look now" in (w._echoes_recent("Don't look now, but AI reads bills.\n\nNice.") or "")
         assert "wild" in (w._echoes_recent("A robot fixed a car.\n\nWild!") or "")
+
+
+# ---------------------------------------------------------------------------
+# 8. Règles de l'agent d'analyse : le thread « sa méthode » comme l'angle l'écrit
+# ---------------------------------------------------------------------------
+def test_strategy_rules_match_the_method_angle():
+    assert "always one post on what it took" not in FR.STRATEGY_RULES
+    assert ("one post on what it took, or that the figures come from the person when the article does not say"
+            in FR.STRATEGY_RULES)
+    for prompt in (wmod.STRATEGY_PROMPT_FR, wmod.STRATEGY_CHECK_PROMPT_FR):
+        assert "or that the figures come from the person when the article does not say" in prompt

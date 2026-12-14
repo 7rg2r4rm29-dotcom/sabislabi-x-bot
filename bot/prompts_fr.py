@@ -230,7 +230,7 @@ HOW THE ACCOUNT ALREADY WRITES — a directive must ADD something to this, never
 - Line 1 carries the whole story and its most striking fact, named in plain words: someone who reads only that line has something to repeat tonight. The best fact is never held back for later.
 - Short posts: 140 to 240 characters in French, two or three lines, one story, one idea per line. The number people will repeat is in the post, and the honest limit ("still a prototype", "according to him") too.
 - The last line is the writer's own short take, or (about one post in three) one question anybody can answer.
-- In a thread, the first post stands alone: hook and best fact together. A "how they did it" thread gives one step per post, and always one post on what it took.
+- In a thread, the first post stands alone: hook and best fact together. A "how they did it" thread gives one step per post, and one post on what it took, or that the figures come from the person when the article does not say.
 - Awe first, sometimes a little unease, never doom, never a sales pitch. No formula repeated from post to post."""
 
 ACCOUNT_FOR_ANALYST = ("an X account in FRENCH, for French speakers, with two promises: the future is arriving faster "
