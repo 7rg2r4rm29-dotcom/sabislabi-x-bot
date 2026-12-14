@@ -191,14 +191,22 @@ _AI_AHEAD_FR = r"(?=(?:[^.!?]|\.(?=\d)){0,200}?\b" + _AI_TOOL_FR + r"\b)"
 _AI_MEANS_FR = (r"\b(?:avec|grâce\s+à|grâce(?=\s+aux?\b)|via|par|à\s+l'aide\s+d(?:e\s+|')|en\s+\w+ant)\s+"
                 r"(?:(?:l'\s?|d'\s?|une?\s+|des\s+|les?\s+|la\s+|aux?\s+|ses\s+|son\s+|sa\s+|leurs?\s+|ce\s+|cet\s+|"
                 r"cette\s+|ces\s+)(?:[^\s.!?,:;']+\s+){0,3}?(?:d'\s?|de\s+l'\s?)?)?" + _AI_TOOL_FR + r"\b")
-_AI_MEANS_AHEAD_FR = r"(?=(?:[^.!?]|\.(?=\d)){0,200}?" + _AI_MEANS_FR + r")"
+# Jamais l'argent de la bourse, d'une bulle, d'un placement ou de la crypto (la règle du compte : ce
+# qu'une personne a gagné avec l'IA, jamais un investissement) : « devenu millionnaire grâce aux actions
+# de sociétés d'IA », « grâce à la bulle de l'IA », « thanks to the AI stock boom ». Lu jusqu'à la fin
+# de la phrase (« She shares how… » reste permis).
+_STOCK_WORDS = (r"\b(?:actions|bourse|bulle|boom|stocks?|shares(?!\s+(?:how|his|her|their|its|the|tips|what|why|"
+                r"a|an|my)\b)|invest\w*|placements?|crypto\w*|bitcoin|trading)\b")
+_NO_STOCK = r"(?!(?:[^.!?]|\.(?=\d)){0,200}?" + _STOCK_WORDS + r")"
+_AI_MEANS_AHEAD_FR = _NO_STOCK + r"(?=(?:[^.!?]|\.(?=\d)){0,200}?" + _AI_MEANS_FR + r")"
 # … et avec l'IA comme moyen dans le même titre, avant ou après : pas un salaire (« Une infirmière gagne
 # 1 900 € »), pas un footballeur, pas un patron, pas un prix gagné à un tournoi.
 _EARN_CORE_FR = (_PERSON_FR + r"\s+(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|"
                  r"près\s+de\s+|jusqu'à\s+|environ\s+)?" + _MONEY + r")(?![^.]{0,80}(?:trimestre|semestre|exercice|"
                  r"par action|en bourse|à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats|"
                  r"coupe du monde|tournoi|championnat|loto|loterie|concours|jeu télévisé))")
-_EARN_FR = (r"(?:" + _EARN_CORE_FR + _AI_MEANS_AHEAD_FR + r"|" + _AI_MEANS_FR + r"[^.!?]{0,100}?" + _EARN_CORE_FR + r")")
+_EARN_FR = (r"(?:" + _EARN_CORE_FR + _AI_MEANS_AHEAD_FR + r"|(?=" + _AI_MEANS_FR + r")" + _NO_STOCK + _AI_MEANS_FR +
+            r"[^.!?]{0,100}?" + _EARN_CORE_FR + r")")
 # Un âge, seulement pour UNE personne (« un ado de 14 ans », « une étudiante âgée de 20 ans »,
 # « À 17 ans, elle… » en tout début de titre), et seulement avec, dans la même phrase, une audience,
 # une création faite avec l'IA, ou de l'argent GAGNÉ avec l'IA (un montant après « gagne », « a fait »,
@@ -353,14 +361,15 @@ _PILLAR_STORY_PARTS = [
     r"(?:\s+(?:now\s+)?(?:has|have)\s+(?:over\s+|more\s+than\s+|nearly\s+|about\s+|almost\s+)?\d[\d.,]*\s*"
     r"(?:k|m|million|thousand)?\s+(?:followers|subscribers)\b|"
     r"(?:'s\b|\s+(?:gained|grew|built|builds|made|makes|earns?|earned|created|launched|coded|sold|"
-    r"(?:has\s+become|became|becomes)\s+an?\s+(?:multi-?)?millionaire)\b)"
+    r"(?:has\s+become|became|becomes)\s+an?\s+(?:multi-?)?millionaire)\b)" + _NO_STOCK +
     r"(?=[^.!?]{0,150}?" + _EN_SIGNAL + r"))",
     # De l'argent gagné par une personne (pas « Nvidia makes $30bn »), avec l'IA comme moyen dans la même
     # phrase, avant ou après (pas « She earned $40,000 on Jeopardy », « He made $2 million selling NFTs »,
     # « A nurse earns $90,000 a year, but AI could change that »).
     r"\b" + _PERSON_EN + r"\s+(?:\w+\s+){0,2}?(?:makes?|made|earns?|earned|brings? in|pulls? in)\s+"
-    r"(?:over |more than |nearly |about |up to )?[$£€]\s?\d[\d.,]*(?=[^.!?]{0,150}?" + _AI_MEANS_EN + r")",
-    _AI_MEANS_EN + r"[^.!?]{0,100}?\b" + _PERSON_EN + r"\s+(?:\w+\s+){0,2}?"
+    r"(?:over |more than |nearly |about |up to )?[$£€]\s?\d[\d.,]*" + _NO_STOCK + r"(?=[^.!?]{0,150}?" +
+    _AI_MEANS_EN + r")",
+    r"(?=" + _AI_MEANS_EN + r")" + _NO_STOCK + _AI_MEANS_EN + r"[^.!?]{0,100}?\b" + _PERSON_EN + r"\s+(?:\w+\s+){0,2}?"
     r"(?:makes?|made|earns?|earned|brings? in|pulls? in)\s+(?:over |more than |nearly |about |up to )?[$£€]\s?\d",
     r"\bhow (?:I|she|he) (?:built|made|makes|grew|uses?|used|turned|earns?|earned)\b[^.!?]{0,80}?"
     r"\b" + _AI_TOOL + r"\b",
@@ -374,7 +383,7 @@ _PILLAR_STORY_PARTS = [
     r"\bAI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|channels?)\b",
     r"\b(?:I|he|she|they)\s+vibe[- ]coded\b",
     # « This mom became a millionaire with AI », « Elle est devenue millionnaire grâce à l'IA ».
-    r"\b" + _PERSON_EN + r"\s+(?:has\s+become|became|becomes)\s+an?\s+(?:multi-?)?millionaire\b"
+    r"\b" + _PERSON_EN + r"\s+(?:has\s+become|became|becomes)\s+an?\s+(?:multi-?)?millionaire\b" + _NO_STOCK +
     r"(?=[^.!?]{0,150}?" + _AI_MEANS_EN + r")",
     _PERSON_FR + r"\s+(?:est|sont|était)\s+devenue?s?\s+(?:multi-?)?millionnaires?\b" + _AI_MEANS_AHEAD_FR,
     # En français
