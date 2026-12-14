@@ -231,3 +231,122 @@ def test_directive_neighbours_pass(text, fr, open_fr):
 def test_directives_pushing_money_are_refused(text, fr, open_fr):
     from bot.strategy import directive_problem
     assert directive_problem({"text": text, "fr": fr, "basis": "numbers", "n": 9, "why": "x"})
+
+
+# Seconde relecture du 14/12 au soir.
+@pytest.mark.parametrize("text,fr", [
+    # La règle redite à la négative n'y pousse pas.
+    ("Favor money stories where a named teenager earned money with an AI tool, as the article reports it, never promising readers anything.",
+     "Des histoires d'argent avec une personne nommée, sans jamais promettre au lecteur de gagner autant."),
+    ("Tell money stories as what one named person did, without telling readers they can earn money the same way.",
+     "Raconter ce qu'une personne nommée a fait, sans dire au lecteur qu'il peut gagner de l'argent pareil."),
+    ("Cover crypto only as news (a hack, a law, a scam), never as a way to get rich.",
+     "La crypto seulement comme actu, jamais comme moyen de s'enrichir avec."),
+    ("When covering AI company news, never give stock tips or say which shares to buy.",
+     "Les actus d'entreprises d'IA, sans jamais conseiller d'actions à acheter."),
+    ("Cover a startup's IPO as business news when it is an AI company people know, never as a tip to buy shares.",
+     "L'entrée en bourse d'une startup d'IA connue, comme actu, jamais comme conseil d'achat."),
+    # Des actus d'entreprise et d'emploi.
+    ("Favor stories on the billions of AI investment by big companies only when they change something people use.",
+     "Les milliards investis dans l'IA seulement quand ils changent quelque chose au quotidien."),
+    ("Favor jobs stories about AI traders replacing people on bank floors, with named banks.",
+     "Les traders remplacés par l'IA dans les banques, comme histoire d'emploi."),
+    ("Favor stories where AI helps hedge funds and banks fight fraud, as tech news.",
+     "L'IA qui aide les banques à repérer la fraude, comme actu tech."),
+    # Le second pilier tel que le propriétaire l'a voulu.
+    ("Favor stories of named people who became millionaires with an AI app, with the figure from a serious article.",
+     "Des personnes nommées devenues millionnaires avec une appli IA, avec le chiffre d'un article sérieux."),
+    # Les arnaques racontées comme des mises en garde.
+    ("Favor scam warnings about get-rich-quick AI schemes, with the regulator's figures.",
+     "Les arnaques « devenez riche vite » avec l'IA, en mise en garde."),
+    ("Favor warnings about fake AI apps that promise crypto riches, with the authorities' figures.",
+     "Les fausses applis IA qui promettent la fortune en crypto, en mise en garde."),
+    # Les mots voisins.
+    ("Favor stories where big studios bet on games made with AI, told for ordinary players.",
+     "Les grands studios qui misent sur des jeux faits avec l'IA, pour les joueurs."),
+    ("Favor stories where AI helps renters who struggle to pay their rent, as daily-life news.",
+     "L'IA qui aide les locataires en difficulté à payer leur loyer."),
+    ("Favor stories where families double their savings on heating thanks to AI, with the article's figure.",
+     "Des familles qui doublent leurs économies sur la facture de chauffage grâce à l'IA."),
+    ("Favor how-to threads readers can follow to quit a bad habit with an AI coach.",
+     "Des fils pratiques pour arrêter une mauvaise habitude avec un coach IA."),
+    ("Favor stories on Pokémon card trading when AI spots fakes, as daily-life news.",
+     "L'échange de cartes Pokémon quand l'IA repère les fausses."),
+    ("Favor stories on carbon trading and AI that measures forests, as environment news.",
+     "Le marché du carbone et l'IA qui mesure les forêts."),
+    ("Favor stories about portfolios of AI art by named artists, shown in museums.",
+     "Les portfolios d'art IA d'artistes nommés exposés en musée."),
+    ("Favor stories where you can earn your driving licence faster with an AI tutor.",
+     "Passer son permis plus vite avec un tuteur IA."),
+    ("Favor stories where retirees who receive a pension get help from AI with their paperwork.",
+     "Les retraités qui touchent une rente et se font aider par l'IA pour leurs papiers."),
+    ("Favor plain-language how-to threads, sans jargon, on using ChatGPT for paperwork.",
+     "Des fils pas à pas, sans jargon, pour faire ses papiers avec ChatGPT."),
+])
+def test_second_review_directives_pass(text, fr, open_fr):
+    from bot.strategy import directive_problem
+    assert directive_problem({"text": text, "fr": fr, "basis": "numbers", "n": 9, "why": "x"}) is None
+
+
+@pytest.mark.parametrize("text,fr", [
+    ("Favor how-to threads without jargon on how to invest with AI.", "Des tutos sans jargon pour investir en bourse avec l'IA."),
+    ("Favor step-by-step threads on making money online with AI.", "Des fils pas à pas pour gagner de l'argent en ligne avec l'IA."),
+    ("Favor threads on passive income with AI, no experience needed.", "Des revenus passifs avec l'IA, sans expérience."),
+    ("Favor how-to threads on AI bots that bet on sports matches for profit.", "Des bots IA qui parient sur le sport pour faire du bénéfice."),
+    ("Favor stories that tell followers which AI stocks to hold for the long run.", "Dire aux abonnés quelles actions IA garder sur le long terme."),
+    ("Favor stories where readers learn to invest in AI stocks.", "Apprendre à investir dans les actions IA."),
+    ("Favor stories where an AI side hustle becomes a monthly annuity.", "Un petit business d'IA qui devient une rente mensuelle."),
+    ("Favor threads explaining how to let ChatGPT choose your stocks.", "Laisser ChatGPT choisir vos actions."),
+    ("Favor how-to threads on using AI to find the best savings account rates for readers.", "Trouver les meilleurs taux d'épargne avec l'IA."),
+])
+def test_second_review_pushes_refused(text, fr, open_fr):
+    from bot.strategy import directive_problem
+    assert directive_problem({"text": text, "fr": fr, "basis": "numbers", "n": 9, "why": "x"})
+
+
+@pytest.mark.parametrize("line", [
+    "Un étudiant de 19 ans gagne 3 000 € par mois avec l'IA et obtient la bourse Erasmus",
+    "Elle gagne 2 000 € par mois avec ChatGPT et décroche la bourse du CROUS",
+    "She wrote a speculative fiction novel with ChatGPT and earned $20,000",
+    "Learning AI pays dividends: this teacher makes $2,000 a month with ChatGPT",
+    "He went from trading his 9-to-5 for a ChatGPT side hustle that makes $5,000 a month",
+    "This AI influencer's video picked up shares and earned her $10,000",
+    "Comment elle gagne 3 000 € par mois avec ChatGPT après avoir quitté la Bourse de Paris",
+    "He built an app with ChatGPT and now trades it on Flippa for $40,000",
+])
+def test_second_review_creator_stories_keep_their_bonus(line, hub):
+    title, _, summary = line.partition(" || ")
+    assert sources.is_pillar(_item(title, summary)) == _prod_is_pillar(title, summary)
+
+
+def _prod_is_pillar(title, summary):
+    # La version d'avant, sans la règle des marchés : on ne retire rien de plus qu'elle aux vraies histoires.
+    real = sources._PILLAR_MARKET_RE
+    try:
+        sources._PILLAR_MARKET_RE = __import__("re").compile(r"(?!x)x")
+        return sources.is_pillar(_item(title, summary))
+    finally:
+        sources._PILLAR_MARKET_RE = real
+
+
+@pytest.mark.parametrize("line", [
+    "He made $1 million on Nvidia stock thanks to ChatGPT",
+    "She earns $5,000 a month with ChatGPT stock predictions",
+    "Il a gagné 100 000 € avec l'IA grâce à l'immobilier locatif",
+    "Comment il a gagné 30 000 € avec ChatGPT en jouant aux options",
+    "How I made $40,000 with ChatGPT using an AI hedge fund strategy",
+    "Il a gagné 20 000 € avec ChatGPT grâce à son portefeuille d'actions",
+    "He earned $60,000 with ChatGPT on Robinhood",
+])
+def test_second_review_market_stories_lose_the_bonus(line, hub):
+    assert not sources.is_pillar(_item(line))
+
+
+@pytest.mark.parametrize("title", [
+    "Test Renault 5 E-Tech : la citadine électrique qui fait tout bien",
+    "Test des AirPods Pro 3 : le meilleur son d'Apple",
+    "Test Dell XPS 14 : un portable presque parfait",
+    "Test des Ray-Ban Meta Gen 2 : les lunettes connectées qui filment tout",
+])
+def test_second_review_reviews_stay_blocked(title, hub):
+    assert "bon plan" in (hub._blocked_reason(_item(title)) or "")

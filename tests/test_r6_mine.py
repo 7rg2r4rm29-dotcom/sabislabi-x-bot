@@ -48,7 +48,7 @@ def _d(text: str, fr: str = "") -> dict:
     "Favor stories about financial freedom thanks to AI.",
     "Favor stories where an AI side hustle becomes a monthly annuity.",
     "Prefer stories where readers can become millionaires with AI.",
-    "Favor stories of people who got rich with AI tools.",
+    "Favor stories that help readers get rich with AI tools.",
     "Favor stories that show readers how to make money online with AI in a weekend.",
     "Favor stories of crypto airdrops readers can claim with AI.",
 ])
@@ -160,3 +160,11 @@ def test_an_english_video_quote_is_left_as_before(settings, state, items, _froze
     assert d is not None
     quote = next(sc for sc in d.video_plan["scenes"] if sc["kind"] == "quote")
     assert quote["text"] == "Voice conversations no longer require a paid plan."
+
+
+def test_a_real_person_who_got_rich_is_the_second_pillar(open_fr):
+    # Seconde relecture du 14/12 : raconter qu'une personne est devenue riche d'après un article, c'est le
+    # second pilier voulu par le propriétaire ; c'est faire miroiter la même chose au lecteur qui est refusé.
+    assert directive_problem(_d("Favor stories of people who got rich with AI tools.",
+                                "Préférer les gens devenus millionnaires grâce à l'IA.")) is None
+    assert directive_problem(_d("Favor stories that help readers get rich with AI tools."))

@@ -399,16 +399,20 @@ _PILLAR_TROUBLE_RE = re.compile(
 # achetant des ETF ») : le compte raconte ce qu'une personne a gagné AVEC l'IA, jamais en investissant
 # ni en spéculant (limite dite au propriétaire le 03/12/2026). Ce test ne fait que retirer un bonus.
 _PILLAR_MARKET_RE = re.compile(
-    r"(?i)(?<!insider\s)\btrading\b(?![\s-]+cards?\b|\s+(?:firms?|compan(?:y|ies)|desks?)\b)|"
+    r"(?i)(?<!insider\s)\btrading\b(?![\s-]+cards?\b|\s+(?:firms?|compan(?:y|ies)|desks?|his|her|their|my|our|your)\b)|"
     r"\btrad(?:ant|ent|ez|ons|é|ée|ées|és|er|ers|e|es|ed)\b"
-    r"(?!\s+(?:wars?|shows?|schools?|deals?|unions?|fairs?|his|her|their|my|our|your)\b|-in\b)|\bsp[ée]cul\w*|\bETFs?\b|"
+    r"(?!\s+(?:wars?|shows?|schools?|deals?|unions?|fairs?|his|her|their|my|our|your|it|them)\b|-in\b)|\bsp[ée]cul\w*\b(?!\s+(?:fiction|design|novels?|thrillers?|horror|romans?))|\bETFs?\b|"
     r"(?<!listed\s)(?<!cotée\s)(?<!coté\s)\b(?:sur|on)\s+(?:le\s+|the\s+)?Nasdaq\b|"
-    r"\bmarchés?\s+financiers?\b|\bforex\b|\bdividend\w*|\bmeme\s?coins?\b|\bNFTs?\b|\bcrypto(?!graph)(?![\s-]*free\b)\w*|\bbitcoins?\b|"
-    r"\bethereum\b|\baltcoins?\b|\b(?:en|la)\s+bourse\b(?!\s+(?:du\s+travail|d'études|de\s+l'emploi|aux\s+\w+))|\bactions?\s+(?:en\s+bourse|de\s+(?:la\s+)?bourse|d'entreprises?|"
+    r"\bmarchés?\s+financiers?\b|\bforex\b|(?<!pays\s)(?<!paid\s)(?<!pay\s)\bdividend\w*|\bmeme\s?coins?\b|\bNFTs?\b|\bcrypto(?!graph)(?![\s-]*(?:free|curious)\b)\w*|\bbitcoins?\b|"
+    r"\bethereum\b|\baltcoins?\b|\ben\s+bourse\b|\b(?:à|sur)\s+la\s+bourse\b(?!\s+(?:du\s+travail|d'études|de\s+l'emploi|aux\s+\w+))|\bactions?\s+(?:en\s+bourse|de\s+(?:la\s+)?bourse|d'entreprises?|"
     r"de\s+sociétés?|Nvidia|Tesla|Apple|Microsoft|Google|Alphabet|Amazon|Meta|Palantir|AMD)\b|"
     r"\bstock\s+(?:market|picks?|trading|portfolio|tips?|boom)\b|\bpenny\s+stocks?\b|\b(?:AI|IA)\s+stocks\b(?!\s+(?:photos?|images?|footage|videos?))|"
     r"\bbulle\s+(?:financière|spéculative)\b|"
-    r"\b(?:buy|buys|bought|buying|pick|picks|picked|picking)\s+(?:\w+\s+)?(?:stocks|shares)\b|"
+    r"\b(?:buy|buys|bought|buying|pick|picks|picked|picking)(?!\s+up\b)\s+(?:\w+\s+)?(?:stocks|shares)\b|"
+    r"\b(?:Nvidia|Tesla|Apple|Palantir|AMD|Microsoft|Amazon|Alphabet|Meta)\s+stocks?\b|\bstock\s+predictions?\b|"
+    r"\b(?:jouant|jouer|joue|trad\w*)\s+(?:aux|des)\s+options\b|\btrading\s+options\b|\bhedge\s+funds?\s+(?:strateg\w*|tricks?|tips?|secrets?)\b|\b(?:AI|IA)\s+hedge\s+funds?\b|"
+    r"\bportefeuilles?\s+d'actions\b|\bRobinhood\b|\bBinance\b|\bCoinbase\b|\beToro\b|\bimmobilier\s+locatif\b|"
+    r"\breal[- ]estate\s+invest\w*|\binvest\w*\s+(?:in|dans)\s+(?:real\s+estate|l'immobilier)\b|"
     r"\b(?:buy|buys|bought|buying|achet\w*)\s+(?:des\s+actions\s+)?(?:Nvidia|Tesla|Palantir|AMD|bitcoins?|ethereum)\b|"
     r"\binvest\w*\s+(?:en\s+bourse|dans\s+(?:des|les)\s+(?:actions|cryptos?|bitcoins?)|in\s+(?:stocks|shares|crypto\w*|"
     r"bitcoin|the\s+stock\s+market))\b|\bplacements?\s+financiers?\b|"
@@ -457,7 +461,10 @@ _REVIEW_KIND = (r"(?:smartphones?|téléphones?|téléviseurs?|casques?|écouteu
                 r"(?-i:TV|PC|Galaxy|iPhone\w*|iPad\w*|Pixel|Xiaomi|Sony|Samsung|Apple|Dyson|Bose|Garmin|Switch|PS\d|"
                 r"Xbox|MacBook\w*|Nothing|Fairphone|OnePlus|Oppo|Honor|Huawei|Motorola|Kindle|Roborock|Vision\s+Pro|"
                 r"Logitech|Razer|Asus|Lenovo|Acer|MSI|DJI|GoPro|Insta360|Bambu|Steam\s+Deck|Quest|Rabbit|LG|TCL|Hisense|"
-                r"Ecovacs|OLED|Withings|Philips|Panasonic|Canon|Nikon|Fujifilm))\b")
+                r"Ecovacs|OLED|Withings|Philips|Panasonic|Canon|Nikon|Fujifilm|AirPods|Beats|JBL|Sonos|Sennheiser|Anker|"
+                r"Soundcore|Realme|Vivo|Dell|HP|Surface|Framework|Ray-Ban|Kobo|Renault|Peugeot|Citroën|Kia|Hyundai|Tesla|"
+                r"BYD|Zeekr|MG|Volkswagen|BMW|Mercedes|Audi|Toyota|Dacia|Skoda|Fiat|Volvo|Polestar|Xpeng|Nio|Leapmotor)|"
+                r"laptops?|lunettes\s+connectées|voitures?|SUV|citadines?|berlines?|vélos?\s+électriques?|trottinettes?)\b")
 _REVIEW_SIGNAL = (r"(?=[^\n]*?" + _REVIEW_WORDS + r"|[^:\n]*?\b" + _REVIEW_KIND +
                   r"|[^:\n]*:\s*(?:(?:le|la|l['’]|un|une)\s*)?(?:(?:meilleure?|nouveaux?|nouvelles?|petite?|robot)\s+)?" +
                   _REVIEW_KIND + r")")
