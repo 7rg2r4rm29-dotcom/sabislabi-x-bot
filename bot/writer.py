@@ -1017,8 +1017,14 @@ _FEEDBACK_EN = (
     (r"^formule toute faite \((.*)\)", "it used a stock phrase that sounds like an ad or a machine "
                                           "(\"{0}\"): say the fact itself instead"),
     (r"^trop de chiffres", "it had too many numbers: keep the one or two that people will repeat"),
+    (r"^chiffre absent des sources \((.*) : devise différente des sources\)",
+     "the amount {0} is not in that currency in the stories you cite: keep the story's own currency (an amount "
+     "in dollars stays in dollars), never convert it"),
+    (r"^chiffre absent des sources \((.*) : faux ami\)",
+     "\"{0}\": in French, « billion » means a thousand times more than the English billion — an English "
+     "billion is « milliard(s) » in French"),
     (r"^chiffre absent des sources \((.*)\)", "the figure {0} is not in the stories you cite: use only "
-                                               "figures the stories give, written exactly as they give them"),
+                                               "figures the stories give, with the same value and currency"),
     (r"^trop long \((\d+) > (\d+)\)", "it was too long ({0} weighted characters, max {1}; an emoji "
                                        "counts 2): cut an idea"),
     (r"^trop proche d'une source", "it was too close to a source's wording: react in your own words, "
@@ -1227,6 +1233,192 @@ def _same_value(a: float, b: float) -> bool:
     return abs(a - b) <= 1e-9 * max(abs(a), abs(b), 1.0)
 
 
+# --- Post en français : les chiffres -----------------------------------------------------------
+# Une source se lit d'une seule façon : à la française si elle est en français (« 3 500 euros » est
+# un seul chiffre, « 1,5 million » aussi), telle quelle sinon (« 3,500 », « 1.5 » d'un article
+# anglais). Jamais un morceau d'un chiffre écrit à la française ne compte comme donné par la source.
+_FR_MARKERS = frozenset(
+    "le la les des du de une un est et en à dans pour avec sur qui que pas son ses aux au ce cette "
+    "il elle ils elles nous vous leur leurs été sont ont mais comme où être avoir selon".split())
+_EN_MARKERS = frozenset(
+    "the and of to is in for with that this was are has have it by from at its be will his her "
+    "their said says after which".split())
+_FR_ELISION_RE = re.compile(r"\b(?:l|d|qu|j|n|c|s)['’](?=\w)", re.I)
+# Morceaux d'un chiffre écrit à la française (« 3 500 », « 9,99 »), retirés d'une source dont la
+# langue ne se devine pas avant de la lire telle quelle.
+_FR_FORMAT_RE = re.compile(rf"(?<![\d.,])\d{{1,3}}(?:[{french.SEP}]\d{{3}})+(?!\d)|(?<![\d.,])\d+,\d{{1,2}}(?!\d)")
+_THIS_YEAR_FR_RE = re.compile(r"\bcette année\b(?!\s*-?\s*là)")
+# Ce qui n'est pas un chiffre : « 24/7 » et ses formes françaises.
+_NOT_FIGURES_FR_RE = re.compile(
+    rf"\b24/7\b|\b24[{french.SEP}]?h(?:eures)?[{french.SEP}]?(?:/|sur)[{french.SEP}]?24\b"
+    rf"|\b7[{french.SEP}]?j(?:ours)?[{french.SEP}]?(?:/|sur)[{french.SEP}]?7\b"
+    rf"|\b365[{french.SEP}]?j(?:ours)?[{french.SEP}]?(?:/|sur)[{french.SEP}]?365\b", re.I)
+# Une heure écrite à la française (« 14 h 30 », « à 19 h », « 17:30 »).
+_CLOCK_FR_RE = re.compile(
+    rf"(?<![\w.,:])([01]?\d|2[0-3])(?:[{french.SEP}]?h(?:eures?)?(?:[{french.SEP}]?([0-5]\d))?|:([0-5]\d))(?![\w:])")
+# Les heures que donnent les sources (en minuscules) : « 5:30 pm », « 7 p.m. », « 17:30 », « 14h30 ».
+_CLOCK_12_RE = re.compile(r"(?<![\d.:])(\d{1,2})(?:[:.](\d{2}))?\s?([ap])\.?\s?m\b")
+_CLOCK_24_RE = re.compile(r"(?<![\d.:])(\d{1,2})\s?(?:h|:)\s?(\d{2})(?!\d)|(?<![\d.:])(\d{1,2})\s?h(?:eures?)?\b")
+# « billion » en français, c'est mille milliards : un faux ami, jamais accepté dans un post français.
+_FALSE_FRIEND_RE = re.compile(rf"(\S+)[{french.SEP}]+((?:b|tr)illions?)\b", re.I)
+# Les devises : signe avant le chiffre, ou mot après (« 250000 dollars », « 12 million d'euros »).
+_CURRENCY_CODES = {"$": "USD", "€": "EUR", "£": "GBP"}
+_CURRENCY_WORD = (r"(euros?|eur|dollars?|usd|pounds?(?: sterling)?|livres? sterling|gbp|€|\$|£)")
+_CURRENCY_AFTER_RE = re.compile(rf"[{french.SEP}]?(?:d['’]|de[{french.SEP}]|of )?{_CURRENCY_WORD}(?![\w])", re.I)
+_HAY_MONEY_BEFORE_RE = re.compile(
+    r"(?:us)?([$€£]|\b(?:usd|eur|gbp)\b)\s?(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?")
+_HAY_MONEY_AFTER_RE = re.compile(
+    r"(?<![\d.])(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?"
+    r"[\s-]?(?:d['’]|de\s|of\s)?(?:us\s|american\s|américains?\s)?" + _CURRENCY_WORD + r"(?!\w)")
+_HAY_CURRENCY_RE = {"EUR": re.compile(r"€|\beuros?\b|\beur\b"),
+                    "USD": re.compile(r"\$|\bdollars?\b|\busd\b"),
+                    "GBP": re.compile(r"£|\bpounds?\b|\blivres? sterling\b|\bgbp\b")}
+
+
+def _currency_code(word: str) -> str:
+    w = (word or "").lower()
+    if w in _CURRENCY_CODES:
+        return _CURRENCY_CODES[w]
+    if w.startswith(("euro", "eur")):
+        return "EUR"
+    if w.startswith(("dollar", "usd")):
+        return "USD"
+    return "GBP"
+
+
+def _looks_french(text: str) -> bool | None:
+    """True : texte en français ; False : en anglais ; None : on ne sait pas (trop court)."""
+    words = re.findall(r"[a-zàâçéèêëîïôûùüÿœ]+", (text or "").lower())
+    fr = sum(w in _FR_MARKERS for w in words) + len(_FR_ELISION_RE.findall(text or ""))
+    en = sum(w in _EN_MARKERS for w in words)
+    if fr == en:
+        return None
+    return fr > en
+
+
+def _french_hay(texts: list[str]) -> str:
+    """Le texte des sources pour un post en français, chaque source lue dans sa langue."""
+    pieces = []
+    for t in texts:
+        lang = _looks_french(t)
+        if lang is False:
+            pieces.append(_plain_numbers(t))
+            continue
+        piece = _THIS_YEAR_FR_RE.sub("this year", _plain_numbers(french.numbers_to_english(t)))
+        if lang is None:
+            piece += " \n " + _plain_numbers(_FR_FORMAT_RE.sub(" ", t))
+        pieces.append(piece)
+    return " \n ".join(pieces)
+
+
+def _hay_clock(hay: str) -> set[tuple[int, int]]:
+    """Les heures (sur 24 h) que donnent les sources."""
+    times: set[tuple[int, int]] = set()
+    for m in _CLOCK_12_RE.finditer(hay):
+        h, mins = int(m.group(1)), int(m.group(2) or 0)
+        if 1 <= h <= 12 and mins < 60:
+            times.add((h % 12 + (12 if m.group(3) == "p" else 0), mins))
+    for m in _CLOCK_24_RE.finditer(hay):
+        h, mins = int(m.group(1) or m.group(3)), int(m.group(2) or 0)
+        if h <= 23 and mins < 60:
+            times.add((h, mins))
+    if re.search(r"\b(?:noon|midi)\b", hay):
+        times.add((12, 0))
+    if re.search(r"\b(?:midnight|minuit)\b", hay):
+        times.add((0, 0))
+    return times
+
+
+def _hay_money(hay: str) -> tuple[list[tuple[float, str]], set[str]]:
+    """Les sommes des sources avec leur devise, et les devises dont elles parlent."""
+    pairs: list[tuple[float, str]] = []
+
+    def add(whole: str, frac: str | None, word: str | None, letter: str | None, code: str) -> None:
+        base = float(whole + (frac or ""))
+        if word:
+            pairs.append((base * _SCALES[word], code))
+            return
+        pairs.append((base, code))
+        if letter:
+            pairs.append((base * _SCALES[letter], code))
+
+    for m in _HAY_MONEY_BEFORE_RE.finditer(hay):
+        add(m.group(2), m.group(3), m.group(4), m.group(5), _currency_code(m.group(1)))
+    for m in _HAY_MONEY_AFTER_RE.finditer(hay):
+        add(m.group(1), m.group(2), m.group(3), m.group(4), _currency_code(m.group(5)))
+    named = {code for code, rx in _HAY_CURRENCY_RE.items() if rx.search(hay)}
+    return pairs, named
+
+
+def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | None) -> str | None:
+    """ungrounded_number pour un post en français (voir plus bas). Le chiffre refusé est rendu tel
+    que le rédacteur l'a écrit (« 300 000 $ », pas « $300000 »)."""
+    post = text or ""
+    for m in _FALSE_FRIEND_RE.finditer(post):
+        if re.search(r"\d", m.group(1)) or french._WORDS_RE.fullmatch(m.group(1).strip("(«“\"")):
+            return f"{m.group(0).strip()} : faux ami"
+    hay = _french_hay([f"{it.title} {it.summary} {it.body}" for it in sources] + [n for n in (notes or []) if n])
+    conv, spans = french.numbers_to_english_spans(post)
+    known = _hay_values(hay)
+
+    def blank(t: str, s: int, e: int) -> str:
+        return t[:s] + " " * (e - s) + t[e:]
+
+    def shown(s: int, e: int) -> str:
+        return post[min(a for a, _ in spans[s:e]):max(b for _, b in spans[s:e])].strip()
+
+    def is_known(value: float) -> bool:
+        return any(_same_value(value, v) for v in known)
+
+    for m in _NOT_FIGURES_FR_RE.finditer(conv):
+        conv = blank(conv, *m.span())
+    clock = None
+    for m in _CLOCK_FR_RE.finditer(conv):
+        h, mins = int(m.group(1)), m.group(2) or m.group(3)
+        if clock is None:
+            clock = _hay_clock(hay)
+        if (h, int(mins or 0)) in clock or (mins and is_known(h + int(mins) / 60)):
+            conv = blank(conv, *m.span())       # l'heure de la source, écrite à la française
+    this_year = str(now_local().year)
+    money_cache: tuple[list[tuple[float, str]], set[str]] | None = None
+    for m in _NUMBER_RE.finditer(conv):
+        money, whole, frac, pct = m.group(1), m.group(2).replace(",", ""), m.group(3) or "", m.group(4)
+        scale = (m.group(5) or m.group(6) or "").lower()
+        if scale in ("m", "b") and not money:
+            scale = ""                       # « 5m » : des mètres, pas des millions
+        if len(whole) < 2 and not (money or pct or frac or scale):
+            continue
+        if not scale and whole + frac == this_year and "this year" in hay:
+            continue                         # « cette année » dans la source = l'année en cours
+        after = _CURRENCY_AFTER_RE.match(conv, m.end())
+        written = shown(m.start(), after.end() if after else m.end())
+        value = float(whole + frac) * (_SCALES[scale] if scale else 1)
+        if not is_known(value):
+            # « iPhone 17 256 Go » : deux chiffres côte à côte, pas 17 256. Admis si chaque morceau
+            # est donné par la source (jamais un millier rond : « 250 000 » est un seul chiffre).
+            groups = re.search(rf"(?<![\d.,])\d{{1,3}}(?:[{french.SEP}]\d{{3}})+(?:,\d+)?", written)
+            parts = re.split(rf"[{french.SEP}]", groups.group(0)) if groups else []
+            if not parts or any(p.startswith("000") for p in parts[1:]) \
+                    or not all(len(p) < 2 or is_known(float(p.replace(",", "."))) for p in parts):
+                return written
+            value = float(parts[-1].replace(",", "."))
+        code = _CURRENCY_CODES.get(money or "") or (_currency_code(after.group(1)) if after else "")
+        if not code:
+            continue
+        if money_cache is None:
+            money_cache = _hay_money(hay)
+        pairs, named = money_cache
+        if any(c == code and _same_value(value, v) for v, c in pairs):
+            continue
+        # Refusé si la source donne ce montant dans une autre devise, ne parle jamais de cette
+        # devise, ou donne ses sommes dans cette devise sans celle-ci (« 3 Md$ » pour « $250,000 »
+        # et « 3 billion views »). Une source qui écrit la somme en lettres ne bloque rien.
+        if any(c != code and _same_value(value, v) for v, c in pairs) or (named and code not in named) \
+                or any(c == code for _, c in pairs):
+            return f"{written} : devise différente des sources"
+    return None
+
+
 def ungrounded_number(text: str, sources: list[NewsItem], notes: list[str] | None = None,
                       french_text: bool = False) -> str | None:
     """Premier chiffre « qui compte » du texte (au moins deux chiffres, ou une somme, un
@@ -1237,16 +1429,14 @@ def ungrounded_number(text: str, sources: list[NewsItem], notes: list[str] | Non
     dise le relecteur. Les petits nombres (« 5 minutes », « 3 choses ») sont laissés à
     la relecture de Claude. L'année en cours n'est admise que si la source la donne, ou
     dit « this year »."""
+    if french_text:
+        # Post en français : « 250 000 $ », « 3 milliards », « vingt-cinq millions » sont lus comme
+        # l'anglais (« $250,000 », « 3 billion », « 25 million »), chaque source dans sa langue ; la
+        # devise d'une somme doit être celle de la source (_ungrounded_french).
+        return _ungrounded_french(text, sources, notes)
     raw_hay = " \n ".join(
         [f"{it.title} {it.summary} {it.body}" for it in sources] + [n for n in (notes or []) if n])
     hay = _plain_numbers(raw_hay)
-    if french_text:
-        # Post en français : « 250 000 $ », « 3 milliards », « 1,5 million » sont lus comme l'anglais
-        # des sources (« $250,000 », « 3 billion », « 1.5 million »). Les sources peuvent être
-        # françaises elles aussi : leurs chiffres sont lus des deux façons.
-        text = french.numbers_to_english(text or "")
-        hay += " \n " + _plain_numbers(french.numbers_to_english(raw_hay))
-        hay = hay.replace("cette année", "this year")
     known: set[float] | None = None
     this_year = str(now_local().year)
     for m in _NUMBER_RE.finditer(_NOT_FIGURES_RE.sub(" ", text or "")):
@@ -2495,14 +2685,18 @@ class Writer:
 
     @staticmethod
     def _screen_texts(plan: dict) -> list[str]:
-        """Tout ce qui s'écrit à l'écran, dans l'ordre : c'est ce que le relecteur vérifie."""
+        """Tout ce qui s'écrit à l'écran, dans l'ordre : c'est ce que le relecteur vérifie. Un écran
+        par entrée (la relecture les numérote) ; dans un écran, chaque morceau reste à part : le mot
+        en grand, puis « — » et le texte ; chaque étape et chaque côté sur sa ligne (« 13 jours Anis
+        Ayari… », collés, se lisaient comme une phrase cassée : « trop technique », 14/12/2026)."""
         out = [plan.get("title", "")]
         for sc in plan.get("scenes") or []:
-            parts = [sc.get("big", ""), sc.get("text", ""), *(sc.get("items") or []), sc.get("left", ""),
-                     sc.get("right", "")]
             if sc.get("kind") == "quote" and sc.get("who"):
-                parts = [f"\"{sc.get('text', '')}\" — {sc['who']}"]
-            out.append(" ".join(p for p in parts if p))
+                out.append(f"\"{sc.get('text', '')}\" — {sc['who']}")
+                continue
+            head = " — ".join(p for p in (sc.get("big", ""), sc.get("text", "")) if p)
+            lines = [f"- {p}" for p in (*(sc.get("items") or []), sc.get("left", ""), sc.get("right", "")) if p]
+            out.append("\n".join(p for p in (head, *lines) if p))
         out.append(plan.get("ending", ""))
         return [t for t in out if t]
 
@@ -2584,7 +2778,10 @@ class Writer:
         plan = {"title": title, "scenes": scenes, "ending": ending}
         if self.fr:
             plan["lang"] = "fr"                  # ce que la voix dit en plus de l'écran (bot/explainer.py)
-        figure = ungrounded_number(" ".join(self._screen_texts(plan) + [post]), cited, french_text=self.fr)
+        # Écrans et morceaux séparés par un retour à la ligne entouré d'espaces : jamais lu comme un
+        # séparateur de milliers (« 17 » puis « 300 heures » ne font pas 17 300).
+        figure = ungrounded_number(" \n ".join(t.replace("\n", " \n ") for t in self._screen_texts(plan) + [post]),
+                                   cited, french_text=self.fr)
         if figure:
             return plan, cand, f"chiffre absent des sources ({figure})"
         echo = self._echoes_recent(post)

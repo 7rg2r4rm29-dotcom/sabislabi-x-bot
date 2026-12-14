@@ -42,34 +42,159 @@ def typography(text: str) -> str:
 # ---------------------------------------------------------------------------
 # Chiffres à la française
 # ---------------------------------------------------------------------------
-_SPACE_THOUSANDS_RE = re.compile(r"(?<![\d.,])(\d{1,3})((?:[   ]\d{3})+)(?!\d)")
+# Les espaces qui séparent les milliers : ordinaire, insécable, insécable fine, fine, et les autres
+# espaces étroites qu'un texte bien composé peut contenir (jamais un retour à la ligne : deux
+# lignes, ce sont deux chiffres).
+SEP = " \u00a0\u202f\u2009\u2007\u2008\u200a"
+_SPACE_THOUSANDS_RE = re.compile(rf"(?<![\d.,])(\d{{1,3}})((?:[{SEP}]\d{{3}})+)(?!\d)")
 _DOT_THOUSANDS_RE = re.compile(r"(?<![\d.,])(\d{1,3})((?:\.\d{3})+)(?![\d,])")
 _DECIMAL_COMMA_RE = re.compile(r"(?<=\d),(?=\d{1,2}(?!\d))")
-_WORD_NUMBERS = {"un": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8,
-                 "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "quinze": 15, "vingt": 20, "trente": 30,
-                 "quarante": 40, "cinquante": 50, "soixante": 60, "cent": 100}
-_WORD_BEFORE_SCALE_RE = re.compile(r"\b(" + "|".join(_WORD_NUMBERS) + r")\s+(?=(?:millions?|milliards?|mille)\b)",
-                                   re.I)
-_MONEY_AFTER_RE = re.compile(r"(?<![\w.,])(\d+(?:\.\d+)?)[   ]?([$€£])")
+_PERCENT_WORDS_RE = re.compile(rf"\bpour[{SEP}]cent\b", re.I)
+_DIGITS_THEN_MILLE_RE = re.compile(rf"(?<=\d)[{SEP}]?mille\b", re.I)
+# Les abréviations : « 12 M€ », « 1,2 Md€ », « 50 k€ », « 250 k$ », « 1,5 M d'utilisateurs », « 4K ».
+# « m » minuscule n'est un million que suivi d'une devise (sinon, des mètres) ; « Mo », « km » ne
+# sont pas des abréviations de nombre.
+_SHORT_SCALES = {"k": "thousand", "m": "million", "md": "billion", "mds": "billion", "mrd": "billion",
+                 "mrds": "billion"}
+_SHORT_MONEY_RE = re.compile(
+    rf"(?<![\w.,])(\d+(?:\.\d+)?)[{SEP}]?((?i:k|m|mds?|mrds?))[{SEP}]?([$€£])")
+_SHORT_RE = re.compile(rf"(?<![\w.,])(\d+(?:\.\d+)?)[{SEP}]?(k|K|M|Mds?|Mrds?)(?![\w$€£])")
+_SCALE_WORDS = {"milliard": "billion", "milliards": "billion", "million": "million", "millions": "million"}
+_SCALE_RE = re.compile(r"\b(milliards?|millions?)\b", re.I)
+_HALF_RE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?) (million|billion) et demie?\b", re.I)
+_SCALE_MONEY_RE = re.compile(rf"(?<![\w.,])(\d+(?:\.\d+)?) (thousand|million|billion)[{SEP}]?([$€£])")
+_MONEY_AFTER_RE = re.compile(rf"(?<![\w.,])(\d+(?:\.\d+)?)[{SEP}]?([$€£])")
+_TIMES_RE = re.compile(r"(?<![\w.,])[x×](\d+)(?![\w,]|\.\d)")       # « x10 », « ×10 » : comme « 10x »
+
+# Les nombres écrits en lettres : « dix-sept », « vingt et un », « quatre-vingt-dix-neuf »,
+# « deux cents », « trois cent mille », « mille ». Les millions et milliards suivent à part.
+_UNITS_FR = {"zéro": 0, "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7,
+             "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "treize": 13, "quatorze": 14,
+             "quinze": 15, "seize": 16, "vingt": 20, "vingts": 20, "trente": 30, "quarante": 40,
+             "cinquante": 50, "soixante": 60}
+_NUMBER_WORD = r"(?:" + "|".join(sorted([*_UNITS_FR, "cents?", "mille"], key=len, reverse=True)) + r")"
+_WORDS_RE = re.compile(
+    rf"(?<![\w-]){_NUMBER_WORD}(?:(?:[-{SEP}]|[ -]et[ -](?=(?:un|une|onze)\b)){_NUMBER_WORD})*(?![\w-])", re.I)
+# « plus d'un million » n'est pas un chiffre précis : laissé à la relecture.
+_ROUGHLY_RE = re.compile(r"(?:\b(?:plus|près|moins|presque) d['’]|\b(?:environ|presque|quelque) )$", re.I)
+_SCALE_AFTER_RE = re.compile(rf"^[{SEP}]+(?:millions?|milliards?)\b", re.I)
+
+
+def _words_value(phrase: str) -> int | None:
+    """La valeur d'un nombre écrit en lettres, ou None s'il ne se lit pas comme un seul nombre."""
+    toks = [t for t in re.split(rf"[-{SEP}]+", phrase.lower()) if t and t != "et"]
+    thousands = hundreds = sub = None
+    prev = ""
+    for t in toks:
+        if t in ("cent", "cents"):
+            if hundreds is not None or (sub or 0) >= 10:
+                return None
+            hundreds, sub = (sub or 1), None
+        elif t == "mille":
+            if thousands is not None:
+                return None
+            thousands = ((hundreds or 0) * 100 + (sub or 0)) or 1
+            hundreds = sub = None
+        elif t in ("vingt", "vingts") and prev == "quatre" and sub == 4:
+            sub = 80                                         # quatre-vingt(s)
+        else:
+            v = _UNITS_FR[t]
+            s = sub or 0
+            if sub is None:
+                sub = v
+            elif (s >= 20 and s % 10 == 0 and 0 < v < 10 and s not in (70, 90)) \
+                    or (s in (60, 80) and 10 <= v < 20) or (s == 10 and 7 <= v <= 9) \
+                    or (s in (70, 90) and 0 < v < 10):
+                sub = s + v
+            else:
+                return None
+        prev = t
+    return (thousands or 0) * 1000 + (hundreds or 0) * 100 + (sub or 0)
+
+
+def _words_to_digits(m: re.Match) -> str:
+    phrase = m.group(0)
+    if phrase.lower() in ("un", "une"):
+        # « un » n'est un chiffre que devant million ou milliard (« un million »), et jamais dans
+        # « plus d'un million ».
+        after = m.string[m.end():]
+        if not _SCALE_AFTER_RE.match(after) or _ROUGHLY_RE.search(m.string[:m.start()]):
+            return phrase
+    value = _words_value(phrase)
+    return phrase if value is None else str(value)
+
+
+def _sub(pattern: re.Pattern, repl, text: str, spans: list[tuple[int, int]]) -> tuple[str, list[tuple[int, int]]]:
+    """re.sub qui garde, pour chaque caractère du résultat, le passage du texte d'origine dont il
+    vient (pour citer un chiffre tel que le rédacteur l'a écrit)."""
+    out: list[str] = []
+    new: list[tuple[int, int]] = []
+    pos = 0
+    for m in pattern.finditer(text):
+        s, e = m.span()
+        if s == e:
+            continue
+        r = repl(m) if callable(repl) else m.expand(repl)
+        if r == m.group(0):
+            continue
+        out.append(text[pos:s])
+        new.extend(spans[pos:s])
+        lo, hi = min(a for a, _ in spans[s:e]), max(b for _, b in spans[s:e])
+        out.append(r)
+        new.extend([(lo, hi)] * len(r))
+        pos = e
+    out.append(text[pos:])
+    new.extend(spans[pos:])
+    return "".join(out), new
+
+
+def _join_groups(m: re.Match) -> str:
+    return m.group(1) + re.sub(r"\D", "", m.group(2))
 
 
 def join_thousands(text: str) -> str:
     """« 250 000 » et « 250.000 » → « 250000 » (un seul nombre, pas deux)."""
-    t = _SPACE_THOUSANDS_RE.sub(lambda m: m.group(1) + re.sub(r"\D", "", m.group(2)), str(text or ""))
+    t = _SPACE_THOUSANDS_RE.sub(_join_groups, str(text or ""))
     return _DOT_THOUSANDS_RE.sub(lambda m: m.group(1) + m.group(2).replace(".", ""), t)
+
+
+def _steps() -> tuple:
+    return (
+        (_SPACE_THOUSANDS_RE, _join_groups),
+        (_DOT_THOUSANDS_RE, lambda m: m.group(1) + m.group(2).replace(".", "")),
+        (_DECIMAL_COMMA_RE, "."),
+        (_PERCENT_WORDS_RE, "%"),
+        (_DIGITS_THEN_MILLE_RE, " thousand"),
+        (_SHORT_MONEY_RE, lambda m: f"{m.group(3)}{m.group(1)} {_SHORT_SCALES[m.group(2).lower()]}"),
+        (_SHORT_RE, lambda m: f"{m.group(1)} {_SHORT_SCALES[m.group(2).lower()]}"),
+        (_WORDS_RE, _words_to_digits),
+        (_SCALE_RE, lambda m: _SCALE_WORDS[m.group(1).lower()]),
+        (_HALF_RE, lambda m: f"{float(m.group(1)) + 0.5:g} {m.group(2)}"),
+        (_SCALE_MONEY_RE, lambda m: f"{m.group(3)}{m.group(1)} {m.group(2)}"),
+        (_MONEY_AFTER_RE, lambda m: f"{m.group(2)}{m.group(1)}"),
+        (_TIMES_RE, lambda m: f"{m.group(1)}x"),
+    )
+
+
+def numbers_to_english_spans(text: str) -> tuple[str, list[tuple[int, int]]]:
+    """Comme numbers_to_english, avec pour chaque caractère du résultat le passage (début, fin) du
+    texte d'origine dont il vient."""
+    t = str(text or "")
+    spans = [(i, i + 1) for i in range(len(t))]
+    for pattern, repl in _steps():
+        t, spans = _sub(pattern, repl, t, spans)
+    return t, spans
 
 
 def numbers_to_english(text: str) -> str:
     """Les chiffres d'un texte français, écrits comme les contrôles les lisent : « 250 000 $ » →
-    « $250000 », « 1,5 million » → « 1.5 million », « 3 milliards » → « 3 billion », « deux
-    millions » → « 2 million ». Les mots ne changent pas."""
-    t = join_thousands(text)
-    t = _DECIMAL_COMMA_RE.sub(".", t)
-    t = _WORD_BEFORE_SCALE_RE.sub(lambda m: f"{_WORD_NUMBERS[m.group(1).lower()]} ", t)
-    t = re.sub(r"\bmilliards?\b", "billion", t, flags=re.I)
-    t = re.sub(r"\bmillions?\b", "million", t, flags=re.I)
-    t = re.sub(r"(?<=\d)[   ]?mille\b", " thousand", t, flags=re.I)
-    return _MONEY_AFTER_RE.sub(lambda m: f"{m.group(2)}{m.group(1)}", t)
+    « $250000 », « 1,5 million » → « 1.5 million », « 3 milliards » → « 3 billion », « vingt-cinq
+    millions » → « 25 million », « 12 M€ » → « €12 million », « x10 » → « 10x ». Les autres mots ne
+    changent pas."""
+    t = str(text or "")
+    for pattern, repl in _steps():
+        t = pattern.sub(repl, t)
+    return t
 
 
 # ---------------------------------------------------------------------------
