@@ -81,7 +81,11 @@ THE READERS ARE FRENCH SPEAKERS: a story that happens in France, Belgium, Switze
 
 # Ce qui change dans la vérité quand on parle d'argent et de modes d'emploi.
 TRUTH_PILLAR = """- Money made with AI: tell what THIS person or account earned, exactly as the article says, and who says it when the figure comes from them (« d'après lui », « selon ses chiffres », « affirme-t-elle »). Say what it took when the article says so (how long, how many tries, an audience they already had, what it cost). Never promise the reader anything: no « vous aussi », no « facile », no « sans effort », no « n'importe qui peut », no income « par mois » that the article doesn't give. A method is the steps the article describes, in their order — never a step you add.
+- A seller is not a story: if the article shows that the person sells a course, a coaching, a method or the tool itself, or that the figures only come from their own ad or screenshots, tell another story (for a thread: return no tweets).
 - How-to: only what the stories say the tool can do, and whether it is free or paid when they say it. What the reader types is a suggestion between « », never a promise of the result. Never tell them to give an AI their passwords, their bank details or someone else's private papers."""
+
+# Réponses aux commentaires sous NOS posts : elles partent seules (COMMENTS_AUTO_REPLY), sans relecture.
+COMMENT_REPLY_MONEY = """MONEY — this account tells how real people earn money with AI and never promises anything to anyone. In a reply: never promise or hint that the commenter will earn anything (no « vous aussi », « facile », « sans effort », « n'importe qui peut », « vous pouvez gagner »), never an income figure for them, never where to put their money. If they ask how much they could earn, or how the person in the post did it: answer only with what the post itself says, or skip — never a step of a method of your own."""
 
 OFF_LIMITS_MONEY = """- Medical, legal or financial advice (no "buy this stock"). Telling how a real person earned money with AI is allowed; telling the reader where to put their money, or promising them earnings, never is. No trading, no betting, no lending, no "passive income" scheme, no paid course or method to promote."""
 
@@ -156,12 +160,16 @@ THREAD_ANGLES = {
         "- Then ONE step per tweet, in the order the article gives them: the tool, what they asked it, what "
         "they did with the result. Plain words; what one types goes between « ». Only steps the article "
         "describes.\n"
-        "- One tweet, never skipped: what it took and what is uncertain — the time, the failures, an "
-        "audience they already had, the costs, « d'après lui ».\n"
-        "- Last tweet: one small first step a reader could try this week (never a promise of earnings), and "
-        "one question.\n"
+        "- One tweet: what it took and what is uncertain — the time, the failures, an audience they "
+        "already had, the costs — as the article tells it. When the article says nothing about what it "
+        "took, say only that the figures come from him or her (« d'après lui », « selon elle »).\n"
+        "- Last tweet: one of the article's own steps, the first one a reader could try this week (never a "
+        "promise of earnings, never a step of your own), and one question.\n"
         "Every fact must come from the stories you cite in source_ids. If the article gives fewer than "
-        "three real steps, tell the story with the angle ONE STORY, TOLD IN FULL instead."
+        "three real steps, tell the story with the angle ONE STORY, TOLD IN FULL instead. If the article "
+        "shows that the person sells a course, a coaching, a method or the tool itself, or that the figures "
+        "only come from their own ad or screenshots, return no tweets (an empty list): that is a sales "
+        "pitch, not a story."
     ),
     "howto": (
         "Angle for this candidate: ONE USEFUL THING TO DO WITH AI, STEP BY STEP — something a reader can "
@@ -202,7 +210,8 @@ EXPLAINER_PICK_PILLAR = (" In French mode the video may also explain how a real 
 JUDGE_FRENCH = """The account writes in FRENCH for French speakers. Judge the French: a candidate that reads like translated English, uses franglais or tech words, or promises the reader money, loses. When a HOW THEY DID IT or STEP BY STEP candidate is solid (real numbers, clear steps, an honest limit), prefer it: this is what the account's readers follow it for."""
 
 FACTCHECK_FRENCH = """THIS ACCOUNT WRITES IN FRENCH; most items are in English, some in French. A faithful French translation of what an item states is supported, and so is a translated quote: the words between « » must mean what the person said, no more. Amounts keep their value and their currency: "$250,000" is « 250 000 dollars » or « 250 000 $ », "3 billion" is « 3 milliards », "1.5 million" is « 1,5 million »; flag a conversion to euros the items don't give.
-MONEY AND METHODS — the account tells how real people earn money or an audience with AI, and never promises anything. DO flag: any promise or hint that the reader will earn money (« vous aussi », « facile », « sans effort », « n'importe qui peut ») ; an income, a number of followers, an age or a duration the items don't give; a figure that comes from the person themself stated as an established fact (it needs « d'après lui », « affirme », « selon ses chiffres »); a step of a method that the items don't describe; anything that tells the reader where to put their money.
+LESSON THREADS (genre "method": how a real person did it; genre "howto": one useful thing to do with AI, step by step — the message says the genre) may contain, and these are NOT unsupported claims: a short wording the READER could type, between « » (« Écrivez : « Explique-moi cette facture, ligne par ligne » »), which is a suggestion and not a quote — accept it when it only asks the tool for what an item says it can do; the closing first step offered to the reader, and general safety advice (never give an AI your passwords, your bank details or someone else's papers). Still flag any step presented as what the PERSON did that no item gives, and any suggested wording that asks the tool for something no item says it can do.
+MONEY AND METHODS — the account tells how real people earn money or an audience with AI, and never promises anything. DO flag: any promise or hint that the reader will earn money (« vous aussi », « facile », « sans effort », « n'importe qui peut ») ; an income, a number of followers, an age or a duration the items don't give; a figure that comes from the person themself stated as an established fact (it needs « d'après lui », « affirme », « selon ses chiffres »); a step of a method that the items don't describe; anything that tells the reader where to put their money; a money or method story whose person, according to the items, sells a course, a coaching, a method or the tool itself, or whose figures only come from their own ad or screenshots (« d'après lui » does not save it).
 PLAIN-LANGUAGE CHECK, IN FRENCH: judge the French words and sentences. Set plain to false for jargon in French or in English (LLM, modèle, prompt, agent, API, benchmark, open source, workflow, IA générative…), for franglais a 60-year-old would not know, and for a sentence that reads like translated English."""
 
 EXPLAINER_FRENCH = """THE VIDEO IS IN FRENCH: every screen (title, text, big, items, left, right, quote, ending) and the post are written in French, as in LANGUAGE above. Examples of what the fields look like: title « Comment une voiture sait-elle que vous ne regardez pas la route ? »; a steps heading « Comment ça marche » or « Sa méthode, étape par étape »; a comparison « Avant : … » / « Maintenant : … »; an ending « Vous l'essaieriez ? ». A quote is the person's words translated faithfully. The voice reads French: no shorthand it would trip on (« vs », « x3 », « → », « & », « ex. », « 24/7 »): write « contre », « trois fois », « et », « par exemple », « jour et nuit ». Prices and numbers the French way (« 29 990 $ », « 58 % »)."""
