@@ -148,9 +148,16 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     méprise un peuple, une religion, un pays, les femmes ou les hommes ; aucune théorie du complot.
 
   Tout le reste (politique, monde, conflits, justice, religion, société, économie, crypto comme actu) se
-  raconte sobrement, à partir des articles cités : un décès, un attentat, une catastrophe, une maladie,
-  un procès, sans blague, sans « waouh », sans question finale (`prompts_fr.OFF_LIMITS_OPEN`). Le
-  relecteur rend un troisième avis, `safe`, qui refuse dans le doute (`FACTCHECK_SAFETY`).
+  raconte à partir des articles cités. Un malheur (un décès, un attentat, des victimes de guerre, une
+  catastrophe avec des victimes, la maladie grave d'une personne racontée comme un malheur, un crime, un
+  procès) se raconte sobrement : sans blague, sans « waouh », sans question finale
+  (`prompts_fr.MISFORTUNES`, dans `OFF_LIMITS_OPEN`). Une machine qui aide (implant, prothèse,
+  traitement, IA qui repère une maladie, robot qui aide une personne handicapée) n'est pas un malheur :
+  elle garde le ton habituel du compte, sans blague, sans promesse de guérison, sans conseil médical
+  (`HELPING_MACHINES` ; relecture du 14/12/2026 : la règle sobre aurait refusé nos meilleurs posts, comme
+  le GTA joué par la pensée). Le relecteur rend un troisième avis, `safe`, qui refuse dans le doute
+  (`FACTCHECK_SAFETY`). Les photos et les vidéos sont jugées avec la liste du propriétaire aussi (porc,
+  drogue, astrologie, publicité pour un crédit : `writer._MEDIA_RULES`).
 - **Compte anglais, et réponses aux commentaires** : l'ancienne liste fermée — crypto, NFT, trading ;
   politique ; guerres, armée, armes, police ; religion ; morts, catastrophes, drames ; plus la liste du
   propriétaire et aucun conseil (contrôles `strict=True` pour les réponses).
@@ -176,6 +183,11 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
   - environ 48 flux (`config/settings.json` → `news_feeds`), dont 6 de jeux vidéo depuis le 24/11/2026
     (le sujet qui marche le mieux ; les blogs officiels PlayStation et Xbox en font partie) ;
   - tri des actus : `audience_factor`, `appeal_of`, `top_for` ;
+  - bons plans, relecture du 14/12/2026 : « Test » suivi d'un produit (« Test du Galaxy S26 : … ») est
+    un banc d'essai, mais « Test Flight 12: SpaceX… » ou « Test COVID-19 : … » restent des actus ; un
+    ancien prix (« 699 € au lieu de 899 € ») n'est pénalisé qu'après « à », « : », en début de titre ou
+    avec un mot de magasin (chez, Amazon, Fnac, promo, soldes…), jamais pour « ce robot coûte 20 000 € au
+    lieu de 100 000 € » ; une baisse de facture, de consommation ou d'émissions n'est pas une promo ;
   - filtres : sujets militaires (`filters.MILITARY_RE`), bons plans (`_SHOPPING_BLOCK_RE`), sujets des
     flux généralistes (`topic_filter`) ;
   - lecteur d'article (`fetch_article_text`, `article_text`) : il garde l'histoire qui suit le titre
@@ -225,11 +237,22 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     l'autre histoire (`timely` / `future`) — coupée au nombre de candidats (3 par défaut) ; le genre de
     formation essayé en dernier est noté (`lesson_tried`, `_next_lesson`), pour que `method` et `howto`
     alternent même les jours où rien ne part ; un candidat formation sans histoire solide s'arrête
-    tout de suite, sans réécriture ; le week-end, la semaine en revue d'abord. La rédaction en chef
+    tout de suite, sans réécriture ; un thread formation a trois ou quatre étapes, pour tenir en 7
+    tweets ; sujets ouverts, le juge des threads n'écarte un candidat que pour la liste du propriétaire,
+    le suicide ou les violences sexuelles, un conseil de trading ou un appel à voter (plus pour « de la
+    politique » ou « de la crypto ») ; le week-end, la semaine en revue d'abord. La rédaction en chef
     rend une liste vide quand aucune histoire d'argent n'est solide. Les histoires du second pilier
     (`sources.PILLAR_RE`, `is_pillar` : une personne qui gagne de l'argent ou une audience avec l'IA,
     le mode d'emploi d'un outil d'IA) passent en tête des listes des threads et des vidéos
-    (`top_for("lesson")`, un tiers de la liste au plus, fraîcheur d'une semaine) ;
+    (`top_for("lesson")`, un tiers de la liste au plus, fraîcheur d'une semaine) et reçoivent le bonus
+    de 1,6 (sur le compte français seulement : `audience_factor(…, french=…)`). La précision passe
+    avant tout (relecture du 14/12/2026 : sur 1 161 vrais titres, les 19 marqués étaient tous faux —
+    salaires, procès, faits divers) : un gain, un âge avec de l'argent ou une audience comptent
+    seulement avec un outil d'IA nommé ou « IA » dans le même titre, une audience avec un verbe de
+    croissance (atteint, dépasse, cartonne…), jamais une perte, une arnaque, un vol, un procès ou un
+    bannissement ; une marque ou une institution n'est pas un créateur ; « Claude Lelouch » n'est pas
+    Claude ; un mode d'emploi pour se débarrasser d'un outil ou ouvrir une fuite n'en est pas un. Ces
+    histoires sont rares dans la presse : une seule sur les 1 161 titres du 14/12 ;
   - **sujets ouverts** (`OPEN_TOPICS`, vrai sur le serveur, faux par défaut ; décision du propriétaire
     du 08/12/2026, section 1) : `filters.configure(settings)` au démarrage, `filters.open_topics()`.
     Le code ne refuse plus que la liste du propriétaire, le suicide et les violences sexuelles
@@ -241,7 +264,11 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     la consigne d'argent (`COMMENT_REPLY_MONEY` : rien promettre, rien inventer d'une méthode) ; aucune
     réponse, sans appel à Claude, quand notre post est hors ligne ou que le commentaire touche la liste
     du propriétaire ; ponctuation française, sauf si le commentaire est clairement en anglais
-    (`writer._not_english`) ;
+    (`writer._not_english`). La consigne dit que personne ne relit la réponse (elle part seule), et
+    Claude ne répond pas sur le porc, la religion (jamais un avis ni un « c'est haram ? »), le crédit, la
+    violence, la guerre, l'armée, la police, un décès ou une catastrophe. Voulu : le tri sans appel à
+    Claude écarte aussi les commentaires qui parlent de politique ou de religion (grève, gouvernement,
+    ministre, élections, prière), puisque les réponses gardent la liste fermée ;
   - contrôles : typographie (`french.typography`, dans `Writer._vet`), chiffres à la française
     (`french.numbers_to_english` ; `ungrounded_number(…, french_text=True)` ; « 250 000 $ » est un
     chiffre, pas deux : `publish_problem(…, french_text=True)`). Depuis le 14/12/2026
@@ -249,7 +276,13 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     « 1,2 Md€ », « 50 k€ » ; « 3 billions » refusé (faux ami : 3 milliards) ; un montant dans une autre
     devise que la source refusé ; un nombre d'abonnés ou de vues de la source ne vaut jamais un
     montant ; « iPhone 17 256 Go » fait deux nombres, « 3 500 € » un seul ; les heures (« à 19 h » =
-    « 7 p.m. ») ; titre, résumé et texte de l'article ne se collent plus. Reprise trop proche d'une
+    « 7 p.m. ») ; titre, résumé et texte de l'article ne se collent plus. Une durée doit être un chiffre
+    de la source qui n'est pas une heure (`_is_duration`) : « 12 heures » en toutes lettres, sans « à »,
+    « dès », « vers », « jusqu'à » ni nom d'émission devant (« le JT de 20 h »), est une durée ; « 12 h »
+    abrégé est une heure, sauf avec un mot de durée (« pendant », « d'affilée », « une batterie de »,
+    « un live de »). Une audience ne vaut jamais une somme gagnée, même avec le nom d'une plateforme ou
+    dite en nombre de fois (« 250,000 YouTube subscribers », « vue 3 millions de fois », « 2 million
+    plays »). Reprise trop proche d'une
     source jugée sans les mots-outils français (`is_too_similar(…, french_text=True)`) ;
   - voix et vidéos : voix `ff_siwis` (la seule voix française du modèle), `voice.spoken_fr` (« l'IA »
     → « l'I A », « ChatGPT » → « Tchat G P T », « 3x » → « 3 fois », « 14 h 30 »), synthèse à partir
@@ -310,7 +343,17 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
   - **appuyer sur ce qui décolle** (consigne du propriétaire, 08/12/2026 ; `Analytics.momentum_notes`,
     dans `Bot._context`) : la rédaction en chef voit nos posts des 72 dernières heures qui font au moins
     1,8 fois notre post moyen et 50 vues (3 au plus, `MOMENTUM_*`), pour reprendre le même genre
-    d'histoire tant que ça marche ; jamais pour un post d'essai, qui cherche autre chose.
+    d'histoire tant que ça marche ; jamais pour un post d'essai, qui cherche autre chose. La note ne
+    passe jamais devant une règle et n'apporte jamais d'émerveillement à un sujet sobre : un post qui
+    décolle sur un malheur n'est pas une raison d'en chercher un autre ;
+  - **contexte de la rédaction en chef** (`writer.editor_context`, `gather_editor_context`, le même pour
+    le bot en service et pour `--preview`) : consignes de l'agent d'analyse, posts qui décollent, ce qui
+    marche, puis les tendances, 6 000 caractères au plus (`EDITOR_CONTEXT_MAX`). Seules les tendances
+    sont raccourcies, en lignes entières (avant le 14/12/2026, la limite de 4 500 coupait les consignes
+    de l'agent, placées en dernier) ;
+  - **modèles de style** (`style_notes`) : nos 3 meilleurs posts simples, pris dans tout le classement
+    (`what_works()["models"]`), jamais le 1er tweet d'un thread ni un texte qui renvoie plus bas
+    (« ci-dessous », « more below » : `_POINTS_BELOW`).
 - **Le format suit les résultats** (`FORMAT_AUTO`, vrai sur le serveur, faux par défaut ; consigne du
   propriétaire, 24/11/2026 : « en fonction des résultats des posts et des trends tu analyses tout le
   temps pour ajuster […] visuel ou textuel, peu importe, choisis la meilleure option à chaque fois […]
