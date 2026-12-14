@@ -443,7 +443,9 @@ def test_new_topics_and_feeds():
     assert "SOMEONE DID IT" in HOOK_LEGEND and "HOW TO" in HOOK_LEGEND
     feeds = json.loads(Path("config/settings.json").read_text(encoding="utf-8"))["news_feeds"]
     names = {f["name"] for f in feeds}
-    assert {"Numerama", "Blog du Modérateur", "01net", "Business Insider", "Tubefilter"} <= names
+    assert {"Numerama", "Blog du Modérateur", "Clubic", "Business Insider", "Tubefilter"} <= names
+    # 01net retiré le 14/12/2026 : barrière anti-robots (HTTP 403 « Just a moment… ») à chaque relevé
+    assert "01net" not in names
     for name in {f["name"] for f in feeds if not f.get("official")} - {"Space.com"}:   # jamais cités dans un post
         assert filters.news_outlet_cited(f"Selon {name}, le robot est prêt."), name
         assert filters.news_outlet_cited(f"{name} a révélé que le robot est prêt."), name
