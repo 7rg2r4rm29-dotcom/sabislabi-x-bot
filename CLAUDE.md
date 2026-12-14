@@ -19,6 +19,27 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
   article sérieux la rapporte, avec une personne nommée ; jamais un chiffre inventé, jamais une promesse
   de gain au lecteur, jamais de trading, de crypto, de paris ni de « revenus passifs ». Les jours sans
   histoire solide, le bot n'en invente pas (essai du 03/12 : aucune sur 120 titres, il n'a rien écrit).
+- **Tous les sujets, sauf sa liste (décision du propriétaire, 08/12/2026)**. Il a d'abord écrit qu'il est
+  musulman : pour la tech, rester simple et pédagogue ; pour l'actualité, en parler comme un musulman.
+  Puis : « tu peux aborder tous les sujets (simplement en respectant la sunna quand nécessaire) mais
+  éviter contenu sexuel, jeux d'argent, alcool, porc, drogue, astrologie, crédit à intérêt ». Le compte
+  en français peut donc raconter la politique, le monde, la justice ou la religion, sobrement et
+  toujours à partir d'un article ; sa liste reste interdite partout. **Limites dites au propriétaire le
+  jour même, sans objection de sa part** : rien d'inventé en religion (ni avis, ni texte, ni parole de
+  savant sans la source exacte), rien qui appelle à la violence, soutienne un groupe armé ou méprise un
+  peuple ou une religion ; le suicide et les violences sexuelles restent hors du compte. Détail en
+  section 3 (« Ligne éditoriale »).
+- **Appuyer sur ce qui décolle (consigne du propriétaire, 08/12/2026)** : « regarde les posts qui font
+  plus de vues et appuie dessus pendant que la tendance fonctionne ». La rédaction en chef voit nos posts
+  des 72 dernières heures qui font au moins 1,8 fois notre post moyen (section 4, « Ce qui marche »).
+  Il a aussi parlé d'un « cheat code » du moment (reprendre en citation un tweet viral de Dan Koe en
+  donnant des conseils d'utilisation), puis : « c'est juste un cheat algorithme du moment, pas besoin de
+  se focus que sur ça ». Vérifié le 08/12 : le bot ne peut pas le faire (citer un post n'est plus permis
+  par l'API en libre-service depuis le 20/04/2026, offre Enterprise seulement ; les règles de X rangent
+  les citations automatiques sous « ni spam ni manipulation » et interdisent de poster sur les tendances
+  pour gagner en visibilité), et le code de X ne donne aucun bonus à la citation d'un post viral (une
+  citation est classée comme un post original). Une citation faite à la main par lui, avec un vrai
+  apport, reste possible.
 - **Promesse éditoriale** : *the future is arriving faster than people think*, racontée au grand public
   (une infirmière, un chauffeur de taxi, un étudiant qui joue, un parent, un retraité), pas aux gens de la
   tech. Chaque post s'appuie sur le détail que les gens répéteront le soir. L'émerveillement passe en
@@ -112,27 +133,34 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
   et expliqué. Seul un like fait à la main par une vraie personne est permis. Les agents n'ont pas le
   droit de le proposer non plus (`strategy._RULE_RE`, `STRATEGY_RULES`).
 
-**Ligne éditoriale** (codée dans `bot/filters.py` et dans les consignes de `bot/writer.py`)
+**Ligne éditoriale** (codée dans `bot/filters.py` et `bot/french.py`, et dans les consignes de
+`bot/writer.py` et `bot/prompts_fr.py`)
 
-- Jamais :
-  - crypto, NFT, trading ;
-  - politique ;
-  - guerres, armée, armes, police ;
-  - religion ;
-  - morts, catastrophes, drames ;
-  - contenu sexuel ;
-  - jeux d'argent ;
-  - alcool ;
-  - les autres exclusions liées aux convictions du propriétaire, déjà codées (`filters._FAITH_RE`,
-    `writer.OFF_LIMITS`) ;
-  - aucun conseil médical, juridique ou financier.
+- **Compte en français, sujets ouverts** (`OPEN_TOPICS=true`, décision du propriétaire du 08/12/2026,
+  section 1). Jamais, quel que soit le sujet :
+  - sa liste : contenu sexuel, jeux d'argent et paris, alcool, porc (même dans une recette), drogue,
+    astrologie et voyance, crédit à intérêt (`french.FAITH_RE`, `filters._FAITH_RE`, `BETTING_RE`) ;
+  - le suicide et les violences sexuelles (`ALWAYS_RE`) ;
+  - aucun conseil médical, juridique ou financier, aucune promesse de gain (voir « Argent » plus bas) ;
+  - en religion, rien d'inventé : ni avis, ni « halal » ou « haram », ni verset, hadith ou parole de
+    savant sans la source exacte de l'article ; rien contre l'islam, aucune moquerie d'une religion ;
+  - rien qui appelle à la violence ou l'excuse, soutienne un groupe armé, traite quelqu'un de mécréant,
+    méprise un peuple, une religion, un pays, les femmes ou les hommes ; aucune théorie du complot.
+
+  Tout le reste (politique, monde, conflits, justice, religion, société, économie, crypto comme actu) se
+  raconte sobrement, à partir des articles cités : un décès, un attentat, une catastrophe, une maladie,
+  un procès, sans blague, sans « waouh », sans question finale (`prompts_fr.OFF_LIMITS_OPEN`). Le
+  relecteur rend un troisième avis, `safe`, qui refuse dans le doute (`FACTCHECK_SAFETY`).
+- **Compte anglais, et réponses aux commentaires** : l'ancienne liste fermée — crypto, NFT, trading ;
+  politique ; guerres, armée, armes, police ; religion ; morts, catastrophes, drames ; plus la liste du
+  propriétaire et aucun conseil (contrôles `strict=True` pour les réponses).
 - Chaque fait vient d'un article cité. Deux contrôles :
   - `writer.ungrounded_number` compare les valeurs : « 3 billion » = « 3bn » = « 3,000,000,000 » ;
   - une relecture affirmation par affirmation (`Writer._factcheck`).
 - Le compte donne la nouvelle lui-même : jamais le nom du média qui l'a racontée (consigne `NEWS_VOICE`,
   doublée côté code par `filters.news_outlet_cited`, qui couvre toutes les sources de `news_feeds`).
-- **En français, les mêmes interdits** : leur vocabulaire français est dans `bot/french.py`, et
-  `bot/filters.py` l'applique toujours, en plus de l'anglais (la ligne ne dépend pas de la langue).
+- **Le vocabulaire français des interdits** est dans `bot/french.py`, et `bot/filters.py` l'applique
+  toujours, en plus de l'anglais (la ligne ne dépend pas de la langue).
 - **Argent : raconter, jamais promettre.** Le compte dit ce qu'une vraie personne a gagné d'après un
   article (« d'après lui » quand le chiffre vient d'elle) ; il ne dit jamais au lecteur qu'il gagnera
   quoi que ce soit, ni où mettre son argent. Le code refuse les formules de vendeur (`french.HYPE_RE` :
