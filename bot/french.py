@@ -438,10 +438,17 @@ TECH_JARGON_RE = _any([
 # ou « le robot soulève 50 kilos sans effort » ne sont pas des promesses de gain.
 _EARN = r"(?:gagner|toucher|empocher|encaisser|vous faire|te faire|se faire)"
 _MONEY = r"(?:" + _CUR + r"|argent|autant|gros\b|la même chose|votre vie|ta vie|sa vie)"
-# « gagner » sans parler d'argent : « gagner du temps », « gagner des heures », « gagner en précision ».
-_NOT_TIME = r"(?! (?:du|de|en) temps\b| (?:des|quelques|\d+) (?:heures?|minutes?|secondes?|jours?)\b| une heure\b| en\b)"
-# Ce qu'on promet au lecteur à côté de « vous aussi » : gagner, rapporter, se lancer.
-_GAIN = r"(?:(?:gagner|gagnez)\b" + _NOT_TIME + r"|rapporter\b|vous lancer\b|lancez-vous\b)"
+# Une promesse faite au lecteur se reconnaît à son objet d'argent, juste après le verbe : « gagner de la
+# place », « gagner deux heures », « gagner contre l'IA », « il va vous rapporter la balle » ou « vous
+# aurez des commandes vocales » ne promettent rien.
+_SUM = r"\d[\d \u00a0\u202f.,]*(?:k ?)?" + _CUR                 # « 3 000 € », « 1 000 euros »
+_PAYOFF = (r"(?:" + _SUM + r"|(?:de l['’]|plus d['’]|beaucoup d['’])argent\b|(?:votre|sa|ta) vie\b"
+           r"|(?:un |une |des )?(?:bon |joli |petit |vrai )?compléments?(?: de revenus?)?\b(?! alimentaires?| d['’]info)|gros\b"
+           r"|pas mal\b(?! d)|pas mal d['’](?:argent|euros)\b|beaucoup(?= ?[.!?…]|$)|des clients\b"
+           r"|(?:vos|tes) premi(?:er|ère)s (?:euros|dollars|clients|ventes|revenus)\b)")
+_SOFT = r"(?:(?:bien|vite|vraiment|facilement|rapidement|jusqu['’]à|plus de|environ|au moins) ){0,2}"
+# Le verbe de la promesse, dit au lecteur : « gagner », « vous gagniez », « faites-vous », « vous rapporter ».
+_EARN_YOU = r"(?:gagn(?:er|ez|iez|eriez|erez)|vous faire|faites-vous|te faire|vous rapporter|toucher|empocher)"
 HYPE_RE = _any([
     r"\br[ée]volutionn\w+", r"\b(?:vraie|véritable|petite) révolution\b", r"\bchang\w+ la donne\b",
     r"\b(?:ça|cela) change tout\b", r"\btout va changer\b", r"\baccrochez-vous\b", r"\btenez-vous bien\b",
@@ -458,11 +465,14 @@ HYPE_RE = _any([
     r"\bil est possible de " + _EARN + r"\b[^.?!\n]{0,40}" + _MONEY,
     r"\bvous (?:gagnerez|toucherez|empocherez|encaisserez)\b", r"\btu (?:gagneras|toucheras)\b",
     r"\bvous rapporter\w+\b[^.?!\n]{0,15}(?:\d|gros\b)", r"\b(?:gagner|toucher) autant\b",
-    r"\bvous aussi,? (?:gagnez|pouvez gagner)\b", r"\bvous le pouvez aussi\b",
-    r"\bvous aussi\b[^.?!\n]{0,30}\b" + _GAIN, r"\b" + _GAIN + r"[^.?!\n]{0,30}\bvous aussi\b",
-    r"\bvous (?:aussi,? )?(?:pourriez|pourrez)(?:,? vous aussi,?| aussi,?)? gagner\b" + _NOT_TIME,
-    r"\b(?:ça|cela|ceci|il|elle|qui) (?:peut|pourrait|va|devrait) vous rapporter\b", r"\brapporter gros\b",
-    r"\bvous aurez (?:vos |des |de )?(?:premi(?:er|ère)s? )?(?:clients?|ventes?|revenus?|gains?|commandes?)\b",
+    r"\bvous le pouvez aussi\b",
+    r"\bvous aussi\b[^.?!\n]{0,40}\b" + _EARN_YOU + r" " + _SOFT + _PAYOFF,
+    r"\bvous (?:aussi,? )?(?:pourriez|pourrez)(?:,? vous aussi,?| aussi,?)? gagner " + _SOFT + _PAYOFF,
+    r"\b(?:ça|cela|ceci|il|elle|qui) (?:peut|pourrait|va|devrait) " + _SOFT + r"vous rapporter " + _SOFT + _PAYOFF,
+    r"\b(?:ça|cela) (?:peut|pourrait|va|devrait) " + _SOFT + r"vous rapporter(?= ?[.!?…]|$)",
+    r"\bvous (?:aussi,? )?(?:pouvez|pourriez|pourrez)(?:,? vous aussi,?| aussi,?)? en vivre\b",
+    r"\b(?:vous aussi|lancez-vous)\b[^.?!\n]{0,40}\b(?:ça|cela) (?:peut|pourrait) (?:bien |vraiment )?rapporter\b",
+    r"\brapporter gros\b", r"\bvous aurez (?:vos premi(?:er|ère)s (?:clients|ventes|revenus|euros|dollars)|des clients)\b",
     r"\bgagnez (?:de l['’]argent|votre vie|des (?:euros|dollars)|plus d['’]argent)\b",
     r"\b(?:gagnez|touchez|empochez|encaissez) (?:jusqu['’]à |plus de |environ )?\d[^.?!\n]{0,25}" + _CUR,
     _START + r"(?:gagne|touche|empoche|encaisse) (?:jusqu['’]à |plus de )?\d[^.?!\n]{0,25}" + _CUR,

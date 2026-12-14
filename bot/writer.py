@@ -1530,8 +1530,7 @@ def _reply_problem(text: str) -> str | None:
 
 def _reply_topic_problem(text: str) -> str | None:
     """Les anciens interdits, sujets ouverts ou non (« Votez dans le sondage » reste permis).
-    Passé aussi sur le commentaire et sur notre post avant d'appeler Claude : une réponse qui en
-    parle ne passerait jamais."""
+    Passé aussi sur notre post avant d'appeler Claude : une réponse qui en parle ne passerait jamais."""
     off = off_limits_term(text, strict=True) or blocked_topic(text, strict=True)
     return f"hors ligne éditoriale ({off})" if off else None
 
@@ -1907,15 +1906,22 @@ class Writer:
     def _echoes_recent(self, text: str) -> str | None:
         """Mêmes trois premiers mots, ou même dernière ligne, qu'un des derniers posts : une
         formule qui revient saute aux yeux sur le profil du compte (et sent la machine)."""
-        # Lettres accentuées comprises (comme filters._normalize_words) : « Bientôt, vous » fait deux
-        # mots, pas « bient t vous ».
+        # Compte en français : lettres accentuées comprises (comme filters._normalize_words) :
+        # « Bientôt, vous » fait deux mots, pas « bient t vous ». Le compte anglais lit comme avant.
+        if getattr(self, "fr", False):
+            word, other = r"[a-z0-9à-öø-ÿœ']+", r"[^a-z0-9à-öø-ÿœ ]+"
+            norm = lambda t: unicodedata.normalize("NFC", t or "")  # noqa: E731
+        else:
+            word, other = r"[a-z0-9']+", r"[^a-z0-9 ]+"
+            norm = lambda t: t or ""  # noqa: E731
+
         def opening(t: str) -> str:
-            words = re.findall(r"[a-z0-9à-öø-ÿœ']+", unicodedata.normalize("NFC", t or "").lower())
+            words = re.findall(word, norm(t).lower())
             return " ".join(words[:3]) if len(words) >= 3 else ""
 
         def closing(t: str) -> str:
-            lines = [ln.strip() for ln in unicodedata.normalize("NFC", t or "").splitlines() if ln.strip()]
-            return re.sub(r"[^a-z0-9à-öø-ÿœ ]+", "", lines[-1].lower()).strip() if len(lines) >= 2 else ""
+            lines = [ln.strip() for ln in norm(t).splitlines() if ln.strip()]
+            return re.sub(other, "", lines[-1].lower()).strip() if len(lines) >= 2 else ""
 
         recent: list[str] = []
         for k in ("tip", "news", "reactive", "explainer"):
@@ -2657,9 +2663,16 @@ class Writer:
             if empty and self.fr:
                 # Thread « histoire » sans aucun tweet : on le relance (le 10/12, un candidat vide au
                 # premier essai est passé au troisième), sans le pousser vers l'histoire qu'il a écartée.
-                feedback = ("\n\nYOUR PREVIOUS ANSWER HAD NO TWEETS. If the story you set aside is not fit, tell "
-                            "another of the stories you were given, in 4 to 7 tweets; if none of them is fit, "
-                            "return no tweets again (an empty list).\n")
+                # La semaine en revue raconte plusieurs histoires, une par tweet : on ne la pousse pas
+                # vers une seule.
+                if genre == "weekly":
+                    feedback = ("\n\nYOUR PREVIOUS ANSWER HAD NO TWEETS. If a story you set aside is not fit, "
+                                "tell the week with the other stories you were given, one per tweet; if too few "
+                                "of them are fit, return no tweets again (an empty list).\n")
+                else:
+                    feedback = ("\n\nYOUR PREVIOUS ANSWER HAD NO TWEETS. If the story you set aside is not fit, "
+                                "tell another of the stories you were given, in 4 to 7 tweets; if none of them is "
+                                "fit, return no tweets again (an empty list).\n")
             else:
                 feedback = self._feedback(_numbered(cand.texts), problem)
         return None
@@ -3049,14 +3062,14 @@ class Writer:
             return None
         if self.fr:
             # Compte en français : la réponse passe un contrôle strict des sujets (_reply_problem).
-            # Quand le commentaire ou notre post en parle déjà, aucune réponse ne passerait :
-            # on n'appelle pas Claude pour rien.
-            off = _reply_topic_problem(comment)
-            where = "commentaire"
-            if not off:
-                off, where = _reply_topic_problem(my_post_text or ""), "post"
+            # Quand NOTRE post en parle déjà, aucune réponse ne passerait : on n'appelle pas Claude
+            # pour rien. Le commentaire, lui, n'est écarté d'office que sur les interdits durs (ligne
+            # du dessus : crypto, liste du propriétaire, suicide…) : « mort de rire », « je suis
+            # mort 😂 » ou « c'est la guerre entre les robots » méritent une réponse, qui n'a pas
+            # besoin de reprendre le mot.
+            off = _reply_topic_problem(my_post_text or "")
             if off:
-                log.info("Commentaire @%s : pas de réponse, %s %s", handle, where, off)
+                log.info("Commentaire @%s : pas de réponse, post %s", handle, off)
                 return None
         recent = self.state.recent_texts("comment_reply")
         recent_b = self._recent_block("Your recent replies to other comments (never reuse their wording):",
