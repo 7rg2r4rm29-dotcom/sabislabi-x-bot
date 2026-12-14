@@ -212,15 +212,27 @@ _SHOPPING_BLOCK_RE = re.compile(
     r"coupons?|promo codes?|discount codes?|buying guide|gift guide|how to choose|best [\w' -]{2,40} of 20\d\d|"
     r"lowest price|good price|price drops?|our (?:favou?rite|top) picks?)\b|"
     r"\breviews?:|\d+ ?% off\b|\bpercent off\b|\$\d+ off\b|\bsave [$£€]\d+|"
-    # Les bons plans des flux français.
-    r"\b(?:bons? plans?|codes? promo|en promo(?:tion)?|prix cass\w+|à prix (?:réduit|abordable|mini|cassé)|"
-    r"meilleur prix|soldes|french days|guide d['’]achat|notre sélection|comparatif|test :|"
-    r"(?:passe|passent|tombe|chute) (?:de \d|à (?:moins de )?\d)[\d ,.]*€|moins de \d+[\d ,.]*€)|"
-    r"-\d+ ?%|\d+ ?% de (?:réduction|remise))", re.I)
+    # Les bons plans des flux français. Seulement des formules sans ambiguïté : un prix (« à moins
+    # de 6 000 € », « passe à 25 € par mois »), un pourcentage (« 10-20 % des emplois »), « le test : »
+    # ou « le bon plan pour… » sont de vraies histoires. \s : les titres français mettent une espace
+    # insécable devant les deux-points.
+    r"\b(?:codes?\s+promo|en\s+promo(?:tion)?|prix\s+cass\w+|meilleur\s+prix|soldes|french\s+days|"
+    r"guide\s+d['’]achat|notre\s+sélection|notre\s+(?:avis|test)\s+complet|bons\s+plans)\b|"
+    r"^\s*bons?\s+plans?\b|\bbons?\s+plans?\s*:|"
+    # Test d'un produit : le titre COMMENCE par « Test » (« Test du Pixel 10 Pro : … »).
+    r"^\s*test\s+(?:du|de\s+la|des|de\s+l['’]|d['’])|^\s*test\b[^:]{0,100}?\s:|"
+    # Une remise : « -30 % sur… », « -30 % chez… », « 30 % de remise » (jamais « 10-20 % »).
+    r"^\s*[-−]\s?\d+\s?%|(?<![\d.,])[-−]\s?\d+(?:[.,]\d+)?\s?%\s+(?:sur|chez)\b|\b\d+\s?%\s+de\s+remise\b|"
+    # Une baisse de prix : « passent de 279 à 199 € chez Amazon », « tombe de 499 à 349 € ».
+    r"\b(?:tombe|tombent|chute|chutent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€|"
+    r"\b(?:passe|passent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€\s+chez\b)", re.I)
 # Freinés seulement (titre ou début du résumé).
 _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|percent\b)|\b(?:deals (?:on|for)|"
                           r"discount(?:s|ed)?|price (?:cut|hike)s?|"
-                          r"save \$\d+|worth (?:buying|it)|hands[- ]on)\b", re.I)
+                          r"save \$\d+|worth (?:buying|it)|hands[- ]on)\b|"
+                          # … et en français : un comparatif, un prix réduit, un prix qui tombe.
+                          r"\b(?:comparatif|à\s+prix\s+(?:réduit|mini))\b|"
+                          r"\b(?:tombe|tombent|chute|chutent)\s+à\s+\d[\d\s.,]*€", re.I)
 # Hors ligne éditoriale du compte (guerres, armement) : jamais montré à Claude.
 _MILITARY_RE = filters.MILITARY_RE
 WOW_BOOST = 1.6
