@@ -567,14 +567,24 @@ _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|perce
                           # « à 699 € au lieu de 899 € », « : 699 € (au lieu de 899 €) », en début de titre,
                           # ou avec un magasin, une promo, des soldes (seulement une baisse : voir
                           # _deal_hit). Jamais une économie racontée par l'actu : « Ce robot coûte 20 000 €
-                          # au lieu de 100 000 € », « détecté pour 50 € au lieu de 500 € ». Un magasin, une
-                          # promo ou des soldes nommés passent devant « pour » et « coûte » (« Les AirPods
-                          # pour 199 € au lieu de 279 € chez Amazon ») ; « chez » seulement devant un nom
-                          # propre (« chez Leclerc », pas « chez les patients »).
+                          # au lieu de 100 000 € », « détecté pour 50 € au lieu de 500 € ». « chez » seulement
+                          # devant un nom propre (« chez Leclerc », pas « chez les patients »). Un magasin ou
+                          # une promo dans le TITRE passe devant « pour » et « coûte » : _SHOP_TITLE_RE.
                           r"(?:^\s*|" + _NOT_A_RETURN + r"\bà\s+|:\s*)" + _WAS_PRICE + r"|"
                           r"^(?=[^\n]*?\b(?:amazon|fnac|cdiscount|boulanger|darty|promos?|promotions?|soldes|"
-                          r"black\s+friday|prix\s+cass\w+|bons?\s+plans?)\b)[^\n]*?" + _WHOLE_PRICE + _WAS_PRICE + r"|"
+                          r"black\s+friday|prix\s+cass\w+|bons?\s+plans?)\b)[^\n]*?" + _WHOLE_PRICE + _NOT_A_COST +
+                          _WAS_PRICE + r"|"
                           r"^(?=[^\n]*?\bchez\s+(?-i:[A-Z]))[^\n]*?" + _WHOLE_PRICE + _NOT_A_COST + _WAS_PRICE, re.I)
+# Un prix barré avec un magasin ou une promo dits dans le TITRE (jamais seulement dans le résumé) :
+# frein même après « pour » ou « coûte » (« Les AirPods Pro 3 pour 199 € au lieu de 279 € chez
+# Amazon », « Promo : la PS5 Pro coûte 599 € au lieu de 799 € chez Fnac »). Le magasin seulement
+# comme magasin (« chez / sur Amazon », « Amazon brade… ») : « Amazon livre ses colis pour 2 € au lieu
+# de 5 € » est une actu ; « une promotion d'ingénieurs » aussi (seuls « promo » et « en promotion »).
+_SHOPS = r"(?:amazon|fnac|cdiscount|boulanger|darty)"
+_SHOP_TITLE_RE = re.compile(
+    r"^(?=[^\n]*?(?:\b(?:promos?|en\s+promotion|soldes|black\s+friday|prix\s+cass\w+|bons?\s+plans?)\b|"
+    r"\b(?:chez|sur)\s+" + _SHOPS + r"\b|\b" + _SHOPS + r"\s+(?:brad|cass|baiss)\w*))[^\n]*?" +
+    _WHOLE_PRICE + _WAS_PRICE, re.I)
 # Un prix qui change : « passe de 279 à 199 € » (l'ancien, puis le nouveau) ; « (à) 699 € (au lieu
 # de 899 €) » (le nouveau, puis l'ancien).
 _PRICE_MOVE_RE = re.compile(r"\b(?:passe|passent|tombe|tombent|chute|chutent)\s+de\s+(\d[\d\s.,]*?)\s*(?:€\s*)?"
@@ -654,7 +664,7 @@ def audience_factor(item: NewsItem, french: bool | None = None) -> float:
     else:
         wow_s, ins_s = _wow(lead, french), bool(_INSIDER_RE.search(lead))
         factor = 1.0 if wow_s == ins_s else (WOW_BOOST if wow_s else INSIDER_SUMMARY_PENALTY)
-    if _deal_hit(_SHOPPING_RE, f"{title} {lead}"):
+    if _deal_hit(_SHOPPING_RE, f"{title} {lead}") or _deal_hit(_SHOP_TITLE_RE, title):
         factor *= SHOPPING_PENALTY
     return factor
 
