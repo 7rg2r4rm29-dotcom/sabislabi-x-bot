@@ -308,6 +308,13 @@ def is_pillar(item: NewsItem) -> bool:
     return any(PILLAR_RE.search(part.replace("’", "'")) for part in (title, lead))
 
 
+# Le nom d'un produit, majuscules respectées : des mots qui commencent par une majuscule (ou
+# « iPhone »), dont un numéro de modèle (« S26 », « M5 », « 27P2A », « Pixel 10 ») qui n'est ni une
+# année ni « Covid-19 ».
+_PRODUCT_WORD = r"(?:[A-Z][\w+-]*|i[A-Z][\w+-]*|\d[\w+-]*)"
+_PRODUCT_MODEL = r"(?!(?:19|20)\d\d\b)(?!Covid)(?:[A-Z][A-Za-z+-]*\d[\w+-]*|i[A-Z][A-Za-z+-]*\d[\w+-]*|\d[\w+-]*)"
+_PRODUCT_NAME = (r"(?-i:(?:" + _PRODUCT_WORD + r"\s+){0,6}" + _PRODUCT_MODEL + r"(?:\s+" + _PRODUCT_WORD +
+                 r"){0,4})")
 # Bons plans, guides d'achat, tests de produits : pas des histoires à raconter. Bloqués quand
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal
 # with OpenAI »), « goes on sale » (un lancement), « cheapest », « could save 34,000 lives »
@@ -324,13 +331,18 @@ _SHOPPING_BLOCK_RE = re.compile(
     r"\b(?:codes?\s+promo|en\s+promo(?:tion)?|prix\s+cass\w+|meilleur\s+prix|soldes|french\s+days|"
     r"guide\s+d['’]achat|notre\s+sélection|notre\s+(?:avis|test)\s+complet|bons\s+plans)\b|"
     r"^\s*bons?\s+plans?\b|\bbons?\s+plans?\s*:|"
-    # Test d'un produit : le titre COMMENCE par « Test », avec un modèle (un chiffre avant les
-    # deux-points : « Test du Pixel 10 Pro : … », « Test Samsung Galaxy S26 Ultra : … ») ou des mots
-    # d'avis (« notre avis », « verdict », « faut-il craquer ? »). « Test de Turing : … », « Test réussi
-    # pour Starship : … » ou « Test des robotaxis à Paris : … » sont des actus.
-    r"^\s*test\s:|^\s*test\s+(?:du|des|de|d['’])\b[^:]{0,100}?\d|^\s*test\b[^:]{0,100}?\d[^:]{0,100}?\s:|"
+    # Test d'un produit : le titre COMMENCE par « Test », puis seulement le nom d'un produit avec son
+    # numéro de modèle jusqu'aux deux-points ou à la fin (« Test du Pixel 10 Pro : … », « Test Samsung
+    # Galaxy S26 Ultra : … », « Test de l'iPhone 17 » ; après « Test : », un produit suffit : « TEST :
+    # Pixel 10 », « Test : le Galaxy Z Fold 8 est-il… »), ou des mots d'avis (« notre avis »,
+    # « verdict », « faut-il craquer ? », « on a essayé »). Un mot en minuscules (un verbe, « réussi »,
+    # « sur … », « robotaxi »), une année ou « de Turing » : c'est une actu (« Test du robotaxi de Tesla
+    # en 2026 : … », « Test de Turing réussi par GPT-5 : … »).
+    r"^\s*test\s*:\s*(?:(?:le|la|les|l['’])\s*)?" + _PRODUCT_NAME + r"(?![\w+-])|"
+    r"^\s*test\s+(?:(?:du|des|de\s+la|de\s+l['’]|de|d['’])\s*)?(?!Turing\b)" + _PRODUCT_NAME +
+    r"\s*(?::|[–—-]\s|$)|"
     r"^\s*test\b.{0,160}?\b(?:notre\s+avis|avis\s+complet|(?:notre|le)\s+verdict|faut-il\s+l['’]acheter|"
-    r"vaut-il|craquer)\b|"
+    r"vaut-il|craquer|on\s+a\s+(?:essayé|testé))\b|"
     # Une remise : « -30 % sur… », « -30 % chez… », « 30 % de remise » (jamais « 10-20 % »).
     r"^\s*[-−]\s?\d+\s?%|(?<![\d.,])[-−]\s?\d+(?:[.,]\d+)?\s?%\s+(?:sur|chez)\b|\b\d+\s?%\s+de\s+remise\b|"
     # « 30 % de réduction sur les AirPods » (mais « une réduction de 30 % des émissions » reste une

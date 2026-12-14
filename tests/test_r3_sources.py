@@ -232,3 +232,47 @@ def test_platform_audiences_are_not_lesson_stories(title):
 def test_a_creator_s_audience_is_a_lesson_story(title):
     assert sources.is_pillar(_item(title))
     assert _fr(title) == pytest.approx(sources.WOW_BOOST)
+
+
+# ---------------------------------------------------------------------------
+# 4. « Test … » : seulement le test d'un produit (un nom de modèle avant les deux-points) ou un avis
+# ---------------------------------------------------------------------------
+TEST_NEWS = [
+    "Test du robotaxi de Tesla en 2026 : ce qui change",
+    "Test du vaccin contre le Covid-19 : des résultats encourageants",
+    "Test de Turing réussi par GPT-5 : une première",
+    "Test réussi pour Starship en 2026 : la fusée revient se poser",
+    "Test des robotaxis Waymo à Paris dès 2027",
+    "Test de conduite autonome sur l'A7 : 300 km sans les mains",
+    "Test de l'IA de Google sur 1 000 médecins : elle fait mieux",
+    "Test de Turing 2 : une IA bluffe 70 % des gens",
+    "Test flight: SpaceX's Starship reaches orbit",
+    "Test : the new Pixel 10",
+]
+TEST_REVIEWS = [
+    "Test du Pixel 10 Pro : le meilleur Android ?",
+    "Test Samsung Galaxy S26 Ultra : notre avis complet",
+    "Test de l'iPhone 17 : une petite révolution",
+    "Test de l’iPhone 17 Air",
+    "Test du MacBook Air M5 : toujours plus fin",
+    f"Test du MacBook Air M5{NBSP}: toujours plus fin",
+    "Test de la Nintendo Switch 2 : une vraie réussite",
+    "Test Xiaomi Mijia Vacuum Cleaner 4 Max : un aspirateur-balai en manque de souffle",
+    "Test TCL 27P2A Pro-A : un moniteur Mini-Led 1440p 320 Hz réactif et ultra lumineux",
+    "TEST : Pixel 10",
+    "Test : le Galaxy Z Fold 8 est-il le meilleur pliable ?",
+    "Test des Meta Ray-Ban : faut-il craquer ?",
+]
+
+
+@pytest.mark.parametrize("title", TEST_NEWS)
+def test_test_titles_that_are_news_are_kept(settings, state, title):
+    assert _hub(settings, state)._blocked_reason(_item(title)) is None
+    assert sources.audience_factor(_item(title)) >= 1.0
+
+
+@pytest.mark.parametrize("title", TEST_REVIEWS)
+def test_product_reviews_are_dropped(settings, state, title):
+    reason = _hub(settings, state)._blocked_reason(_item(title))
+    assert reason and reason.startswith("bon plan")
+    assert sources.audience_factor(_item(title)) < 1.0
