@@ -454,6 +454,13 @@ _SHOPPING_BLOCK_RE = re.compile(
     r"\b(?:passe|passent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€\s+chez\b)", re.I)
 # Un prix écrit à la française : « 699 », « 1 099 », « 1.299 », « 489,99 ».
 _PRICE = r"(?:\d{1,3}(?:[\s.]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)"
+# Un prix barré : le nouveau prix, puis « au lieu de » l'ancien.
+_WAS_PRICE = _PRICE + r"\s*€\s*\(?\s*au\s+lieu\s+de\s+" + _PRICE + r"\s*€"
+# Un prix entier : pas la fin d'un autre nombre (« 000 » de « 20 000 »), mais « S26 699 € » oui.
+_WHOLE_PRICE = r"(?<![\w.,])(?<!(?<!\w)\d\s)(?<!(?<!\w)\d\d\s)(?<!(?<!\w)\d\d\d\s)"
+# … qui ne suit pas un coût (« coûte », « pour », « détecté », « fabriqué », « revient »).
+_NOT_A_COST = (r"(?<!coûte\s)(?<!coute\s)(?<!coûtent\s)(?<!coûtera\s)(?<!coûtait\s)(?<!pour\s)(?<!détecté\s)"
+               r"(?<!détectée\s)(?<!fabriqué\s)(?<!fabriquée\s)(?<!revient\s)")
 # Freinés seulement (titre ou début du résumé).
 _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|percent\b)|\b(?:deals (?:on|for)|"
                           r"discount(?:s|ed)?|price (?:cut|hike)s?|"
@@ -461,9 +468,13 @@ _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|perce
                           # … et en français : un comparatif, un prix réduit, un prix qui tombe.
                           r"\b(?:comparatif|à\s+prix\s+(?:réduit|mini))\b|"
                           r"\b(?:tombe|tombent|chute|chutent)\s+à\s+\d[\d\s.,]*€|"
-                          # « à 699 € au lieu de 899 € », « 699 € (au lieu de 899 €) » (seulement une
-                          # baisse : voir _deal_hit).
-                          r"(?<![\w.,])" + _PRICE + r"\s*€\s*\(?\s*au\s+lieu\s+de\s+" + _PRICE + r"\s*€", re.I)
+                          # « à 699 € au lieu de 899 € », « : 699 € (au lieu de 899 €) », en début de titre,
+                          # ou avec un magasin, une promo, des soldes (seulement une baisse : voir
+                          # _deal_hit). Jamais une économie racontée par l'actu : « Ce robot coûte 20 000 €
+                          # au lieu de 100 000 € », « détecté pour 50 € au lieu de 500 € ».
+                          r"(?:^\s*|(?<!revient\s)(?<!reviendra\s)\bà\s+|:\s*)" + _WAS_PRICE + r"|"
+                          r"^(?=[^\n]*?\b(?:chez|amazon|fnac|cdiscount|boulanger|darty|promos?|promotions?|soldes|"
+                          r"black\s+friday|prix\s+cass\w+)\b)[^\n]*?" + _WHOLE_PRICE + _NOT_A_COST + _WAS_PRICE, re.I)
 # Un prix qui change : « passe de 279 à 199 € » (l'ancien, puis le nouveau) ; « (à) 699 € (au lieu
 # de 899 €) » (le nouveau, puis l'ancien).
 _PRICE_MOVE_RE = re.compile(r"\b(?:passe|passent|tombe|tombent|chute|chutent)\s+de\s+(\d[\d\s.,]*?)\s*(?:€\s*)?"

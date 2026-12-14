@@ -235,3 +235,39 @@ def test_test_headlines_are_kept_on_both_accounts(settings, state, title, lang):
 def test_test_reviews_are_still_dropped(settings, state, title):
     reason = _hub(settings, state)._blocked_reason(_item(title))
     assert reason and reason.startswith("bon plan")
+
+
+# ---------------------------------------------------------------------------
+# 6. Un prix barré : après « à », « : », en début de titre ou avec un magasin ; jamais une économie
+#    racontée par l'actu (« coûte 20 000 € au lieu de 100 000 € »)
+# ---------------------------------------------------------------------------
+COST_NEWS = [
+    "Ce robot coûte 20 000 € au lieu de 100 000 € pour un humanoïde classique",
+    "Grâce à l'IA, ce cancer est détecté pour 50 € au lieu de 500 €",
+    "Ce bras robotique fabriqué pour 300 € au lieu de 3 000 €",
+    "La batterie revient à 80 € au lieu de 120 € par voiture",
+    "Chez Renault, la batterie coûtera 5 000 € au lieu de 8 000 €",
+    "Ce test sanguin coûtait 900 € au lieu de 90 € il y a dix ans",
+]
+WAS_PRICE_DEALS = [
+    "699 € au lieu de 899 € : le Galaxy S26 baisse enfin",
+    "Le Galaxy S26 699 € au lieu de 899 € chez Amazon",
+    "Promo Fnac, le casque Sony WH-1000XM6 299 € au lieu de 399 €",
+    "Les AirPods Pro 199 € au lieu de 279 € chez Darty",
+    "Le Galaxy S26 est à 699 € (au lieu de 899 €)",
+]
+
+
+@pytest.mark.parametrize("title", COST_NEWS)
+def test_a_cost_in_the_news_is_not_a_deal(title):
+    assert sources._deal_hit(sources._SHOPPING_RE, title) is None
+
+
+def test_cost_news_keeps_its_score():
+    assert _fr(COST_NEWS[0]) == pytest.approx(sources.WOW_BOOST)
+    assert _fr(COST_NEWS[1]) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("title", WAS_PRICE_DEALS)
+def test_a_was_price_in_a_deal_is_penalised(title):
+    assert sources._deal_hit(sources._SHOPPING_RE, title)
