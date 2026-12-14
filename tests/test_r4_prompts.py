@@ -200,3 +200,22 @@ def test_media_checks_carry_the_owner_s_list(name, word):
 def test_media_checks_keep_their_old_list():
     for word in ("violence", "weapons", "the military", "the police", "alcohol", "gambling", "nudity", "crypto"):
         assert word in wmod._MEDIA_RULES
+
+
+# ---------------------------------------------------------------------------
+# P4 : le juge des threads, sujets ouverts : la liste du propriétaire, pas « la politique »
+# ---------------------------------------------------------------------------
+_JUDGE_OLD = "Any mention of crypto, trading or politics disqualifies a candidate."
+
+
+def test_open_judge_uses_the_owner_s_list():
+    judge = wmod._FRENCH_OPEN_SET["JUDGE_SYSTEM_PROMPT"]
+    assert _JUDGE_OLD not in judge
+    for word in ("sexual content", "gambling", "alcohol", "pork", "drugs", "astrology", "interest-based",
+                 "suicide", "sexual violence", "trading tip"):
+        assert word in judge
+
+
+def test_closed_and_english_judges_unchanged():
+    assert _JUDGE_OLD in wmod._FRENCH_SET["JUDGE_SYSTEM_PROMPT"]
+    assert _JUDGE_OLD in wmod.JUDGE_SYSTEM_PROMPT

@@ -1042,15 +1042,25 @@ _DEATH_RULE = ("- A story that cannot be told without saying that somebody died 
                "The post would have to say it, and this account never does.\n")
 
 
+# Le juge des threads écartait toute mention de politique ou de crypto : avec les sujets ouverts, ce
+# sont la liste du propriétaire, les deux interdits de toujours et les conseils de trading.
+_JUDGE_TRUST_CLOSED = "Any mention of crypto, trading or politics disqualifies a candidate."
+_JUDGE_TRUST_OPEN = ("Disqualified: sexual content, gambling or betting, alcohol, pork, drugs, astrology, "
+                     "interest-based credit, suicide or sexual violence, a trading tip or a coin to buy, a call to "
+                     "vote or to act. Politics, world events and crypto told as sober news are allowed.")
+
+
 def _open_topics(prompt: str) -> str:
     return prompt.replace(OFF_LIMITS_FR, FR.OFF_LIMITS_OPEN).replace(_DEATH_RULE, "") \
-        .replace(FR.STRATEGY_OFF_LIMITS_CLOSED, FR.STRATEGY_OFF_LIMITS_OPEN)
+        .replace(FR.STRATEGY_OFF_LIMITS_CLOSED, FR.STRATEGY_OFF_LIMITS_OPEN) \
+        .replace(_JUDGE_TRUST_CLOSED, _JUDGE_TRUST_OPEN)
 
 
 for _name in ("SYSTEM_PROMPT", "THREAD_SYSTEM_PROMPT", "EDITOR_PROMPT", "EXPLAINER_PROMPT"):
     if OFF_LIMITS_FR not in _FRENCH_SET[_name]:
         raise ValueError(f"liste des sujets interdits introuvable dans {_name}")
-if _DEATH_RULE not in EDITOR_PROMPT_FR or FR.STRATEGY_OFF_LIMITS_CLOSED not in STRATEGY_PROMPT_FR:
+if _DEATH_RULE not in EDITOR_PROMPT_FR or FR.STRATEGY_OFF_LIMITS_CLOSED not in STRATEGY_PROMPT_FR \
+        or _JUDGE_TRUST_CLOSED not in JUDGE_SYSTEM_PROMPT_FR:
     raise ValueError("consigne à adapter introuvable (sujets ouverts)")
 _FRENCH_OPEN_SET = {name: (_open_topics(text) if isinstance(text, str) else text) for name, text in _FRENCH_SET.items()}
 _FRENCH_OPEN_SET["FACTCHECK_PROMPT"] = _swap(
