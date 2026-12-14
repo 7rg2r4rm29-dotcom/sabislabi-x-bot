@@ -730,25 +730,33 @@ def run_preview(settings, raw_kinds: str = PREVIEW_DEFAULT, state_path=None, *, 
             items = []
         out(f"=== Aperçu : {len(items)} actus lues, {len(kinds)} post(s) à rédiger — RIEN n'est publié ===")
         notes = [str(n.get("text")) for n in state.active_notes() if n.get("text")]
-        editor = ""
+        an = None
         try:   # comme le bot en marche : les notes de performance (copie de l'état, aucun appel à X)
             from .analytics import Analytics
             an = Analytics(settings, state, None, None)
             perf = an.performance_notes() or ""
             perf = "\n".join(p for p in (perf, an.style_notes() or "") if p)
-            editor = an.editor_notes() or ""
         except Exception:  # noqa: BLE001
             perf = ""
-        trends_b = ""
+        trend_watch = None
         if settings.trends_enabled:
-            try:   # … et les tendances du jour (lecture gratuite)
+            try:   # … les tendances du jour (lecture gratuite)
                 from .trends import TrendWatch
-                trends_b = TrendWatch(settings, state).block()
+                trend_watch = TrendWatch(settings, state)
             except Exception:  # noqa: BLE001
-                trends_b = ""
+                trend_watch = None
+        strategist = None
+        if getattr(settings, "strategy_enabled", False):
+            try:   # … et les consignes de l'agent d'analyse en vigueur (lues, jamais refaites ici)
+                from .strategy import Strategist
+                strategist = Strategist(settings, state, an, writer, trends=trend_watch)
+            except Exception:  # noqa: BLE001
+                strategist = None
+        # Le même contexte que le bot en service, dans le même ordre, avec la même limite.
+        from .writer import gather_editor_context
         setter = getattr(writer, "set_editor_context", None)
         if callable(setter):
-            setter("\n\n".join(b for b in (editor, trends_b) if b))
+            setter(gather_editor_context(an, trend_watch, strategist))
         done = 0
         from . import french
         from .scheduler import NEWS_PER_POST, NEWS_PER_THREAD, WEEKLY_RECAP_WEEKDAYS, Bot, news_hours

@@ -359,7 +359,8 @@ def test_context_gives_momentum_except_to_test_posts(settings, state, budget, pa
     ctx = bot.writer.contexts[-1]
     assert ("TAKING OFF RIGHT NOW: robots" in ctx) is shown
     if shown:
-        assert ctx.index("WHAT WORKS") < ctx.index("TAKING OFF") < ctx.index("TRENDING TODAY")
+        # Ordre des priorités (relecture du 14/12/2026) : ce qui décolle, puis ce qui marche, puis les tendances.
+        assert ctx.index("TAKING OFF") < ctx.index("WHAT WORKS") < ctx.index("TRENDING TODAY")
 
 
 def test_context_survives_a_failing_momentum(settings, state, budget, parts):

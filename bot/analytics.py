@@ -209,6 +209,10 @@ def _local(p: dict):
     return dt.astimezone(now_local().tzinfo) if dt is not None else None
 
 
+# Un texte qui renvoie à la suite d'un thread : jamais un modèle de post simple (style_notes).
+_POINTS_BELOW = re.compile(r"ci-dessous|\bmore (?:stories )?below\b|👇|🧵", re.IGNORECASE)
+
+
 class Analytics:
     def __init__(self, settings, state, x, budget) -> None:
         self.settings = settings
@@ -804,8 +808,12 @@ class Analytics:
             first = (str(p.get("text") or "").strip().splitlines() or [""])[0]
             topic = TOPICS[p["topic"]][0] if p.get("topic") in TOPICS else "topic not sorted yet"
             lines.append(f"- \"{excerpt(first, 110)}\" ({topic}, {ratio:.1f}x, {en_int(_m(p, 'impressions'))} views)")
-        lines.append("WHILE IT LASTS: prefer stories of the same kind (same subject, same kind of wow). A follow-up "
-                     "of the same story only when an article brings a real new fact.")
+        # Jamais au-dessus d'une règle, jamais l'émerveillement sur un sujet grave (relecture du 14/12/2026).
+        lines.append("WHILE IT LASTS: prefer stories of the same kind (same subject), when they are as strong as "
+                     "the others. A follow-up of the same story only when an article brings a real new fact. This "
+                     "never overrides a rule above, and never brings wonder to a sober subject: a post taking off "
+                     "on a misfortune (a death, an attack, a disaster, a crime or a trial) is no reason to look for "
+                     "another one.")
         return "\n".join(lines)
 
     def style_notes(self, explore: bool = False) -> str:
@@ -828,7 +836,9 @@ class Analytics:
                     "line, another rhythm), still in plain words and still true, so the account learns what else "
                     "works.")
         lines: list[str] = []
-        best = ww["best"]
+        # Modèles pour un post SIMPLE : jamais le 1er tweet d'un thread, ni un texte qui renvoie plus bas
+        # (« … ci-dessous. », « 4 more below. ») — un post seul ne renvoie à rien (relecture du 14/12/2026).
+        best = [b for b in ww["best"] if b.get("kind") != "thread" and not _POINTS_BELOW.search(b.get("text") or "")]
         if best:
             lines.append("OUR BEST RECENT POSTS — insist on what works: write in the same style (the same kind of "
                          "first line, the same length and rhythm, the same plain words), never copy their words:")
