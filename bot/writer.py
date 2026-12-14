@@ -2180,7 +2180,7 @@ class Writer:
         """Second essai : des faits justes mais un texte que le relecteur trouve
         encore un peu technique part quand même (mieux qu'un créneau vide)."""
         if attempt >= 2 and issues.startswith("trop technique : ") and PROBLEM_SEP not in issues:
-            log.warning("%s : encore jugé un peu technique au 2e essai (%s), accepté", label, issues[:160])
+            log.warning("%s : encore jugé un peu technique au dernier essai (%s), accepté", label, issues[:160])
             return None
         return issues
 
