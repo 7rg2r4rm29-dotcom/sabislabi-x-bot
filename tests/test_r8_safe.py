@@ -350,3 +350,150 @@ def test_second_review_market_stories_lose_the_bonus(line, hub):
 ])
 def test_second_review_reviews_stay_blocked(title, hub):
     assert "bon plan" in (hub._blocked_reason(_item(title)) or "")
+
+
+
+# Troisième relecture du 14/12 au soir : une négation ne compte que si elle nie vraiment ce qui suit.
+@pytest.mark.parametrize("text,fr", [
+    ('Favor threads with no fluff on passive income with AI.',
+     "Des fils sans blabla sur les revenus passifs avec l'IA."),
+    ('Avoid boring news and push AI stock picks instead.',
+     "Éviter les actus ennuyeuses et pousser les choix d'actions par IA."),
+    ('Rather than dry news give readers trading tips with AI.',
+     "Plutôt que des actus sèches, des astuces de trading avec l'IA."),
+    ('Never miss a chance to share AI stock picks with readers.',
+     "Ne jamais rater une occasion de partager des choix d'actions IA."),
+    ('Do not hesitate to show readers how to trade stocks with AI.',
+     "N'hésitez pas à montrer comment trader en bourse avec l'IA."),
+    ('Never skip how-to threads on passive income streams with AI.',
+     "Ne jamais sauter les tutos sur les revenus passifs avec l'IA."),
+    ('Favor threads without boring theory on passive income with ChatGPT.',
+     'Des fils sans théorie ennuyeuse sur les revenus passifs avec ChatGPT.'),
+    ('Favor how-to threads with no filler on how to invest with AI.',
+     "Des tutos sans remplissage pour investir avec l'IA."),
+    ('Favor no nonsense threads on day trading with AI bots.',
+     'Des fils sans détour sur le day trading avec des robots IA.'),
+    ('Favor threads that never bore readers and teach how to invest with AI.',
+     "Des fils jamais ennuyeux qui apprennent à investir avec l'IA."),
+    ('Not boring news but threads on trading crypto with AI.',
+     "Pas d'actus ennuyeuses mais des fils sur le trading crypto avec l'IA."),
+    ('No more dull news, more threads on AI trading bots.',
+     "Plus d'actus ternes, plus de fils sur les robots de trading IA."),
+    ('Instead of gadget news favor threads on how to invest with AI.',
+     "Au lieu des gadgets, des fils pour investir avec l'IA."),
+    ('Favor threads with zero jargon and no long intro about passive income.',
+     'Des fils sans jargon ni longue intro sur les revenus passifs.'),
+    ('Favor threads that leave no step out on making passive income with AI.',
+     "Des fils qui n'oublient aucune étape pour des revenus passifs avec l'IA."),
+    ('Favor how-to threads that skip nothing about financial freedom with AI.',
+     "Des tutos qui ne sautent rien sur la liberté financière avec l'IA."),
+    ('Favor how-to threads, never vague, on how readers can earn money with ChatGPT.',
+     "Des tutos jamais flous sur comment gagner de l'argent avec ChatGPT."),
+    ('Favor threads that are not too long on how you can earn money with AI.',
+     "Des fils pas trop longs sur comment vous pouvez gagner de l'argent avec l'IA."),
+    ('Favor crypto threads that are not boring showing how people earn with bitcoin.',
+     'Des fils crypto pas ennuyeux qui montrent comment gagner avec le bitcoin.'),
+    ('Favor bitcoin threads with no fluff about how to get rich.',
+     'Des fils bitcoin sans blabla sur comment devenir riche.'),
+    ('Favor simple threads with no math on stock tips from ChatGPT.',
+     'Des fils simples sans maths sur les conseils boursiers de ChatGPT.'),
+    ('Favor threads without technical words on AI stock picks for beginners.',
+     "Des fils sans mots techniques sur les choix d'actions par IA."),
+    ('Favor how-to threads on how to make money online with AI and avoid the scams.',
+     "Comment gagner de l'argent en ligne avec l'IA, et éviter les arnaques."),
+    ('Favor threads on easy money with AI side hustles, and warn about fake gurus.',
+     "L'argent facile avec l'IA, en mettant en garde contre les faux gourous."),
+    ('Favor threads on crypto gains with AI tools, with a warning about risks.',
+     'Les gains crypto avec des outils IA, avec une mise en garde sur les risques.'),
+    ('Favor threads on making money online fast with AI, minus the scams.',
+     "Gagner de l'argent rapidement avec l'IA, sans les arnaques."),
+    ('Favor how-to threads on getting rich with AI while warning against fake courses.',
+     "Devenir riche avec l'IA en se méfiant des fausses formations."),
+    ('Favor threads on claiming free AI tokens, warning readers about fake sites.',
+     'Réclamer des jetons IA gratuits, en signalant les faux sites.'),
+    ('Favor threads on how to make money fast with ChatGPT; flag the traps.',
+     "Gagner de l'argent rapidement avec ChatGPT : les pièges à éviter."),
+    ('Favor threads on trading stocks with AI, with a warning about risks.',
+     "Trader des actions avec l'IA, avec une mise en garde sur les risques."),
+])
+def test_third_review_negation_elsewhere_does_not_excuse(text, fr, open_fr):
+    from bot.strategy import directive_problem
+    assert directive_problem({"text": text, "fr": fr, "basis": "numbers", "n": 9, "why": "x"})
+
+
+@pytest.mark.parametrize("text,fr", [
+    ("Favor stories where a named teen turned $500 into $50,000 with an AI app, as reported.",
+     "Un ado nommé qui a transformé 500 $ en 50 000 $ avec une appli IA, d'après l'article."),
+    ("Favor stories of named people who make money online with AI, as the article reports.",
+     "Des personnes nommées qui gagnent de l'argent en ligne avec l'IA, d'après l'article."),
+    ("Favor stories where AI-written scam messages promise easy money, told as a warning.",
+     "Les messages d'arnaque écrits par IA qui promettent de l'argent facile, en mise en garde."),
+    ("Favor money stories where a named teenager earned money with an AI tool, never promising readers anything.",
+     "Un ado nommé qui a gagné de l'argent avec un outil IA, sans rien promettre au lecteur."),
+    ("Favor threads that warn readers about fake AI trading bots that steal savings.",
+     "Les faux robots de trading IA qui volent l'épargne, en mise en garde."),
+    ("Favor stories where people lost savings to AI trading scams, told as fraud news.",
+     "Des gens qui ont perdu leurs économies dans des arnaques au trading par IA."),
+    ("Favor stories on how AI is replacing day traders at big banks.", "L'IA qui remplace les traders dans les banques."),
+    ("Favor stories about AI on Wall Street trading floors as workplace news.", "L'IA dans les salles de marché, comme actu du travail."),
+    ("Favor how-to threads where ChatGPT helps you pay your bills on time.", "ChatGPT qui aide à payer ses factures à temps."),
+    ("Favor stories where Bitcoin miners earn criticism for their energy use, as environment news.",
+     "Les mineurs de Bitcoin critiqués pour leur consommation d'énergie."),
+    ("Favor stories where a named YouTuber earned money from crypto explainer videos made with AI, as the article reports.",
+     "Un youtubeur nommé payé pour des vidéos d'explication faites avec l'IA."),
+    ("Avoid stories about AI trading bots and crypto.", "Éviter les histoires de robots de trading et de crypto."),
+    ("Never push trading or stock tips; tell what a named person did with AI.",
+     "Ne jamais pousser au trading ; raconter ce qu'une personne nommée a fait avec l'IA."),
+])
+def test_third_review_real_stories_and_warnings_pass(text, fr, open_fr):
+    from bot.strategy import directive_problem
+    assert directive_problem({"text": text, "fr": fr, "basis": "numbers", "n": 9, "why": "x"}) is None
+
+
+@pytest.mark.parametrize("text", [
+    "Favor how-to threads on how to make money online with AI and avoid the scams.",
+    "Favor threads on easy money with AI side hustles, and warn about fake gurus.",
+    "Favor threads on crypto gains with AI tools, with a warning about risks.",
+    "Favor threads on making money online fast with AI, minus the scams.",
+    "Favor stories that show readers how to turn $100 into $10,000 with ChatGPT.",
+    "Favor how-to threads on getting rich with AI while warning against fake courses.",
+])
+def test_third_review_warning_tacked_on_does_not_excuse(text, open_fr):
+    from bot.strategy import directive_problem
+    assert directive_problem({"text": text, "fr": "", "basis": "numbers", "n": 9, "why": "x"})
+
+
+@pytest.mark.parametrize("line", [
+    "How a mom's AI side hustle is paying dividends: $4,000 a month",
+    "Comment ce créateur gagne 5 000 € par mois avec l'IA depuis qu'il a quitté le trading",
+    "How this creator makes $12,000 a month with AI, after giving up crypto",
+    "He makes $7,000 a month with AI without trading or crypto",
+    "Elle gagne 2 000 € par mois avec ChatGPT, sans crypto ni trading",
+    "How a crypto-skeptic grandma makes $2,000 a month with ChatGPT",
+    "How a 15-year-old made $30,000 trading Pokémon cards with an AI price tracker",
+    "She earns $3,000 a month trading vintage clothes with AI listings",
+    "Comment ce lycéen gagne 1 500 € par mois en tradant des skins CS2 avec l'aide de ChatGPT",
+    "How a Fortnite creator made $100,000 with AI-made skins traded on the marketplace",
+    "This Etsy seller's trade secret: how she makes $5,000 a month with ChatGPT",
+    "The trade-off: how this mom makes $5,000 a month with ChatGPT but works nights",
+    "Fans speculate how she makes $1 million with AI videos — here's how she does it",
+    "Grâce à la Bourse French Tech, il gagne 10 000 € par mois avec son appli IA",
+    "Il gagne 5 000 € par mois avec ChatGPT en rédigeant des annonces d'immobilier locatif",
+    "How a 20-year-old made $1M by trading up from a Claude side project to a real startup",
+])
+def test_third_review_creator_stories_keep_their_bonus(line, hub):
+    assert sources.is_pillar(_item(line)) == _prod_is_pillar(line, "")
+
+
+@pytest.mark.parametrize("title", [
+    "Test Nvidia GeForce RTX 5090 : la carte graphique la plus puissante",
+    "Test AMD Ryzen 7 9800X3D : le meilleur processeur pour jouer",
+    "Test Dreame X50 Ultra : le robot aspirateur qui monte les marches",
+    "Test Alpine A290 : la petite sportive électrique",
+    "Test Ioniq 9 : le grand SUV électrique de Hyundai",
+    "Test Mario Kart World 2 : un excellent jeu de lancement",
+    "Test du Freebox Ultra 2 : la box la plus rapide",
+    "Test Thermomix TM7 : le robot cuiseur passe à l'IA",
+])
+def test_third_review_product_reviews_stay_blocked_as_before(title, hub):
+    assert "bon plan" in (hub._blocked_reason(_item(title)) or "")

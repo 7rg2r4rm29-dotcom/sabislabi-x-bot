@@ -399,19 +399,32 @@ _PILLAR_TROUBLE_RE = re.compile(
 # achetant des ETF ») : le compte raconte ce qu'une personne a gagné AVEC l'IA, jamais en investissant
 # ni en spéculant (limite dite au propriétaire le 03/12/2026). Ce test ne fait que retirer un bonus.
 _PILLAR_MARKET_RE = re.compile(
-    r"(?i)(?<!insider\s)\btrading\b(?![\s-]+cards?\b|\s+(?:firms?|compan(?:y|ies)|desks?|his|her|their|my|our|your)\b)|"
+    r"(?i)(?<!insider\s)\btrading\b(?![\s-]+cards?\b|\s+(?:firms?|compan(?:y|ies)|desks?|his|her|their|my|our|your|"
+    r"secrets?|floors?|up)\b|\s+(?:[\w'-]+\s+){0,2}?(?:cards?|cartes?|Pok[ée]mon|skins?|items?|objets?|sneakers?|baskets|clothes|vêtements|"
+    r"fringues|shifts?|lunch|stickers?|figurines?|jouets?|toys?|vinyles?|vinyls?|LEGO|games?|jeux|books?|livres?|"
+    r"collectibles?|vintage)\b)|"
+    r"(?<!fair\s)(?<!free\s)(?<!skins\s)(?<!items\s)(?<!cards\s)(?<!sneakers\s)"
     r"\btrad(?:ant|ent|ez|ons|é|ée|ées|és|er|ers|e|es|ed)\b"
-    r"(?!\s+(?:wars?|shows?|schools?|deals?|unions?|fairs?|his|her|their|my|our|your|it|them)\b|-in\b)|\bsp[ée]cul\w*\b(?!\s+(?:fiction|design|novels?|thrillers?|horror|romans?))|\bETFs?\b|"
+    r"(?!\s+(?:wars?|shows?|schools?|deals?|unions?|fairs?|his|her|their|my|our|your|it|them|secrets?|routes?|"
+    r"groups?|marks?)\b|-in\b|-offs?\b|\s+(?:[\w'-]+\s+){0,2}?(?:cards?|cartes?|Pok[ée]mon|skins?|items?|objets?|sneakers?|baskets|clothes|vêtements|"
+    r"fringues|shifts?|lunch|stickers?|figurines?|jouets?|toys?|vinyles?|vinyls?|LEGO|games?|jeux|books?|livres?|"
+    r"collectibles?|vintage)\b)|"
+    # Spéculer en bourse, pas « Fans speculate how… », « les spéculations vont bon train », « speculative fiction ».
+    r"\ben\s+spéculant\b|\bspéculer\b|\bsp[ée]cul\w*\s+(?:sur|on|in|en)\s+(?:les\s+|des\s+|la\s+|le\s+|l'|the\s+)?"
+    r"(?:actions?|cryptos?\w*|bitcoins?|stocks?|shares|marchés?|markets?|bourse|memecoins?|NFTs?|options|immobilier|"
+    r"real\s+estate)\b|\bspeculative\s+(?:trading|bets?|stocks?|assets?|investments?)\b|"
+    r"\bspéculati(?:on|ve|f)s?\s+(?:financière|boursière|immobilière)s?\b|\bETFs?\b|"
     r"(?<!listed\s)(?<!cotée\s)(?<!coté\s)\b(?:sur|on)\s+(?:le\s+|the\s+)?Nasdaq\b|"
-    r"\bmarchés?\s+financiers?\b|\bforex\b|(?<!pays\s)(?<!paid\s)(?<!pay\s)\bdividend\w*|\bmeme\s?coins?\b|\bNFTs?\b|\bcrypto(?!graph)(?![\s-]*(?:free|curious)\b)\w*|\bbitcoins?\b|"
-    r"\bethereum\b|\baltcoins?\b|\ben\s+bourse\b|\b(?:à|sur)\s+la\s+bourse\b(?!\s+(?:du\s+travail|d'études|de\s+l'emploi|aux\s+\w+))|\bactions?\s+(?:en\s+bourse|de\s+(?:la\s+)?bourse|d'entreprises?|"
+    r"\bmarchés?\s+financiers?\b|\bforex\b|(?<!pays\s)(?<!paid\s)(?<!pay\s)(?<!paying\s)\bdividend\w*|\bmeme\s?coins?\b|\bNFTs?\b|\bcrypto(?!graph)(?![\s-]*(?:free|curious|skeptic\w*|sceptique\w*)\b)\w*|\bbitcoins?\b|"
+    r"\bethereum\b|\baltcoins?\b|(?<!entre\s)(?<!entré\s)(?<!entrée\s)(?<!introduite\s)(?<!introduit\s)(?<!cotée\s)(?<!coté\s)(?<!cotés\s)(?<!cotées\s)\ben\s+bourse\b|\b(?:à|sur)\s+la\s+bourse\b(?!\s+(?:du\s+travail|d'études|de\s+l'emploi|aux\s+\w+|French\s+Tech|Erasmus|de\s+Commerce|d'échange|CROUS|au\s+mérite|de\s+la\s+Ville))|\bactions?\s+(?:en\s+bourse|de\s+(?:la\s+)?bourse|d'entreprises?|"
     r"de\s+sociétés?|Nvidia|Tesla|Apple|Microsoft|Google|Alphabet|Amazon|Meta|Palantir|AMD)\b|"
     r"\bstock\s+(?:market|picks?|trading|portfolio|tips?|boom)\b|\bpenny\s+stocks?\b|\b(?:AI|IA)\s+stocks\b(?!\s+(?:photos?|images?|footage|videos?))|"
     r"\bbulle\s+(?:financière|spéculative)\b|"
     r"\b(?:buy|buys|bought|buying|pick|picks|picked|picking)(?!\s+up\b)\s+(?:\w+\s+)?(?:stocks|shares)\b|"
     r"\b(?:Nvidia|Tesla|Apple|Palantir|AMD|Microsoft|Amazon|Alphabet|Meta)\s+stocks?\b|\bstock\s+predictions?\b|"
     r"\b(?:jouant|jouer|joue|trad\w*)\s+(?:aux|des)\s+options\b|\btrading\s+options\b|\bhedge\s+funds?\s+(?:strateg\w*|tricks?|tips?|secrets?)\b|\b(?:AI|IA)\s+hedge\s+funds?\b|"
-    r"\bportefeuilles?\s+d'actions\b|\bRobinhood\b|\bBinance\b|\bCoinbase\b|\beToro\b|\bimmobilier\s+locatif\b|"
+    r"\bportefeuilles?\s+d'actions\b|\bRobinhood\b|\bBinance\b|\bCoinbase\b|\beToro\b|"
+    r"\b(?:invest\w*|achet\w*|placements?|revenus?|grâce\s+à|dans|via)\s+(?:l'\s*)?immobilier\s+locatif\b|"
     r"\breal[- ]estate\s+invest\w*|\binvest\w*\s+(?:in|dans)\s+(?:real\s+estate|l'immobilier)\b|"
     r"\b(?:buy|buys|bought|buying|achet\w*)\s+(?:des\s+actions\s+)?(?:Nvidia|Tesla|Palantir|AMD|bitcoins?|ethereum)\b|"
     r"\binvest\w*\s+(?:en\s+bourse|dans\s+(?:des|les)\s+(?:actions|cryptos?|bitcoins?)|in\s+(?:stocks|shares|crypto\w*|"
@@ -419,10 +432,27 @@ _PILLAR_MARKET_RE = re.compile(
     r"\bmis(?:ant|é|ée|er)\s+sur\s+(?:les\s+|des\s+|le\s+)?(?:meme\s?coins?|cryptos?|actions|bitcoins?)\b")
 
 
+# Le marché quitté ou écarté : « depuis qu'il a quitté le trading », « after giving up crypto », « without
+# trading or crypto », « sans crypto ni trading », « ex-trader ». L'argent vient alors de l'IA.
+_MARKET_EXIT_RE = re.compile(
+    r"(?i)(?:\b(?:sans|ni|without|no|not|never|nor|quit\w*|quitt\w*|left|leaving|gave\s+up|giving\s+up|give\s+up|"
+    r"abandon\w*|lâch\w*|former|ancien\w*|instead\s+of|plutôt\s+que|au\s+lieu\s+d[eu']?)\s+"
+    r"(?:(?:le|la|les|l'|du|de|des|d'|the|a|an|his|her|their|son|sa|ses|leur|leurs|or|ou|ni|nor|and|et|trading|"
+    r"crypto\w*|bourse|stocks?|forex)\s*){0,3}|\bex-)$")
+
+
+def _market_story(text: str) -> bool:
+    """Vrai si ce texte parle de gagner sur les marchés (trading, bourse, crypto, placements)."""
+    for m in _PILLAR_MARKET_RE.finditer(text):
+        if not _MARKET_EXIT_RE.search(text[max(0, m.start() - 60):m.start()]):
+            return True
+    return False
+
+
 def _pillar_in(text: str) -> bool:
     """Vrai si ce texte (un titre, ou le début d'un résumé) raconte le second pilier."""
     text = (text or "").replace("’", "'")
-    if _PILLAR_MARKET_RE.search(text):
+    if _market_story(text):
         return False
     if _PILLAR_HOWTO_RE.search(text) and not _HOWTO_VETO_RE.search(text):
         return True
@@ -468,6 +498,15 @@ _REVIEW_KIND = (r"(?:smartphones?|téléphones?|téléviseurs?|casques?|écouteu
 _REVIEW_SIGNAL = (r"(?=[^\n]*?" + _REVIEW_WORDS + r"|[^:\n]*?\b" + _REVIEW_KIND +
                   r"|[^:\n]*:\s*(?:(?:le|la|l['’]|un|une)\s*)?(?:(?:meilleure?|nouveaux?|nouvelles?|petite?|robot)\s+)?" +
                   _REVIEW_KIND + r")")
+# Ce qu'on « teste » dans une actu : un lanceur, un vaccin, un implant, un modèle d'IA (« Test Ariane 6 : le
+# lanceur réussit son vol », « Test Covid 19 : … », « Test : GPT-5 passes the bar exam »). Tout autre
+# « Test X : » reste écarté, comme avant.
+_NEWS_TEST = (r"\s*test\s*(?::\s*)?(?:(?:du|des|de\s+la|de\s+l['’]|de|d['’]|le|la|les|l['’])\s*)?"
+              r"(?i:Ariane|Starship|Super\s+Heavy|New\s+Glenn|Falcon|Vega|Soyouz|Longue\s+Marche|fusée|lanceur|moteur|"
+              r"vol\b|SLS|Artemis|Orion|Starliner|Covid|PCR|antigéni|dépistage|vaccin|sanguin|ADN|DNA|grossesse|Moderna|"
+              r"Pfizer|BioNTech|Sanofi|ARNm|mRNA|Neuralink|Synchron|implant|QI\b|IQ\b|PISA|GPT|ChatGPT|Gemini|Claude|"
+              r"Grok|Llama|Mistral|DeepSeek|Sora|Veo|IA\b|AI\b|intelligence\s+artificielle|robotaxi|Waymo|conduite)")
+_TEST_GATE = r"^(?:" + _REVIEW_SIGNAL + r"|(?!" + _NEWS_TEST + r"))"
 # Bons plans, guides d'achat, tests de produits : pas des histoires à raconter. Bloqués quand
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal
 # with OpenAI »), « goes on sale » (un lancement), « cheapest », « could save 34,000 lives »
@@ -491,13 +530,13 @@ _SHOPPING_BLOCK_RE = re.compile(
     # « verdict », « faut-il craquer ? », « on a essayé »). Un mot en minuscules (un verbe, « réussi »,
     # « sur … », « robotaxi »), une année ou « de Turing » : c'est une actu (« Test du robotaxi de Tesla
     # en 2026 : … », « Test de Turing réussi par GPT-5 : … »).
-    # Dans les trois cas, le titre doit aussi le dire (_REVIEW_SIGNAL).
-    r"^" + _REVIEW_SIGNAL + r"\s*test\s*:\s*(?:(?:le|la|les|l['’])\s*)?" + _PRODUCT_NAME + r"(?![\w+-])|"
-    r"^" + _REVIEW_SIGNAL + r"\s*test\s+(?:du|des|de\s+la|de\s+l['’]|de|d['’])\s*(?!Turing\b)" + _PRODUCT_NAME +
+    # Dans les trois cas, sauf une actu (_NEWS_TEST) dont le titre ne parle pas d'un produit (_REVIEW_SIGNAL).
+    r"" + _TEST_GATE + r"\s*test\s*:\s*(?:(?:le|la|les|l['’])\s*)?" + _PRODUCT_NAME + r"(?![\w+-])|"
+    r"" + _TEST_GATE + r"\s*test\s+(?:du|des|de\s+la|de\s+l['’]|de|d['’])\s*(?!Turing\b)" + _PRODUCT_NAME +
     r"\s*(?::|[–—-]\s|$)|"
     # « Test X » tout court : seulement avec l'espace française avant les deux-points (« Test Xiaomi 15T
     # Pro : … ») ; « Test Flight 12: SpaceX… », « Test Pilot 2 - Boeing… » sont des actus.
-    r"^" + _REVIEW_SIGNAL + r"\s*test\s+(?!Turing\b)" + _PRODUCT_NAME + r"\s+:|"
+    r"" + _TEST_GATE + r"\s*test\s+(?!Turing\b)" + _PRODUCT_NAME + r"\s+:|"
     r"^\s*test\b.{0,160}?\b(?:notre\s+avis|avis\s+complet|(?:notre|le)\s+verdict|faut-il\s+l['’]acheter|"
     r"vaut-il|craquer|on\s+a\s+(?:essayé|testé))\b|"
     # Une remise : « -30 % sur… », « -30 % chez… », « 30 % de remise » (jamais « 10-20 % »).
