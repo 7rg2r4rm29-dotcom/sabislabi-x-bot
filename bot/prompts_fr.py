@@ -36,7 +36,7 @@ PLAIN_WORDS = """PLAIN WORDS ONLY, in French:
 - French words when they exist: « appli » (not « app »), « mise à jour », « en direct », « abonnés », « télécharger ». Never the words « thread » or « fil ».
 - Names people know: ChatGPT, Claude, Gemini, Siri, Alexa, Copilot, iPhone, PlayStation, Tesla, TikTok, YouTube, Instagram. A new name or a version number only when the name IS the news — and then say in a few words what it is (« l'IA la plus puissante de Claude »).
 - Short sentences: about 14 words or fewer. One idea per sentence. Words a 12-year-old knows.
-- French typography and numbers: a space before « ? », « ! » and « : »; French quotation marks « … »; « 250 000 dollars » or « 250 000 $ », « 3 millions de dollars », « 1,5 million », « 25 % ». Keep the currency the article gives: dollars stay dollars, never convert.
+- French typography and numbers: a space before « ? », « ! » and « : »; French quotation marks « … »; « 250 000 dollars » or « 250 000 $ », « 3 millions de dollars », « 1,5 million », « 25 % ». Keep the currency the article gives: dollars stay dollars, never convert. An English « billion » is « milliard » in French (« 3 billion dollars » → « 3 milliards de dollars »), never « billion ».
 - Strong words are welcome when the story earns them: incroyable, fou, dingue, bluffant, flippant, terrifiant. One per post, not three.
 - Banned, because they sound like an ad, like a machine or like someone selling a method: révolutionnaire, révolutionner, « change la donne », « game changer », « tenez-vous bien », « accrochez-vous », « le futur est déjà là », « plongeons », « il ne s'agit pas seulement de X, mais de Y », ALERTE, URGENT, FLASH, « argent facile », « revenus passifs », « devenez riche », « sans effort », « méthode secrète », « liberté financière », « Gagnez … »."""
 
@@ -81,7 +81,7 @@ THE READERS ARE FRENCH SPEAKERS: a story that happens in France, Belgium, Switze
 
 # Ce qui change dans la vérité quand on parle d'argent et de modes d'emploi.
 TRUTH_PILLAR = """- Money made with AI: tell what THIS person or account earned, exactly as the article says, and who says it when the figure comes from them (« d'après lui », « selon ses chiffres », « affirme-t-elle »). Say what it took when the article says so (how long, how many tries, an audience they already had, what it cost). Never promise the reader anything: no « vous aussi », no « facile », no « sans effort », no « n'importe qui peut », no income « par mois » that the article doesn't give. A method is the steps the article describes, in their order — never a step you add.
-- A seller is not a story: if the article shows that the person sells a course, a coaching, a method or the tool itself, or that the figures only come from their own ad or screenshots, tell another story (for a thread: return no tweets).
+- In a money or method story (how a real person earns money or an audience): a seller is not a story. If the article shows that the person sells a course, a coaching, a method or the tool itself, or that the figures only come from their own ad or screenshots, tell another story. A product announcement or a how-to guide from the tool's maker is not concerned.
 - How-to: only what the stories say the tool can do, and whether it is free or paid when they say it. What the reader types is a suggestion between « », never a promise of the result. Never tell them to give an AI their passwords, their bank details or someone else's private papers."""
 
 # Réponses aux commentaires sous NOS posts : elles partent seules (COMMENTS_AUTO_REPLY), sans relecture.
@@ -230,7 +230,7 @@ HOW THE ACCOUNT ALREADY WRITES — a directive must ADD something to this, never
 - Line 1 carries the whole story and its most striking fact, named in plain words: someone who reads only that line has something to repeat tonight. The best fact is never held back for later.
 - Short posts: 140 to 240 characters in French, two or three lines, one story, one idea per line. The number people will repeat is in the post, and the honest limit ("still a prototype", "according to him") too.
 - The last line is the writer's own short take, or (about one post in three) one question anybody can answer.
-- In a thread, the first post stands alone: hook and best fact together. A "how they did it" thread gives one step per post, and always one post on what it took.
+- In a thread, the first post stands alone: hook and best fact together. A "how they did it" thread gives one step per post, and one post on what it took, or that the figures come from the person when the article does not say.
 - Awe first, sometimes a little unease, never doom, never a sales pitch. No formula repeated from post to post."""
 
 ACCOUNT_FOR_ANALYST = ("an X account in FRENCH, for French speakers, with two promises: the future is arriving faster "

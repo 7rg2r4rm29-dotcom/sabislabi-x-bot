@@ -438,6 +438,10 @@ TECH_JARGON_RE = _any([
 # ou « le robot soulève 50 kilos sans effort » ne sont pas des promesses de gain.
 _EARN = r"(?:gagner|toucher|empocher|encaisser|vous faire|te faire|se faire)"
 _MONEY = r"(?:" + _CUR + r"|argent|autant|gros\b|la même chose|votre vie|ta vie|sa vie)"
+# « gagner » sans parler d'argent : « gagner du temps », « gagner des heures », « gagner en précision ».
+_NOT_TIME = r"(?! (?:du|de|en) temps\b| (?:des|quelques|\d+) (?:heures?|minutes?|secondes?|jours?)\b| une heure\b| en\b)"
+# Ce qu'on promet au lecteur à côté de « vous aussi » : gagner, rapporter, se lancer.
+_GAIN = r"(?:(?:gagner|gagnez)\b" + _NOT_TIME + r"|rapporter\b|vous lancer\b|lancez-vous\b)"
 HYPE_RE = _any([
     r"\br[ée]volutionn\w+", r"\b(?:vraie|véritable|petite) révolution\b", r"\bchang\w+ la donne\b",
     r"\b(?:ça|cela) change tout\b", r"\btout va changer\b", r"\baccrochez-vous\b", r"\btenez-vous bien\b",
@@ -455,6 +459,10 @@ HYPE_RE = _any([
     r"\bvous (?:gagnerez|toucherez|empocherez|encaisserez)\b", r"\btu (?:gagneras|toucheras)\b",
     r"\bvous rapporter\w+\b[^.?!\n]{0,15}(?:\d|gros\b)", r"\b(?:gagner|toucher) autant\b",
     r"\bvous aussi,? (?:gagnez|pouvez gagner)\b", r"\bvous le pouvez aussi\b",
+    r"\bvous aussi\b[^.?!\n]{0,30}\b" + _GAIN, r"\b" + _GAIN + r"[^.?!\n]{0,30}\bvous aussi\b",
+    r"\bvous (?:aussi,? )?(?:pourriez|pourrez)(?:,? vous aussi,?| aussi,?)? gagner\b" + _NOT_TIME,
+    r"\b(?:ça|cela|ceci|il|elle|qui) (?:peut|pourrait|va|devrait) vous rapporter\b", r"\brapporter gros\b",
+    r"\bvous aurez (?:vos |des |de )?(?:premi(?:er|ère)s? )?(?:clients?|ventes?|revenus?|gains?|commandes?)\b",
     r"\bgagnez (?:de l['’]argent|votre vie|des (?:euros|dollars)|plus d['’]argent)\b",
     r"\b(?:gagnez|touchez|empochez|encaissez) (?:jusqu['’]à |plus de |environ )?\d[^.?!\n]{0,25}" + _CUR,
     _START + r"(?:gagne|touche|empoche|encaisse) (?:jusqu['’]à |plus de )?\d[^.?!\n]{0,25}" + _CUR,

@@ -53,7 +53,7 @@ from . import prompts_fr as FR
 from .analytics import TOPICS
 from .config import POST_VERSIONS_MAX
 from .filters import (
-    blocked_topic, clean_output, find_hype, find_tech_jargon, hard_blocked, is_noise, is_too_similar, military_term,
+    blocked_topic, clean_output, find_hype, find_tech_jargon, hard_blocked, is_noise, is_too_similar,
     names_news_outlet, off_limits_term, publish_problem, strip_thread_numbering, weighted_length,
 )
 from .llm import BOOL, INT, INT_LIST, STR, STR_LIST, schema
@@ -937,6 +937,13 @@ EXPLAINER_PROMPT_FR = _in_french(_swap(_swap(_swap(
     "THE SCRIPT — scenes that appear one after the other:",
     FR.LANGUAGE + "\n\n" + FR.EXPLAINER_FRENCH + "\n\nTHE SCRIPT — scenes that appear one after the other:"),
     ", ".join(HOOK_SHAPES), ", ".join(HOOK_SHAPES_FR)))
+# Les exemples de l'écran « entendu » sont anglais (« $29,990 ») : chiffres à la française en vidéo aussi.
+EXPLAINER_PROMPT_FR = _swap(
+    EXPLAINER_PROMPT_FR,
+    "No shorthand a voice would trip on (\"vs.\", \"w/\", \"3x\", \"→\", \"&\", \"e.g.\"): write \"versus\", \"with\", "
+    "\"three times\", \"and\". Prices and numbers are fine as they are (\"$29,990\", \"58%\").",
+    "No shorthand a voice would trip on (see THE VIDEO IS IN FRENCH above). Prices and numbers the French way, in "
+    "the article's own currency (« 29 990 $ », « 58 % »).")
 _MID_NOVEMBER = ("in mid-November the account moved from tips for people who already use AI to news for everybody, "
                  "with photos and closing questions — don't credit a photo or a question for what the change of "
                  "readers did.")
@@ -1518,10 +1525,14 @@ def _reply_problem(text: str) -> str | None:
     hype = find_hype(text)
     if hype:
         return f"formule toute faite ({hype})"
-    if filters.open_topics():
-        off = off_limits_term(text, strict=True) or hard_blocked(text, strict=True) or military_term(text, strict=True)
-    else:
-        off = off_limits_term(text, strict=True) or blocked_topic(text)
+    return _reply_topic_problem(text)
+
+
+def _reply_topic_problem(text: str) -> str | None:
+    """Les anciens interdits, sujets ouverts ou non (« Votez dans le sondage » reste permis).
+    Passé aussi sur le commentaire et sur notre post avant d'appeler Claude : une réponse qui en
+    parle ne passerait jamais."""
+    off = off_limits_term(text, strict=True) or blocked_topic(text, strict=True)
     return f"hors ligne éditoriale ({off})" if off else None
 
 
@@ -1896,13 +1907,15 @@ class Writer:
     def _echoes_recent(self, text: str) -> str | None:
         """Mêmes trois premiers mots, ou même dernière ligne, qu'un des derniers posts : une
         formule qui revient saute aux yeux sur le profil du compte (et sent la machine)."""
+        # Lettres accentuées comprises (comme filters._normalize_words) : « Bientôt, vous » fait deux
+        # mots, pas « bient t vous ».
         def opening(t: str) -> str:
-            words = re.findall(r"[a-z0-9']+", (t or "").lower())
+            words = re.findall(r"[a-z0-9à-öø-ÿœ']+", unicodedata.normalize("NFC", t or "").lower())
             return " ".join(words[:3]) if len(words) >= 3 else ""
 
         def closing(t: str) -> str:
-            lines = [ln.strip() for ln in (t or "").splitlines() if ln.strip()]
-            return re.sub(r"[^a-z0-9 ]+", "", lines[-1].lower()).strip() if len(lines) >= 2 else ""
+            lines = [ln.strip() for ln in unicodedata.normalize("NFC", t or "").splitlines() if ln.strip()]
+            return re.sub(r"[^a-z0-9à-öø-ÿœ ]+", "", lines[-1].lower()).strip() if len(lines) >= 2 else ""
 
         recent: list[str] = []
         for k in ("tip", "news", "reactive", "explainer"):
@@ -2619,8 +2632,8 @@ class Writer:
             if obj is None:
                 return None
             raw = obj.get("tweets")
-            if genre in LESSON_KINDS and not [t for t in (raw if isinstance(raw, list) else [])
-                                              if isinstance(t, str) and t.strip()]:
+            empty = not [t for t in (raw if isinstance(raw, list) else []) if isinstance(t, str) and t.strip()]
+            if genre in LESSON_KINDS and empty:
                 # Thread « formation » sans aucun tweet : le rédacteur juge l'histoire indigne (vendeur
                 # de formation, chiffres de sa propre pub, trop peu d'étapes). On ne le relance pas.
                 log.info("Candidat thread [%s] : le rédacteur renonce à l'histoire (%s)", genre,
@@ -2641,7 +2654,14 @@ class Writer:
                 return cand
             log.warning("Candidat thread [%s] refusé (essai %d/%d) : %s", genre, attempt, THREAD_ATTEMPTS,
                         problem[:200])
-            feedback = self._feedback(_numbered(cand.texts), problem)
+            if empty and self.fr:
+                # Thread « histoire » sans aucun tweet : on le relance (le 10/12, un candidat vide au
+                # premier essai est passé au troisième), sans le pousser vers l'histoire qu'il a écartée.
+                feedback = ("\n\nYOUR PREVIOUS ANSWER HAD NO TWEETS. If the story you set aside is not fit, tell "
+                            "another of the stories you were given, in 4 to 7 tweets; if none of them is fit, "
+                            "return no tweets again (an empty list).\n")
+            else:
+                feedback = self._feedback(_numbered(cand.texts), problem)
         return None
 
     def _parse_thread(self, genre: str, obj: dict, items: list[NewsItem], notes: list[str],
@@ -3027,6 +3047,17 @@ class Writer:
         if is_noise(comment) or off_limits_term(comment, strict=True) or self._blacklisted(handle, comment):
             log.info("Commentaire @%s : bruit / hors ligne / blacklist, ignoré", handle)
             return None
+        if self.fr:
+            # Compte en français : la réponse passe un contrôle strict des sujets (_reply_problem).
+            # Quand le commentaire ou notre post en parle déjà, aucune réponse ne passerait :
+            # on n'appelle pas Claude pour rien.
+            off = _reply_topic_problem(comment)
+            where = "commentaire"
+            if not off:
+                off, where = _reply_topic_problem(my_post_text or ""), "post"
+            if off:
+                log.info("Commentaire @%s : pas de réponse, %s %s", handle, where, off)
+                return None
         recent = self.state.recent_texts("comment_reply")
         recent_b = self._recent_block("Your recent replies to other comments (never reuse their wording):",
                                       recent, 6)
