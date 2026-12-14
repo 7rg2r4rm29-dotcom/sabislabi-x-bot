@@ -277,3 +277,33 @@ class TestFrenchNumbersInPrompts:
         assert "Keep the currency the article gives" in prompt
         assert "« milliard »" in prompt and "never « billion »" in prompt
         assert "milliard" not in getattr(wmod, name)
+
+
+# ---------------------------------------------------------------------------
+# 7. Même début qu'un post récent : les lettres accentuées comptent
+# ---------------------------------------------------------------------------
+class TestEchoesRecentAccents:
+    def test_three_real_words(self, fr, state):
+        # Avant : « Bientôt, vous » donnait « bient t vous », deux vrais mots seulement.
+        w, _ = make_writer(fr, state)
+        state.remember_text("news", "Bientôt, vous jouerez sans manette.\n\nDéjà en test.")
+        assert w._echoes_recent("Bientôt, vous verrez des robots partout.\n\nEn test.") is None
+        assert "bientôt vous jouerez" in (w._echoes_recent("Bientôt, vous jouerez par la pensée.\n\nEn test.") or "")
+
+    def test_accented_word_is_one_word(self, fr, state):
+        w, _ = make_writer(fr, state)
+        state.remember_text("news", "Généré par IA, ce clip trompe tout le monde.\n\nFlippant.")
+        assert w._echoes_recent("Généré par une IA, ce chat parle.\n\nBluffant.") is None
+        assert "généré par ia" in (w._echoes_recent("Généré par IA, ce chat parle.\n\nBluffant.") or "")
+
+    def test_accented_closing_compared_whole(self, fr, state):
+        w, _ = make_writer(fr, state)
+        state.remember_text("news", "Un robot plie le linge.\n\nÉtonnant.")
+        assert w._echoes_recent("Une IA lit les factures.\n\nEtonnant.") is None
+        assert w._echoes_recent("Une IA lit les factures.\n\nÉtonnant.") is not None
+
+    def test_english_unchanged(self, settings, state):
+        w, _ = make_writer(settings, state)
+        state.remember_text("news", "Don't look now: robots fold laundry.\n\nWild.")
+        assert "don't look now" in (w._echoes_recent("Don't look now, but AI reads bills.\n\nNice.") or "")
+        assert "wild" in (w._echoes_recent("A robot fixed a car.\n\nWild!") or "")

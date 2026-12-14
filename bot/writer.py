@@ -1870,13 +1870,15 @@ class Writer:
     def _echoes_recent(self, text: str) -> str | None:
         """Mêmes trois premiers mots, ou même dernière ligne, qu'un des derniers posts : une
         formule qui revient saute aux yeux sur le profil du compte (et sent la machine)."""
+        # Lettres accentuées comprises (comme filters._normalize_words) : « Bientôt, vous » fait deux
+        # mots, pas « bient t vous ».
         def opening(t: str) -> str:
-            words = re.findall(r"[a-z0-9']+", (t or "").lower())
+            words = re.findall(r"[a-z0-9à-öø-ÿœ']+", unicodedata.normalize("NFC", t or "").lower())
             return " ".join(words[:3]) if len(words) >= 3 else ""
 
         def closing(t: str) -> str:
-            lines = [ln.strip() for ln in (t or "").splitlines() if ln.strip()]
-            return re.sub(r"[^a-z0-9 ]+", "", lines[-1].lower()).strip() if len(lines) >= 2 else ""
+            lines = [ln.strip() for ln in unicodedata.normalize("NFC", t or "").splitlines() if ln.strip()]
+            return re.sub(r"[^a-z0-9à-öø-ÿœ ]+", "", lines[-1].lower()).strip() if len(lines) >= 2 else ""
 
         recent: list[str] = []
         for k in ("tip", "news", "reactive", "explainer"):
