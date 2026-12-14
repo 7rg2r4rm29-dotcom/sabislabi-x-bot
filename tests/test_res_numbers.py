@@ -70,8 +70,8 @@ def test_a_price_after_a_model_number_is_one_number():
 def test_a_model_number_followed_by_a_size_is_still_two_numbers():
     src = "The iPhone 17 with 256GB of storage costs $969."
     assert fr_check("L'iPhone 17 256 Go coûte 969 $.", src) is None
-    assert fr_check("L'iPhone 17 512 Go coûte 969 $.", src) == "512"
-    assert fr_check("L'iPhone 18 256 Go coûte 969 $.", src) == "18"
+    assert fr_check("L'iPhone 17 512 Go coûte 969 $.", src) == "17 512"
+    assert fr_check("L'iPhone 18 256 Go coûte 969 $.", src) == "18 256"
 
 
 def test_numbers_to_english_keeps_a_model_number_apart_from_its_size():
@@ -135,7 +135,8 @@ def test_title_summary_and_body_are_never_fused():
                     ("Apple dévoile l'iPhone 17", "256 Go de stockage pour 1 329 euros, selon la marque.")) is None
     assert fr_check("Un ado de 17 ans a codé 300 heures.",
                     ("Un ado de 17", "300 heures de code pour son appli, d'après lui.")) is None
-    assert fr_check("Il a 25 ans.", ("Il a 25", "", "300 heures de code pour son appli, d'après lui.")) is None
+    assert fr_check("Il a 25 ans.", ("Un ado code son appli", "Il a 25",
+                                     "300 heures de code pour son appli, d'après lui.")) is None
 
 
 # ---------------------------------------------------------------------------

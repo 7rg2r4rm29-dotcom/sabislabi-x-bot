@@ -1264,6 +1264,8 @@ _FR_ELISION_RE = re.compile(r"\b(?:l|d|qu|j|n|c|s)['’](?=\w)", re.I)
 # Morceaux d'un chiffre écrit à la française (« 3 500 », « 9,99 »), retirés d'une source dont la
 # langue ne se devine pas avant de la lire telle quelle.
 _FR_FORMAT_RE = re.compile(rf"(?<![\d.,])\d{{1,3}}(?:[{french.SEP}]\d{{3}})+(?!\d)|(?<![\d.,])\d+,\d{{1,2}}(?!\d)")
+# Un groupe de chiffres écrit à la française dans le post (« 2 500 », « 17 256 »).
+_FR_GROUP_RE = re.compile(rf"(?<![\d.,])\d{{1,3}}(?:[{french.SEP}]\d{{3}})+(?!\d)")
 _THIS_YEAR_FR_RE = re.compile(r"\bcette année\b(?!\s*-?\s*là)")
 # Ce qui n'est pas un chiffre : « 24/7 » et ses formes françaises, « quinze jours » (deux semaines).
 _NOT_FIGURES_FR_RE = re.compile(
@@ -1273,13 +1275,37 @@ _NOT_FIGURES_FR_RE = re.compile(
 # Une heure écrite à la française (« 14 h 30 », « à 19 h », « 17:30 »).
 _CLOCK_FR_RE = re.compile(
     rf"(?<![\w.,:])([01]?\d|2[0-3])(?:[{french.SEP}]?h(?:eures?)?(?:[{french.SEP}]?([0-5]\d))?|:([0-5]\d))(?![\w:])")
-# « N h » ou « N heures » sans minutes n'est une heure qu'après « à », « vers », « dès », « jusqu'à »,
-# « avant », « après », ou dans « de N h à … » ; sinon c'est une durée (« une batterie de 12 heures »),
-# jugée comme un chiffre. « de 10 à 20 heures » est une fourchette de durées, pas une heure.
+# « N h » ou « N heures » sans minutes est une heure après « à », « vers », « dès », « à partir de »,
+# « jusqu'à », « avant », « après », ou dans « de N h à … ». « de 10 à 20 heures » est une fourchette de
+# durées, pas une heure. Un « A » majuscule sans accent en tête de phrase vaut « À ».
 _CLOCK_WORD_BEFORE_RE = re.compile(
-    rf"(?:\b(?:vers|dès|avant|après)|(?<!\d[{french.SEP}])\bà)[{french.SEP}]+$", re.I)
+    rf"(?:\b(?:vers|dès|avant|après|à[{french.SEP}]+partir[{french.SEP}]+de)|(?<!\d[{french.SEP}])\bà)"
+    rf"[{french.SEP}]+$", re.I)
+_CLOCK_CAPITAL_A_RE = re.compile(rf"(?:^|[.!?:;\n])[\s{french.SEP}]*A[{french.SEP}]+$")
 _CLOCK_FROM_RE = re.compile(rf"\bde[{french.SEP}]+$", re.I)
 _CLOCK_TO_AFTER_RE = re.compile(rf"[{french.SEP}]+à\b", re.I)
+# C'est une durée (« une batterie de 12 heures », « il a codé 20 heures d'affilée ») seulement avec un
+# mot de durée juste avant (quelques petits mots permis entre les deux : « autonomie de près de ») ou
+# juste après ; elle doit alors être un chiffre de la source qui n'est pas une heure. Sans rien de tout
+# cela (« le JT de 20 h », « mardi 19 h »), c'est l'heure de la source si la source la donne.
+_DURATION_WORDS = (
+    "pendant|durant|en|plus|moins|près|presque|environ|toutes|chaque|autonomie|batterie|charge|recharge|"
+    "tient|tenu|tenir|tiendra|dure|duré|durer|durera|durée|codé|coder|travaillé|travailler|joué|jouer|dormi|"
+    "dormir|passé|passe|passer|attendu|attendre|roulé|rouler|volé|voler|marché|marcher|fallu|faut|faudra|"
+    "pris|prend|prendre|mis|met|mettre|économisé|économiser|gagné|gagner|perdu|perdre|consacré|regardé|"
+    "streamé|enregistré|filmé|conduit|conduire")
+_DURATION_LINKS = "de|d|plus|moins|près|presque|environ|seulement|que|déjà|au|une?|la|le|les|sa|son|ses|des|du"
+_DURATION_BEFORE_RE = re.compile(
+    rf"(?<![\w-])(?:{_DURATION_WORDS})(?:(?:[{french.SEP}]+|['’])(?:{_DURATION_LINKS}))*[{french.SEP}]+$",
+    re.I)
+_DURATION_AFTER_RE = re.compile(
+    rf"[{french.SEP}]+(?:d['’](?:affilée|autonomie|écoute|attente|avance|utilisation|enregistrement|"
+    rf"entraînement|essai|vol)|de[{french.SEP}]+(?:route|vol|trajet|voyage|train|voiture|marche|vélo|code|"
+    rf"travail|jeu|jeux|vidéos?|musique|films?|séries?|lecture|batterie|charge|recharge|formation|cours|"
+    rf"conduite|sommeil|retard|décalage|calcul|tests?|essais?|contenus?|données|plus|moins|direct|streaming|"
+    rf"stream|live|visionnage|podcasts?|programmes?|suite)|par[{french.SEP}]+(?:jour|semaine|mois|an|nuit|"
+    rf"session|partie|personne)|plus[{french.SEP}]+(?:tard|tôt))(?![\w'’])", re.I)
+_DURATION_HOURS_AFTER_RE = re.compile(rf"[{french.SEP}]+(?:avant|après)(?![\w'’])", re.I)
 # Une heure dans une source (« à 20 h », « vers 9 heures », « at 8 pm ») ne vaut pas le chiffre d'une
 # durée : « il a codé 20 heures » n'est pas donné par « la conférence a commencé à 20 h ». « à 12 heures
 # de route » reste une durée.
@@ -1311,6 +1337,19 @@ _HAY_RANGE_AFTER_RE = re.compile(
     rf"|gbp|€|\$|£)(?!\w))")
 _HAY_RANGE_TAIL_RE = re.compile(
     _HAY_LINK + r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?(?![\d.])")
+# Une audience dans les sources (« 250,000 subscribers », « 120 000 abonnés », « 3 million views ») : ce
+# nombre n'est jamais une somme d'argent, sauf si la source l'écrit aussi ailleurs (avec une devise ou
+# seul, comme « up from 1.5 billion »).
+_HAY_COUNT_NOUNS = (
+    "abonnés|abonnements|vues|utilisateurs|utilisatrices|joueurs|joueuses|membres|téléchargements|personnes|"
+    "clients|clientes|fans|lecteurs|spectateurs|téléspectateurs|visiteurs|internautes|élèves|étudiants|"
+    "salariés|employés|habitants|exemplaires|copies|unités|appareils|comptes|followers|subscribers|views|"
+    "viewers|users|players|downloads|members|people|customers|visitors|students|employees|units|devices|"
+    "accounts|streams|installs|likes")
+_HAY_COUNT_RE = re.compile(
+    r"(?<![\d.])(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?"
+    r"[\s-]?(?:d['’]|de\s|of\s)?(?:(?:new|monthly|weekly|daily|active|paying|unique|registered|nouveaux|"
+    rf"nouvelles)\s){{0,2}}(?:{_HAY_COUNT_NOUNS})(?![\w-])")
 _HAY_AMOUNT_RE = re.compile(r"(\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion)\b|(k|m|mn|b|bn|tn)\b)?")
 _HAY_CURRENCY_RE = {"EUR": re.compile(r"€|\beuros?\b|\beur\b"),
                     "USD": re.compile(r"\$|\bdollars?\b|\busd\b"),
@@ -1353,6 +1392,11 @@ def _french_hay(texts: list[str]) -> str:
         if lang is None:
             piece += " \n " + _plain_numbers(_FR_FORMAT_RE.sub(" ", t))
         pieces.append(piece)
+    # « iPhone 17 256 Go » coupé en 17 et 256 se lit aussi « 17256 » : un post qui écrit le même groupe
+    # sans le couper (en tête de phrase, « Pixel 10 128 Go : … ») y retrouve son chiffre.
+    joined = [g for t in texts for g in french.model_groups(t)]
+    if joined:
+        pieces.append(" ".join(joined))
     return " \n ".join(pieces)
 
 
@@ -1404,6 +1448,22 @@ def _hay_money(hay: str) -> tuple[list[tuple[float, str]], set[str]]:
     return pairs, named
 
 
+def _is_duration(conv: str, m: re.Match) -> bool:
+    """« N h » ou « N heures » (sans minutes) du post est-il une durée ? Oui avec un mot de durée
+    juste après (« d'affilée », « de route », « par jour »), sinon non après un mot d'heure (« à »,
+    « dès », « à partir de », « de 9 h à … »), sinon oui avec un mot de durée juste avant (« pendant »,
+    « batterie de », « a codé »). Le reste (« le JT de 20 h », « mardi 19 h ») est une heure."""
+    if _DURATION_AFTER_RE.match(conv, m.end()):
+        return True
+    if m.group(0).lower().endswith(("heure", "heures")) and _DURATION_HOURS_AFTER_RE.match(conv, m.end()):
+        return True                          # « 20 heures après la sortie »
+    before = conv[max(0, m.start() - 40):m.start()]
+    if _CLOCK_WORD_BEFORE_RE.search(before) or _CLOCK_CAPITAL_A_RE.search(conv, 0, m.start()) \
+            or (_CLOCK_FROM_RE.search(before) and _CLOCK_TO_AFTER_RE.match(conv, m.end())):
+        return False
+    return bool(_DURATION_BEFORE_RE.search(before))
+
+
 def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | None) -> str | None:
     """ungrounded_number pour un post en français (voir plus bas). Le chiffre refusé est rendu tel
     que le rédacteur l'a écrit (« 300 000 $ », pas « $300000 »)."""
@@ -1412,16 +1472,29 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         if re.search(r"\d", m.group(1)) or french._WORDS_RE.fullmatch(m.group(1).strip("(«“\"")):
             return f"{m.group(0).strip()} : faux ami"
     # Titre, résumé et texte à part (« … l'iPhone 17 » puis « 300 heures… » ne font jamais 17 300).
-    hay = _french_hay([" \n ".join(f"{p}" for p in (it.title, it.summary, it.body)) for it in sources]
-                      + [n for n in (notes or []) if n])
-    conv, spans = french.numbers_to_english_spans(post)
-    known = _hay_values(_CLOCK_12_RE.sub(" ", _HAY_CLOCK_AT_RE.sub(" ", hay)))
+    raw = [" \n ".join(f"{p}" for p in (it.title, it.summary, it.body)) for it in sources] \
+        + [n for n in (notes or []) if n]
+    hay = _french_hay(raw)
+    # « iPhone 17 256 Go » ne fait deux chiffres que si les sources écrivent « iPhone 17 ».
+    pairs = set().union(*(french.model_pairs(t) for t in raw)) if raw else set()
+    conv, spans = french.numbers_to_english_spans(post, pairs)
+    # Les groupes « 2 500 » du post, pour juger et citer un chiffre en entier.
+    groups = [g.span() for g in _FR_GROUP_RE.finditer(post)]
+    no_clock = _CLOCK_12_RE.sub(" ", _HAY_CLOCK_AT_RE.sub(" ", hay))
+    known = _hay_values(no_clock)
 
     def blank(t: str, s: int, e: int) -> str:
         return t[:s] + " " * (e - s) + t[e:]
 
+    def origin(s: int, e: int) -> tuple[int, int]:
+        return min(a for a, _ in spans[s:e]), max(b for _, b in spans[s:e])
+
     def shown(s: int, e: int) -> str:
-        return post[min(a for a, _ in spans[s:e]):max(b for _, b in spans[s:e])].strip()
+        return post[slice(*origin(s, e))].strip()
+
+    def group_of(s: int, e: int) -> tuple[int, int] | None:
+        lo, hi = origin(s, e)
+        return next(((a, b) for a, b in groups if a < hi and lo < b), None)
 
     def is_known(value: float) -> bool:
         return any(_same_value(value, v) for v in known)
@@ -1432,23 +1505,27 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
     clock = None
     for m in _CLOCK_FR_RE.finditer(conv):
         h, mins = int(m.group(1)), m.group(2) or m.group(3)
-        before = conv[max(0, m.start() - 20):m.start()]
-        if not mins and not _CLOCK_WORD_BEFORE_RE.search(before) \
-                and not (_CLOCK_FROM_RE.search(before) and _CLOCK_TO_AFTER_RE.match(conv, m.end())):
+        if not mins and _is_duration(conv, m):
             continue                         # « 12 heures » d'autonomie : une durée, pas une heure
         if clock is None:
             clock = _hay_clock(hay)
         if (h, int(mins or 0)) in clock or (mins and is_known(h + int(mins) / 60)):
             conv = blank(conv, *m.span())       # l'heure de la source, écrite à la française
+    for written, first in french.glued_models(post, pairs):
+        if not is_known(float(first)):
+            return written                   # « PS6 825 Go » : le numéro collé vient aussi de la source
     this_year = str(now_local().year)
     money_cache: tuple[list[tuple[float, str]], set[str]] | None = None
+    audience: set[float] | None = None
+    others: set[float] = set()
     for m in _NUMBER_RE.finditer(conv):
         money, whole, frac, pct = m.group(1), m.group(2).replace(",", ""), m.group(3) or "", m.group(4)
         scale = (m.group(5) or m.group(6) or "").lower()
         if scale in ("m", "b") and not money:
             scale = ""                       # « 5m » : des mètres, pas des millions
-        if len(whole) < 2 and not (money or pct or frac or scale):
-            continue
+        group = group_of(m.start(), m.end())
+        if len(whole) < 2 and not (money or pct or frac or scale) and not group:
+            continue                         # le « 5 » de « PS5 825 Go » se juge, lui
         if not scale and whole + frac == this_year and "this year" in hay:
             continue                         # « cette année » dans la source = l'année en cours
         after = _CURRENCY_AFTER_RE.match(conv, m.end())
@@ -1456,7 +1533,11 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         value = float(whole + frac) * (_SCALES[scale] if scale else 1)
         if not is_known(value):
             # Un chiffre se juge en entier : « 3 500 € » n'est jamais « 500 € ». Seul « iPhone 17
-            # 256 Go » fait deux chiffres, déjà séparés par french.numbers_to_english_spans.
+            # 256 Go » fait deux chiffres, déjà séparés par french.numbers_to_english_spans ; un des
+            # deux refusé, c'est le groupe écrit qui est cité (« 6 825 », pas « 6 »).
+            if group:
+                lo, hi = origin(m.start(), after.end() if after else m.end())
+                return post[min(lo, group[0]):max(hi, group[1])].strip()
             return written
         code = _CURRENCY_CODES.get(money or "") or (_currency_code(after.group(1)) if after else "")
         if not code:
@@ -1466,6 +1547,12 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         pairs, named = money_cache
         if any(c == code and _same_value(value, v) for v, c in pairs):
             continue
+        if audience is None:
+            audience = _hay_values(" ".join(a.group(0) for a in _HAY_COUNT_RE.finditer(no_clock)))
+            others = _hay_values(_HAY_COUNT_RE.sub(" ", no_clock)) if audience else set()
+        if any(_same_value(value, v) for v in audience) and not any(_same_value(value, v) for v in others) \
+                and not any(_same_value(value, v) for v, _ in pairs):
+            return written                   # « 250 000 $ » : les sources disent 250 000 abonnés
         # Refusé seulement si la source donne ce montant dans une autre devise, ou ne parle que
         # d'autres devises. Un montant écrit sans sa devise (« passe de 10,99 à 12,99 euros », « up
         # from 1.5 billion ») passe. Une source qui écrit la somme en lettres ne bloque rien.
