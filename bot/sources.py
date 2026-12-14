@@ -393,12 +393,25 @@ _PILLAR_STORY_PARTS = [
 PILLAR_RE = re.compile("|".join(_PILLAR_STORY_PARTS + _PILLAR_HOWTO_PARTS), re.I)
 _PILLAR_STORY_RE = re.compile("|".join(_PILLAR_STORY_PARTS), re.I)
 _PILLAR_HOWTO_RE = re.compile("|".join(_PILLAR_HOWTO_PARTS), re.I)
-# Pas un mode d'emploi pour S'EN DÉBARRASSER (« How to get rid of Copilot », « here's how to turn it
-# off », « voici comment le désactiver »), ni pour accéder à une fuite (« the Claude Code leak »).
+# Pas un mode d'emploi pour se débarrasser de l'outil d'IA LUI-MÊME (« How to get rid of Copilot »,
+# « here's how to turn it off », « Comment désactiver Gemini », « voici comment le désactiver »), ni pour
+# accéder à une fuite de l'outil ou d'un modèle (« the Claude Code leak », « la fuite de GPT-6 »). Mais
+# « Comment enlever le fond d'une image avec ChatGPT », « turn on and off ChatGPT memory », « détecter une
+# fuite d'eau », « find leaks in your budget » sont de vrais modes d'emploi.
+_ANY_AI_TOOL = r"(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")"
+_AI_MODEL_NAME = r"(?:" + _ANY_AI_TOOL + r"|GPT[\w.-]*|Llama[\w.-]*)"
 _HOWTO_VETO_RE = re.compile(
-    r"\bhow\s+to\s+(?:get\s+rid\s+of|turn\s+(?:\w+\s+){0,2}?off|disable|remove|uninstall|delete)\b|"
-    r"\bcomment\s+(?:le\s+|la\s+|les\s+|l')?(?:désactiver|supprimer|désinstaller|retirer|enlever|"
-    r"s'en\s+débarrasser|se\s+débarrasser)\b|\bleak(?:s|ed)?\b|\bfuites?\b", re.I)
+    r"\bhow\s+to\s+(?:(?:get\s+rid\s+of|turn\s+off|disable|remove|uninstall|delete)\s+(?:(?:the|your|all)\s+)?"
+    r"(?:[\w-]+\s+)?" + _ANY_AI_TOOL + r"\b|(?:get\s+rid\s+of|disable|remove|uninstall|delete)\s+(?:it|them)\b|"
+    r"turn\s+(?:it|them|(?:(?:the|your)\s+)?(?:[\w-]+\s+)?" + _ANY_AI_TOOL + r")\s+off\b)|"
+    r"\bcomment\s+(?:(?:le\s+|la\s+|les\s+|l')(?:désactiver|supprimer|désinstaller|retirer|enlever)\b|"
+    r"s'en\s+débarrasser\b|(?:désactiver|supprimer|désinstaller|retirer|enlever|se\s+débarrasser\s+d(?:e\s+|'))\s*"
+    r"(?:(?:le|la|les|l')\s*)?(?:[\w-]+\s+)?" + _ANY_AI_TOOL + r"\b)|"
+    r"\b" + _AI_MODEL_NAME + r"(?:\s+(?-i:[A-Z0-9][\w.-]*)){0,2}\s+leak(?:s|ed)?\b|"
+    r"\bleak(?:s|ed)?\s+(?:of\s+)?(?:the\s+)?(?:(?-i:[A-Z][\w.-]*)\s+){0,2}?(?:" + _AI_MODEL_NAME +
+    r"|models?|weights|system\s+prompts?)\b|"
+    r"\bfuites?\s+(?:(?:du|des|de)\s+(?:code|données|prompt|modèle|poids)(?:\s+source)?\s+)?(?:de\s+|d'|du\s+)"
+    r"(?:l'\s?)?" + _AI_MODEL_NAME + r"\b", re.I)
 # Une perte, une arnaque, un vol, une réclamation : jamais une histoire de réussite (« Un ado de 17 ans
 # arnaqué de 5 000 € par une fausse IA », « ses 2 000 € volés », « réclame 3 000 € à son école »).
 # Perdre son emploi, en revanche, est souvent le début de l'histoire (« après avoir perdu son emploi »).

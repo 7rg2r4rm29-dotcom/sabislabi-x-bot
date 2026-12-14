@@ -174,3 +174,35 @@ def test_money_with_ai_only_nearby_is_not_a_lesson(title):
 @pytest.mark.parametrize("title", MONEY_WITH_AI)
 def test_money_earned_with_ai_is_a_lesson(title):
     assert sources.is_pillar(_item(title))
+
+
+# ---------------------------------------------------------------------------
+# 5. Modes d'emploi : refusés seulement pour se débarrasser de l'outil lui-même, ou pour une fuite
+#    de l'outil ou d'un modèle
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("title", [
+    "Comment enlever le fond d'une image avec ChatGPT, étape par étape",
+    "Comment utiliser ChatGPT pour détecter une fuite d'eau chez vous",
+    "How to use ChatGPT to find leaks in your budget",
+    "Here's how to turn on and off ChatGPT memory",
+    "Here's how to remove the background of a photo with ChatGPT",
+    "Voici comment supprimer les doublons de vos photos avec l'IA",
+])
+def test_how_tos_that_remove_something_else_are_lessons(title):
+    assert sources.is_pillar(_item(title))
+
+
+@pytest.mark.parametrize("title", [
+    "How to get rid of Copilot in Windows 11",
+    "Comment désactiver Gemini sur Android",
+    "How to access the Claude Code leak",
+    "Comment obtenir la fuite de GPT-6",
+    "Here's how to disable AI Overviews in Google Search",
+    "Here's how to remove Meta AI from WhatsApp",
+    "Here's how to turn Gemini off on your phone",
+    "Voici comment désactiver l'IA de Gmail",
+    "Voici comment se débarrasser de Copilot dans Windows 11",
+    "Voici comment lire la fuite de GPT-6 avec ChatGPT",
+])
+def test_how_tos_to_remove_the_tool_or_use_a_leak_are_not_lessons(title):
+    assert not sources.is_pillar(_item(title))
