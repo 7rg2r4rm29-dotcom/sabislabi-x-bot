@@ -86,6 +86,13 @@ POLL_OPTION_MAX = 25
 POLL_DURATION_MIN = 1440
 REACTIVE_MAX_AGE_H = 12.0
 SIMILAR_RECENT = 0.6
+WEEK_DAYS = 7             # la rédaction en chef voit tout ce que le compte a raconté sur 7 jours…
+WEEK_LINES_MAX = 50       # … une ligne par post, borné en lignes
+WEEK_CHARS_MAX = 6000     # … et en caractères
+WEEK_RULE = ("RULE: a story already told this week (same product, same person, same company announcement or "
+             "event), even told by another site, even with a small new detail, is never picked again. A "
+             "follow-up is allowed only when an article brings a real new fact: the reason must then start "
+             "with \"suite :\" and name that fact.\n\n")
 MAX_ITEMS_PICK = 120      # titres montrés au « rédacteur en chef » (Claude) pour choisir l'histoire
 EDITOR_CONTEXT_MAX = 4500  # ce qui marche + tendances du jour, montrés à la rédaction en chef
 PERF_MAX = 3000            # notes de performance + modèles de style, montrés au rédacteur
@@ -1479,8 +1486,13 @@ class Writer:
         if not pool:
             return [], "aucune actu"
         text = self._p("PICK_BRIEFS")[brief].format(n=n, m=max(0, n - 1))
-        recent_b = self._recent_block("Posts this account published or scheduled recently (never pick the same "
-                                      "story again):", self.recent_all(), 10)
+        recent = self.recent_all()
+        older = self._older_published(WEEK_DAYS)
+        recent = [t for t in recent if t.strip()[:500] not in older]   # plus vieux qu'une semaine : rien à éviter
+        full = self._recent_block("Posts this account published or scheduled recently (never pick the same "
+                                  "story again):", recent, 10)
+        week = self._week_block(full)
+        recent_b = week + full + (WEEK_RULE if (week or full) else "")
         context = (self.editor_context or "").strip()
         context_b = f"{context[:EDITOR_CONTEXT_MAX]}\n\n" if context else ""
         avoid_b = f"{avoid.strip()}\n\n" if (avoid or "").strip() else ""
@@ -1655,6 +1667,58 @@ class Writer:
             log.warning("%s : encore jugé un peu technique au 2e essai (%s), accepté", label, issues[:160])
             return None
         return issues
+
+    def _older_published(self, days: int) -> set[str]:
+        """Textes (500 premiers caractères) des posts publiés il y a plus de `days` jours, et
+        pas republiés depuis : la rédaction en chef n'a plus à les éviter."""
+        limit = now_local() - timedelta(days=days)
+        old: set[str] = set()
+        fresh: set[str] = set()
+        for p in self.state.data.get("published") or []:
+            if not isinstance(p, dict) or not isinstance(p.get("text"), str):
+                continue
+            dt = parse_iso(p.get("created_at"))
+            (old if dt is not None and dt < limit else fresh).add(p["text"].strip()[:500])
+        return old - fresh
+
+    def _week_block(self, shown: str) -> str:
+        """Les posts publiés ou programmés ces 7 derniers jours, une ligne chacun (la première
+        ligne, 140 caractères au plus), du plus ancien au plus récent : la rédaction en chef ne
+        voyait que les 10 derniers (un jour et demi), et la même histoire revenait trois jours
+        après (l'alerte arnaque de WhatsApp les 08 et 12/12/2026). Ceux déjà montrés en entier
+        (`shown`) n'y sont pas. Borné en lignes et en caractères : les plus anciens sautent."""
+        limit = now_local() - timedelta(days=WEEK_DAYS)
+        rows: list[tuple[str, str]] = []
+        for p in self.state.data.get("published") or []:
+            if not isinstance(p, dict) or not isinstance(p.get("text"), str):
+                continue
+            dt = parse_iso(p.get("created_at"))
+            if dt is not None and dt >= limit:
+                rows.append((dt.strftime("%d/%m"), p["text"]))
+        skip = getattr(self, "regen_item_id", None)
+        for it in self.state.items(kinds=("gm", "tip", "news", "reactive", "thread", "explainer"),
+                                   statuses=("awaiting", "approved", "publishing")):
+            if skip and it.get("id") == skip:
+                continue
+            dt = parse_iso(it.get("publish_at")) or parse_iso(it.get("created_at"))
+            rows += [(dt.strftime("%d/%m") if dt else "", t) for t in (it.get("texts") or [])[:1]
+                     if isinstance(t, str)]
+        seen: set[str] = set()
+        lines: list[str] = []
+        for day, text in reversed(rows):                 # le plus récent d'abord, pour garder le dernier
+            key = text.strip()[:500]
+            first = next((ln.strip() for ln in text.splitlines() if ln.strip()), "")
+            if not key or key in seen or (shown and first[:140] in shown):
+                continue
+            seen.add(key)
+            line = f"- [{day}] {first[:140]}" if day else f"- {first[:140]}"
+            if len(lines) >= WEEK_LINES_MAX or sum(len(x) + 1 for x in lines) + len(line) > WEEK_CHARS_MAX:
+                break
+            lines.append(line)
+        if not lines:
+            return ""
+        return ("Stories this account already told this week (published or scheduled in the last "
+                f"{WEEK_DAYS} days, oldest first, first line only):\n" + "\n".join(reversed(lines)) + "\n\n")
 
     def recent_all(self) -> list[str]:
         """Textes récents de TOUS les types de posts + ceux en attente ou programmés,
