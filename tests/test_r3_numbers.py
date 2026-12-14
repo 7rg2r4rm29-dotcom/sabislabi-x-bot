@@ -65,7 +65,7 @@ def test_a_clock_time_given_by_the_source_passes(post, src):
     ("Il lui a fallu 20 heures.", "Il a commencé à 20 h.", "20"),
     ("20 heures après la sortie, tout était vendu.", "La sortie a eu lieu à 20 h.", "20"),
     ("Jusqu'à 20 heures d'autonomie.", "La présentation a eu lieu à 20 h.", "20"),
-    ("Il a codé 21 heures.", "Le direct de 21 h a commencé.", None),        # « 21 h » de la source, sans « à »
+    ("Il a codé 21 heures.", "Le direct de 21 h a commencé.", "21"),        # « le direct de 21 h » : une heure
 ])
 def test_a_duration_still_needs_a_duration_in_the_source(post, src, shown):
     assert fr_check(post, src) == shown
