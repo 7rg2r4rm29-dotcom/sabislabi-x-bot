@@ -340,3 +340,59 @@ def test_was_price_without_a_is_penalised(title):
 ])
 def test_a_price_rise_is_not_a_deal(title):
     assert sources.audience_factor(_item(title)) >= 1.0
+
+
+# ---------------------------------------------------------------------------
+# 8. Les vrais titres de la collecte : aucun n'est une histoire « formation » sans en être une
+# ---------------------------------------------------------------------------
+NOT_LESSONS = [
+    # titres réels lus dans les flux du serveur (décembre 2026)
+    ("Please Don't Vibe-Code Your Camera Firmware, Fujifilm Warns", ""),
+    ("Nintendo game cartridges just joined the vibe-coding party thanks to Epilogue", ""),
+    ("SNCF : une panne bloque les réservations de TER, voici comment acheter votre billet", ""),
+    ("Votre TV Samsung n'a pas le Dolby Vision ? Voici comment en profiter quand même", ""),
+    ("Salaire : votre bulletin de paie va beaucoup changer dès le 1er janvier 2027, voici comment", ""),
+    ("Sur LinkedIn, 42 % des publications seraient générées par l’IA", ""),
+    ("Google améliore son outil gratuit pour distinguer les vraies photos des images générées par IA", ""),
+    ("Cadeaux de Noël : cinq idées qui font vraiment plaisir chez Cdiscount",
+     "Comment faire plaisir sans exploser son budget ?"),
+    ("Inventor rides DIY electric hoverboard over city", "A 26-year-old inventor built it in his garage."),
+    ("Microsoft sued by families over data center noise", "Their 5-year-old daughter cannot sleep."),
+    ("Google's detector now reads content credentials", "It flags images made or edited with AI."),
+    # inventés, de la même famille
+    ("A 50-year-old puzzle solved with AI", ""),
+    ("Scammers are using AI to clone voices", ""),
+    ("Nvidia makes $30 billion in a quarter", ""),
+    ("How they use AI at Google: a look inside", ""),
+    ("Cette vidéo est devenue virale", ""),
+    ("Des images générées par l'IA font le tour du web", ""),
+    ("Comment faire des économies sur son forfait", ""),
+    ("Le tutoriel pour changer la batterie de son vélo", ""),
+    ("Side projects that became companies", ""),
+]
+LESSONS = [
+    ("How to get ChatGPT Wrapped 2026 and see your chats with AI bot", ""),      # titre réel
+    ("Voici comment utiliser ChatGPT pour faire vos courses", ""),
+    ("Comment activer Gemini sur votre téléphone", ""),
+    ("Le tutoriel pour créer une affiche avec Midjourney", ""),
+    ("A 15-year-old has 2 million followers for his AI cartoons", ""),
+    ("This 16-year-old's app built with ChatGPT makes $5,000 a month", ""),
+    ("She vibe coded an app in a weekend", ""),
+    ("How she built a $1M shop with ChatGPT", ""),
+    ("I'm using ChatGPT to plan my meals", ""),
+    ("Une chanteuse créée par l'IA signe un contrat à 3 millions de dollars", ""),
+    ("Cette chanson créée avec l'IA est numéro 1 des ventes", ""),
+    ("Son clip généré par l'IA fait le buzz : 10 millions de vues", ""),
+    ("Comment ce retraité utilise l'IA pour écrire ses mémoires", ""),
+]
+
+
+@pytest.mark.parametrize("title,summary", NOT_LESSONS)
+def test_ordinary_titles_are_not_lesson_stories(title, summary):
+    assert not sources.is_pillar(_item(title, summary))
+    assert _fr(title, summary) == pytest.approx(sources.audience_factor(_item(title, summary), french=False))
+
+
+@pytest.mark.parametrize("title,summary", LESSONS)
+def test_lesson_stories_from_people_and_how_tos(title, summary):
+    assert sources.is_pillar(_item(title, summary))

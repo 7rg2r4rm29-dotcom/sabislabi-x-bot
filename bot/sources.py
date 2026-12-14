@@ -267,35 +267,65 @@ _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
 # audience avec l'IA, et les modes d'emploi. Lu sur le titre et le début du résumé (300 caractères).
 # Sert à réserver une part de la liste des threads et des vidéos du compte en français à ces
 # histoires, rares, qui restent bonnes une semaine (top_for("lesson", …)).
+_PERSON_EN = (r"(?:I|I'm|he|she|they|teens?|teenagers?|students?|moms?|dads?|mothers?|fathers?|creators?|"
+              r"influencers?|YouTubers?|freelancers?|retirees?|grandmas?|grandpas?|nurses?|teachers?|"
+              r"(?:this|a|an|one)\s+(?:man|woman|guy|girl|boy|dad|mom|teen|student|creator|retiree|nurse|teacher)|"
+              r"\d{1,2}[- ]year[- ]olds?)")
+_EN_SIGNAL = (r"(?:[$£€]\s?\d|\bmillionaire\b|\bfortune\b|\b(?:followers|subscribers)\b|\bwent viral\b|"
+              r"\b(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b)")
 PILLAR_RE = re.compile("|".join([
-    # En anglais
-    r"\bside (?:hustles?|gigs?|projects?)\b", r"\b\d{1,2}[- ]year[- ]olds?\b",
-    r"\b(?:makes?|made|making|earns?|earned|earning|brings? in|pulls? in)\s+"
+    # En anglais (sources anglaises lues par le compte en français)
+    r"\bside (?:hustles?|gigs?)\b[^.!?]{0,80}?\b(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b",
+    r"\b(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b[^.!?]{0,80}?\bside (?:hustles?|gigs?)\b",
+    # Un âge : la personne qui fait quelque chose (« a 15-year-old has 2 million followers »), avec de
+    # l'argent, une audience ou une création avec l'IA dans la même phrase ; pas « a 9-year-old girl »,
+    # « his 5-year-old daughter », « a 50-year-old puzzle solved with AI ».
+    r"\b\d{1,2}[- ]year[- ]olds?(?:\s+(?:boy|girl|kid|teen|student|creator|YouTuber|TikToker|influencer))?"
+    r"(?:'s\b|\s+(?:has|have|now has|gained|grew|built|made|makes|earns?|earned|created|launched|coded|went|"
+    r"became)\b)(?=[^.!?]{0,150}?" + _EN_SIGNAL + r")",
+    # De l'argent gagné par une personne (pas « Nvidia makes $30bn »).
+    r"\b" + _PERSON_EN + r"\s+(?:\w+\s+){0,2}?(?:makes?|made|earns?|earned|brings? in|pulls? in)\s+"
     r"(?:over |more than |nearly |about |up to )?[$£€]\s?\d",
     # Un mode d'emploi anglais, seulement avec un outil d'IA dans la même phrase.
-    r"\b(?:how to use|here'?s how|step[- ]by[- ]step|\d+ ways to use)\b[^.]{0,80}?\b" + _AI_TOOL + r"\b",
+    r"\b(?:how to (?:use|get|try|turn on|enable|set up|access|activate)|here'?s how|step[- ]by[- ]step|"
+    r"\d+ ways to use)\b[^.]{0,80}?\b" + _AI_TOOL + r"\b",
     r"\b" + _AI_TOOL + r"\b[^.]{0,80}?\b(?:how to use|here'?s how|step[- ]by[- ]step|\d+ ways to use)\b",
-    r"\bhow (?:I|she|he|they|we|this \w+) (?:built|made|makes|grew|uses?|used|turned|earns?|earned)\b",
-    r"\b(?:built|made|created|launched|coded|wrote)\s+(?:an? |his |her |their |my )?[\w-]+(?:\s[\w-]+){0,2}\s+"
-    r"(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b",
-    r"\busing (?:ChatGPT|Claude|Gemini|AI) to\b", r"\b" + _AUDIENCE_EN + r"\b", r"\bwent viral\b",
+    r"\bhow (?:I|she|he) (?:built|made|makes|grew|uses?|used|turned|earns?|earned)\b[^.!?]{0,80}?"
+    r"(?:\b" + _AI_TOOL + r"\b|[$£€]\s?\d)",
+    # Une personne qui a fait quelque chose avec l'IA (pas « content made or edited with AI »).
+    r"\b" + _PERSON_EN + r"\s+(?:built|made|created|launched|coded|wrote)\s+(?:an? |his |her |their |my )?"
+    r"[\w-]+(?:\s[\w-]+){0,2}\s+(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b",
+    r"\b(?:I'm|I am|he's|he is|she's|she is|I|he|she)\s+(?:been\s+)?using (?:ChatGPT|Claude|Gemini|AI) to\b",
+    r"\b" + _AUDIENCE_EN + r"\b",
+    r"\b" + _AI_TOOL + r"\b[^.!?]{0,80}?\bwent viral\b", r"\bwent viral\b[^.!?]{0,80}?\b" + _AI_TOOL + r"\b",
     r"\b(?:AI|virtual) influencers?\b",
-    r"\bAI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|models?|songs?|channels?)\b",
-    r"\bvibe[- ]cod\w+",
+    r"\bAI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|channels?)\b",
+    r"\b(?:I|he|she|they)\s+vibe[- ]coded\b",
     # En français
     _EARN_FR, _AGE_FR, r"\b" + _AUDIENCE_FR + r"\b",
-    r"\bcomment (?:utiliser|se servir|créer|faire)\b", r"\bvoici comment\b", r"\bétape par étape\b",
-    r"\bmode d'emploi\b", r"\btutoriel\b", r"\bpas à pas\b",
-    r"\bcomment (?:il|elle|ils|elles|ce \w+|cette \w+) (?:a|ont|gagne|gagnent|utilise|utilisent|s'est|se sert)\b",
-    # Fait avec l'IA : l'IA finit le groupe (« conçu avec l'IA de Nvidia » est un outil d'entreprise),
-    # ou c'est une personne qui l'a fait (« Elle a créé une appli avec ChatGPT »).
-    r"\b(?:créé|généré|conçu|fabriqué|réalisé|codé)(?:e|s|es)?\s+(?:avec|par|grâce à)\s+(?:l'\s?|une?\s+)?"
-    r"(?:IA|intelligence artificielle|ChatGPT|Claude|Gemini|Midjourney)\b(?!\s*(?:de\b|d'|du\b|des\b))",
+    # Un mode d'emploi, seulement avec l'IA ou un outil d'IA dans la même phrase (pas « voici comment
+    # acheter votre billet », « comment faire plaisir à Noël »).
+    r"\b(?:comment (?:utiliser|se servir|créer|faire|activer|essayer|installer|obtenir)|voici comment|"
+    r"étape par étape|mode d'emploi|tutoriel|pas à pas)\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b",
+    r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,80}?\b(?:comment (?:utiliser|se servir|créer|faire|activer|essayer|installer|"
+    r"obtenir)|voici comment|étape par étape|mode d'emploi|tutoriel|pas à pas)\b",
+    r"\bcomment (?:il|elle|(?:ce|cet|cette)\s+" + _PERSON_NOUN_FR + r") (?:a|gagne|utilise|s'est|se sert)\b",
+    # Fait avec l'IA, et qui a du succès : un artiste, une chanson, un compte (« Cette chanson créée avec
+    # l'IA est numéro 1 des ventes ») ; pas « des images générées par IA », ni « conçu avec l'IA de
+    # Nvidia ». Ou c'est une personne qui l'a fait (« Elle a créé une appli avec ChatGPT »).
+    r"\b(?:chansons?|chanteu(?:r|se)s?|groupes?|artistes?|influenceu(?:r|se)s?|mannequins?|comptes?|chaînes?|"
+    r"albums?|clips?|tubes?)\s+(?:100\s?%\s+)?(?:créé|généré|conçu|fabriqué|réalisé|composé|écrit)(?:e|s|es)?\s+"
+    r"(?:avec|par|grâce à)\s+(?:l'\s?|une?\s+)?" + _AI_TOOL_FR + r"\b(?!\s*(?:de\b|d'|du\b|des\b))"
+    r"(?=[^.!?]{0,80}?(?:" + _MONEY + r"|\b(?:numéro\s+(?:1|un)|n°\s?1|top|carton\w*|succès|tubes?|vira(?:l|le|ux|les)|"
+    r"buzz|abonnés|vues|écoutes|millions?|contrat)\b))",
     r"\b(?:il|elle|ils|elles)\s+(?:a|ont)\s+(?:créé|conçu|fabriqué|lancé|codé|réalisé|monté|écrit|développé)\b"
     r"[^.]{0,60}?\b(?:avec|grâce à|par)\s+(?:l'\s?|une?\s+)?(?:IA|intelligence artificielle|ChatGPT|Claude|Gemini|"
     r"Midjourney)\b",
-    r"\b100\s?%\s+(?:IA|généré\w*)", r"\binfluenceu\w+\s+(?:IA|virtuel\w*)\b", r"\bdevenue?s?\s+vira(?:l|le|ux|les)\b",
-    r"\bfait le buzz\b", r"\bcompléments? de revenus?\b",
+    r"\b(?:comptes?|chaînes?|influenceu(?:r|se)s?|chanteu(?:r|se)s?|groupes?|artistes?)\s+(?:\w+\s+)?"
+    r"100\s?%\s+(?:IA|généré\w*)",
+    r"\binfluenceu\w+\s+(?:IA|virtuel\w*)\b",
+    r"\b(?:devenue?s?\s+vira(?:l|le|ux|les)|fait le buzz|compléments? de revenus?)\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b",
+    r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,80}?\b(?:devenue?s?\s+vira(?:l|le|ux|les)|fait le buzz|compléments? de revenus?)\b",
 ]), re.I)
 
 
