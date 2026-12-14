@@ -95,3 +95,43 @@ def test_was_price_with_a_shop_keeps_the_penalty(title):
 def test_a_cost_told_by_the_news_is_not_a_deal(title):
     assert _fr(title) >= 1.0
     assert _en(title) >= 1.0
+
+
+# ---------------------------------------------------------------------------
+# 3. « jusqu'à -N % » : seule une baisse juste avant « jusqu'à » (et pas celle d'un prix) est une actu
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("title", [
+    "Les prix chutent : les TV Samsung jusqu'à -50 %",
+    "Facture d'énergie : les radiateurs connectés jusqu'à -40 %",
+    "Pour les consommateurs, les TV Samsung jusqu'à -50 %",
+    "Les prix des TV chutent jusqu'à -50 %",
+    "Samsung baisse ses TV jusqu'à -50 %",
+])
+def test_a_discount_with_a_drop_word_elsewhere_is_still_a_deal(settings, state, title):
+    reason = _hub(settings, state)._blocked_reason(_item(title))
+    assert reason and reason.startswith("bon plan")
+
+
+@pytest.mark.parametrize("title", [
+    "La facture d'électricité réduite jusqu'à -50 %",
+    "Les émissions de CO2 chutent jusqu'à -30 %",
+    "Ce frigo connecté consomme jusqu'à -40 %",
+    "L'IA réduit la facture jusqu'à -30 %.",
+    "La consommation d'eau des usines baisse jusqu'à -50 %",
+])
+def test_a_drop_that_gives_the_percentage_is_news(settings, state, title):
+    assert _hub(settings, state)._blocked_reason(_item(title)) is None
+    assert _fr(title) >= 1.0
+
+
+def test_a_product_price_drop_is_at_least_penalised(settings, state):
+    title = "Les prix des AirPods baissent jusqu'à -40 %"
+    assert _fr(title) <= sources.SHOPPING_PENALTY + 1e-9
+    assert _fr("Les prix des TV chutent jusqu'à -30 % cet hiver") == pytest.approx(sources.SHOPPING_PENALTY)
+
+
+def test_a_price_forecast_from_a_study_is_news(settings, state):
+    title = "Le prix des TV baisse jusqu'à -30 % en 2027 selon une étude"
+    assert _hub(settings, state)._blocked_reason(_item(title)) is None
+    assert _fr(title) >= 1.0
+    assert _en(title) >= 1.0

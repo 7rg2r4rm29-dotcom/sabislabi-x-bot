@@ -427,6 +427,11 @@ _PRODUCT_NAME = (r"(?-i:(?:" + _PRODUCT_WORD + r"\s+){0,6}" + _PRODUCT_MODEL + r
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal
 # with OpenAI »), « goes on sale » (un lancement), « cheapest », « could save 34,000 lives »
 # ne sont PAS des bons plans.
+# Une baisse juste avant « jusqu'à », ou avec seulement une facture, des émissions… entre les deux
+# (« L'IA réduit la facture d'électricité jusqu'à… ») : voir « jusqu'à -N % » plus bas.
+_DROP_VERB = (r"\b(?:baiss\w*|réduit\w*|réduis\w*|réduire|consommation|consommen?t?|chut\w*)"
+              r"(?:\s+(?:(?:la|le|les|sa|son|ses|leurs?|votre|vos)\s+|l['’])?(?:factures?|consommations?|émissions|"
+              r"coûts?|dépenses?|pertes|déchets)(?:\s+[^\s:;,!?]+){0,2})?\s+jusqu['’]à\b")
 _SHOPPING_BLOCK_RE = re.compile(
     r"(?:\b(?:black friday|cyber monday|prime day|deal of the day|best [\w' -]{2,40} deals|"
     r"coupons?|promo codes?|discount codes?|buying guide|gift guide|how to choose|best [\w' -]{2,40} of 20\d\d|"
@@ -468,11 +473,12 @@ _SHOPPING_BLOCK_RE = re.compile(
     r"casques?|montres?|aspirateurs?|téléviseurs?|consoles?|tablettes?|abonnements?|forfaits?)\b)"
     # pas une aide publique : « 30 % de réduction sur les abonnements de transport »
     r"(?!\s+(?:de|d['’]|aux?)\s*(?:transports?|trains?|bus|métro|vélos?|TER|TGV|Navigo)\b))|"
-    # « Les TV Samsung jusqu'à -50 % » en fin de titre (« ! », « . » ou « ) » permis après), jamais
-    # après une baisse (« La consommation baisse jusqu'à -50 % », « L'IA réduit la facture… », « La
-    # facture réduite… », « Les émissions chutent… », « Ce frigo consomme… »).
-    r"^(?![^\n]*\b(?:baiss\w*|réduit\w*|réduis\w*|réduire|réduction\s+de|consomm\w*|chut\w*|émissions|"
-    r"factur\w*)\b)[^\n]*?"
+    # « Les TV Samsung jusqu'à -50 % » en fin de titre (« ! », « . » ou « ) » permis après), sauf quand
+    # c'est une baisse qui donne le pourcentage, juste avant « jusqu'à » (« La consommation baisse
+    # jusqu'à -50 % », « La facture réduite jusqu'à… », « Les émissions chutent jusqu'à… », « Ce frigo
+    # consomme jusqu'à… »), et jamais celle d'un prix (« Les prix des TV chutent jusqu'à -50 % »). Ailleurs
+    # dans le titre, ces mots ne changent rien (« Les prix chutent : les TV Samsung jusqu'à -50 % »).
+    r"^(?!(?![^\n]*?\bprix\b[^:;,!?\n]*?" + _DROP_VERB + r")[^\n]*?" + _DROP_VERB + r")[^\n]*?"
     r"\bjusqu['’]à\s+[-−]\s?\d+(?:[.,]\d+)?\s?%[\s!.)]*$|"
     # Une baisse de prix : « passent de 279 à 199 € chez Amazon », « tombe de 499 à 349 € » (une
     # hausse, « passe de 17,99 à 26,99 € », est écartée par _deal_hit).
@@ -497,10 +503,12 @@ _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|perce
                           # … et en français : un comparatif, un prix réduit, un prix qui tombe.
                           r"\b(?:comparatif|à\s+prix\s+(?:réduit|mini))\b|"
                           r"\b(?:tombe|tombent|chute|chutent)\s+à\s+\d[\d\s.,]*€|"
-                          # « Les prix des AirPods baissent jusqu'à -40 % » : le prix d'un produit.
+                          # « Les prix des AirPods baissent (ou chutent) jusqu'à -40 % » : le prix d'un
+                          # produit ; pas une étude ni une prévision (« … en 2027 selon une étude »).
                           r"\bprix\s+(?:des?|du|de\s+la|de\s+l['’])\s*(?:(?-i:(?:[A-Z]|i[A-Z])[\w+-]*)|smartphones?|"
                           r"téléphones?|ordinateurs?|PC|écouteurs|casques?|montres?|aspirateurs?|téléviseurs?|TV|"
-                          r"consoles?|tablettes?)[^\n]{0,40}?\bbaiss\w*\s+jusqu['’]à\s+[-−]?\s?\d+(?:[.,]\d+)?\s?%|"
+                          r"consoles?|tablettes?)[^\n]{0,40}?\b(?:baiss|chut)\w*\s+jusqu['’]à\s+[-−]?\s?\d+(?:[.,]\d+)?\s?%"
+                          r"(?![^\n]*\b(?:selon|étude|d['’]ici|en\s+20\d\d)\b)|"
                           # « à 699 € au lieu de 899 € », « : 699 € (au lieu de 899 €) », en début de titre,
                           # ou avec un magasin, une promo, des soldes (seulement une baisse : voir
                           # _deal_hit). Jamais une économie racontée par l'actu : « Ce robot coûte 20 000 €
