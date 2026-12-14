@@ -335,6 +335,8 @@ SENSITIVE_RE = _any([
 # astrologie, crédit à intérêt ». Refusée par le code dans tous les cas, sujets ouverts ou non.
 _NUDE_NOUNS = (r"(?:photos?|images?|vidéos?|clichés?|selfies?|femmes?|hommes?|filles?|garçons?|stars?|célébrités?|"
                r"chanteuses?|actrices?|deepfakes?|corps)")
+# Une somme prêtée ou empruntée : « 20 000 € », « 2 millions d'euros », « 50 000 dollars ».
+_LOAN_AMOUNT = (r"\d[\d  ,.]*(?:(?:millions?|milliards?|k|M|Mds?) )?(?:d['’]|de )?(?:€|\$|(?:euros?|dollars?)\b)")
 FAITH_RE = _any([
     # Contenu sexuel.
     r"\bnudit[ée]s?\b", r"\bcontenus? (?:pour adultes?|adultes?|explicites?)\b", r"\bmodes? adultes?\b",
@@ -381,13 +383,31 @@ FAITH_RE = _any([
     r"\bcartomanc\w+", r"\bchiroman\w+", r"\blignes de (?:la|votre|sa|leur|ta) main\b", r"\bdivinat\w+",
     r"\bésotéri\w+", r"\bprédi\w+ (?:votre|ton) avenir\b",
     # Crédit à intérêt.
-    r"\bcrédits? (?:à la consommation|conso|renouvelables?|revolving|immobiliers?|auto|bancaires?|personnels?|"
+    r"\bcr[ée]dits? (?:à la consommation|conso|renouvelables?|revolving|immobiliers?|auto|bancaires?|personnels?|"
     r"accordés?|instantanés?|rapides?|en ligne|(?:à|a) intérêts?)\b", r"\bà crédit\b", r"\bmicro-?crédits?\b",
     r"\bpaiements? (?:fractionnés?|en (?:\d+|deux|trois|quatre|dix|plusieurs) fois)\b",
     r"\bpaye[zr] en (?:\d+|deux|trois|quatre|dix|plusieurs) fois\b", r"\bpaye[zr] plus tard\b",
-    r"\b(?:\d+|trois|quatre) fois sans frais\b", r"\bprêts? sur salaire\b",
+    r"\b(?:\d+|trois|quatre) fois sans frais\b", r"\bprêts? sur salaire\b", r"\bavances? sur salaires?\b",
+    # « Accorder un crédit », « souscrire un crédit », « rembourser son crédit » (pas « accorder du crédit à
+    # une rumeur », ni le crédit d'impôt, ni les crédits d'une API ou de calcul).
+    r"\b(?:accord\w*|souscri\w*|rembours\w*|obten\w*|obtient|obtenu\w*|contract\w*|décroch\w*|demand\w*) "
+    r"(?:un|son|leur|votre|ton|mon|ce) cr[ée]dit\b(?! d['’]imp[ôo]ts?\b| carbone\b| de \d| cloud\b| API\b)",
+    r"\brachats? de cr[ée]dits?\b", r"\bmensualit[ée]s?\b",
+    # Emprunter ou prêter une somme (« a emprunté 20 000 € », « lui a prêté 50 000 € », « prête de l'argent ») ;
+    # « prête à » (prête à faire quelque chose) passe.
+    r"\bemprunt(?:é|ée|és|ées|e|es|er|ent|ait|aient|ant|ons|ez)\b (?:[\w'’]+ ){0,3}?(?:" + _LOAN_AMOUNT
+    + r"|de l['’]argent\b)",
+    r"\bemprunt\w* (?:\w+ ){0,2}?(?:à|auprès d['’]une?|auprès de (?:la|sa|leur|leurs|ses|des)) banques?\b",
+    r"\bpr[êe]t(?:é|ée|és|ées|e|es|er|ent|ait|aient|ant)\b(?! [àa]\b) (?:[\w'’]+ ){0,3}?(?:" + _LOAN_AMOUNT
+    + r"|de l['’]argent\b)",
+    # Épargne rémunérée, intérêts versés.
+    r"\b(?:comptes?|livrets?|[ée]pargnes?|placements?)(?: (?:courants?|[ée]pargne|d['’][ée]pargne|bancaires?))? "
+    r"r[ée]mun[ée]r[ée]e?s?\b", r"\blivrets? (?-i:A)\b", r"\blivrets? (?:d['’][ée]pargne|[àa] \d)",
+    r"\bint[ée]r[êe]ts? (?:bruts?|nets?|annuels?|mensuels?|vers[ée]s?|garantis?|cumul[ée]s?)\b",
+    r"\b\d+(?:[,.]\d+)? ?% d['’]int[ée]r[êe]ts?\b", r"\br[ée]mun[ée]r[ée]e?s? [àa] \d+(?:[,.]\d+)? ?%",
     r"\b(?:un|le|ce|son|leur|votre|ton|des|les|ses|vos|leurs|du|nos|notre|mon|mes|aucun|chaque) prêts?\b(?![- ]à\b)",
-    r"\bprêts? (?:immobiliers?|personnels?|bancaires?|étudiants?|conso|auto|à la consommation|à taux\b|accordés?)",
+    r"\bpr[êe]ts? (?:immobiliers?|personnels?|bancaires?|[ée]tudiants?|conso|auto|[àa] la consommation|[àa] taux\b|"
+    r"accord[ée]s?|(?:avec|[àa]) int[ée]r[êe]ts?)",
     r"\bemprunts?\b", r"\btaux d['’]intérêts?\b", r"\bintérêts? (?:bancaires?|composés?|d['’]emprunt|du prêt|du crédit)\b",
     r"\b(?:sur)?endett\w+", r"\bklarna\b", r"\bcofidis\b", r"\bcetelem\b", r"\bsofinco\b", r"\bafterpay\b",
 ])

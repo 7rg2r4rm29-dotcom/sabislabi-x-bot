@@ -24,7 +24,8 @@ def refused_everywhere(text: str) -> bool:
 
 
 def passes(text: str) -> bool:
-    return not filters.off_limits_term(text) and not problem(text)
+    """Ni écarté au relevé, ni refusé comme hors ligne éditoriale (« trop technique » est un autre contrôle)."""
+    return not filters.off_limits_term(text) and not (problem(text) or "").startswith("hors ligne")
 
 
 def no_accents(text: str) -> str:
@@ -167,4 +168,88 @@ def test_drugs_are_refused_in_every_mode(mode, text):
     "A drug discovery lab uses AI to find new antibiotics",
 ])
 def test_ordinary_words_near_drug_words_pass(open_fr, text):
+    assert passes(text), text
+
+
+# ---------------------------------------------------------------------------
+# G4 : crédit à intérêt (large sur le sujet, précis sur les mots)
+# ---------------------------------------------------------------------------
+CREDIT = [
+    "Cette IA vous accorde un crédit en 3 minutes",
+    "Ils ont souscrit un crédit pour financer leur start-up",
+    "Il a remboursé son crédit grâce à son appli faite avec ChatGPT",
+    "Elle obtient un crédit en trois clics grâce à une IA",
+    "Une IA négocie votre taux de crédit immobilier",
+    "Le crédit renouvelable revu par une IA",
+    "Le rachat de crédit simplifié par un chatbot",
+    "Les mensualités de votre crédit calculées par une IA",
+    "Il rembourse ses mensualités avec les revenus de sa chaîne IA",
+    "Elle a emprunté 20 000 € à sa banque pour lancer son appli IA",
+    "Ils ont emprunté 2 millions d'euros pour acheter des GPU",
+    "Sa banque lui a prêté 50 000 € pour son agence IA",
+    "Une banque en ligne prête de l'argent grâce à l'IA",
+    "Les banques utilisent l'IA pour accorder des prêts immobiliers",
+    "Le prêt à taux fixe calculé par ChatGPT",
+    "Un prêt avec intérêts accordé par un chatbot",
+    "Un prêt étudiant validé par une IA",
+    "Un emprunt bancaire pour financer ses serveurs",
+    "Un compte épargne rémunéré à 2,5 % d'intérêts",
+    "Un livret rémunéré à 4 % piloté par l'IA",
+    "Le Livret A passe à 2,4 % : une IA compare",
+    "Ce compte courant offre 2,5% d'intérêts bruts annuels",
+    "Une IA place l'argent de vos économies sur un livret à 3 %",
+    "L'IA d'une néobanque vous fait gagner 4 % d'intérêts sur votre épargne",
+    "Cette fintech propose des avances sur salaire avec frais",
+    "AI startup raised a $50 million loan from banks",
+    "She took out a loan to buy GPUs",
+    "Waymo closed a $5 billion term loan",
+    "AI lending startup approves applications in seconds",
+    "Payday lenders now use chatbots",
+    "Mortgages approved by AI in minutes",
+    "Buy now, pay later apps add AI",
+]
+
+
+@pytest.mark.parametrize("text", CREDIT)
+def test_interest_credit_is_refused_in_every_mode(mode, text):
+    for v in [text, text.upper()]:
+        assert refused_everywhere(v), (mode, v)
+
+
+@pytest.mark.parametrize("text", [
+    "Ils ont souscrit un credit pour financer leur start-up",
+    "Les banques utilisent l'IA pour accorder des prets immobiliers",
+    "Le pret a taux fixe calcule par ChatGPT",
+    "Un pret avec interets accorde par un chatbot",
+    "Un compte epargne remunere a 2,5 % d'interets",
+    "Les mensualites de votre credit calculees par une IA",
+])
+def test_interest_credit_without_accents_is_refused(open_fr, text):
+    assert refused_everywhere(text), text
+
+
+@pytest.mark.parametrize("text", [
+    "Ce robot est prêt à remplacer les caissiers",
+    "Elle est prête à gagner de l'argent avec son appli",
+    "Anthropic offre 100 $ de crédits gratuits aux étudiants",
+    "Les crédits API de Claude expirent chaque mois",
+    "Il faudra acheter des crédits ou s'abonner",
+    "Un crédit de 500 heures de calcul offert aux étudiants",
+    "Le crédit d'impôt recherche finance l'IA française",
+    "Il a obtenu son crédit d'impôt grâce à une IA",
+    "Ces scènes post-crédits annoncent déjà le prochain film",
+    "Les crédits de fin du jeu durent 40 minutes",
+    "Son compte a été crédité de 20 euros",
+    "Personne n'accorde du crédit à cette rumeur",
+    "Mistral AI emprunte un nouveau chemin",
+    "Ce jeu emprunte beaucoup à Zelda",
+    "Le stage est rémunéré à 1 200 € par mois",
+    "Une hausse d'intérêt pour l'IA en France",
+    "Un livret blanc détaille cinq méthodes",
+    "Payday: Aces High arrive sur PlayStation VR2",
+    "Image credit: ESA",
+    "The painting is on loan from the Louvre",
+    "Lending a hand: robots help farmers",
+])
+def test_ordinary_words_near_credit_words_pass(open_fr, text):
     assert passes(text), text

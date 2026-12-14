@@ -217,7 +217,7 @@ _FAITH_RE = re.compile("|".join([
     r"\bwines?\b", r"\bvodka\b", r"\bwhiske?y\b", r"\btequila\b", r"\bcocktails?\b(?! (?:of|de)\b| d['’])", r"\balcohol\w*",
     r"\bdrunk\b", r"\bbooze\b", r"\bpork\b", r"(?-i:\bbacon\b)", r"\bcannabis\b", r"\bmarijuana\b",
     r"\bcocaine\b", r"\bhoroscopes?\b", r"\bastrolog\w*", r"\bzodiac signs?\b", r"(?-i:\bzodiac\b)", r"\btarot\b",
-    r"\bpayday loans?\b", r"\bbuy now,? pay later\b",
+    r"\bpayday (?:loans?|lenders?|lending|advances?)\b", r"\bbuy now,? pay later\b",
     # Liste du propriétaire (08/12/2026), formes qui manquaient : contenu sexuel, alcool, porc, drogue,
     # voyance, crédit à intérêt.
     r"\bundress\w*", r"\bnudif\w+", r"\bnaked\b(?! (?:eye|truth))", r"\berotic\w*", r"\bprostitut\w+",
@@ -235,6 +235,11 @@ _FAITH_RE = re.compile("|".join([
     r"\bloans? (?:approved|granted|officers?|sharks?|apps?|applications?)\b", r"\bmortgages?\b",
     r"\binterest rates?\b", r"\bBNPL\b", r"\bklarna\b", r"\bafterpay\b", r"\blenders?\b",
     r"\binstal?lment (?:plans?|loans?|payments?)\b", r"\bcredit card debt\b",
+    # Prêts et crédit en anglais (« Payday » seul est aussi un jeu vidéo ; « on loan » se dit d'un tableau prêté).
+    r"(?<!\bon )\bloans?\b", r"\bmoneylenders?\b",
+    r"\b(?:peer-to-peer|p2p|online|consumer|mortgage|student|predatory|subprime|AI|digital|instant) lending\b",
+    r"\blending (?:startups?|platforms?|apps?|business(?:es)?|markets?|firms?|compan(?:y|ies)|services?|products?|"
+    r"rates?|money|decisions?|giants?|fintechs?|standards?|practices?)\b",
     r"\bpay in (?:\d+|four|three) (?:interest-free )?instal?lments\b",
 ]), re.I)
 
