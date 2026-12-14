@@ -253,3 +253,40 @@ def test_interest_credit_without_accents_is_refused(open_fr, text):
 ])
 def test_ordinary_words_near_credit_words_pass(open_fr, text):
     assert passes(text), text
+
+
+# ---------------------------------------------------------------------------
+# G5 : majuscules (VIN, CHAMPAGNE, PARIS EN LIGNE) et mots d'alcool ou de porc qui manquaient
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("text", [
+    "L'IA CHOISIT LE VIN PARFAIT POUR VOTRE REPAS DE NOËL",
+    "LE CHAMPAGNE DE NOËL CHOISI PAR UNE IA",
+    "MOËT HENNESSY UTILISE L'IA POUR SES CHAMPAGNES",
+    "CE SITE DE PARIS EN LIGNE UTILISE CHATGPT",
+    "LES CAVES À VIN CONNECTÉES ARRIVENT",
+    "FORMULA 1® HEINEKEN LAS VEGAS GRAND PRIX",
+    "Une IA prédit les meilleurs millésimes de bordeaux",
+    "UNE IA PRÉDIT LES MEILLEURS MILLÉSIMES DE BORDEAUX",
+    "Ce robot serveur apporte des pintes au pub",
+    "La truie robot qui allaite les porcelets",
+    "Une IA invente une nouvelle recette de rosé",
+    "Robot slices ham at the deli",
+    "A robot makes a smoked ham sandwich in 30 seconds",
+])
+def test_capitals_and_missing_alcohol_and_pork_words(mode, text):
+    assert refused_everywhere(text), (mode, text)
+
+
+@pytest.mark.parametrize("text", [
+    "Vin Diesel tourne son prochain film avec une IA",
+    "Paris en ligne de mire : la ville teste des robots",
+    "PARIS EN LIGNE DE MIRE : LA VILLE TESTE DES ROBOTS",
+    "La Champagne accueille un salon consacré à l'IA",
+    "Le millésime 2026 de l'iPhone change tout",
+    "Ham radio operators now use AI to clean up signals",
+    "Check your car's VIN before buying a used Tesla",
+    "L'iPhone 18 arrive en or rosé",
+    "Hamilton teste une IA pour ses réglages",
+])
+def test_ordinary_words_near_alcohol_and_pork_words_pass(open_fr, text):
+    assert passes(text), text

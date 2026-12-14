@@ -256,7 +256,7 @@ CRYPTO_RE = _any([
 
 # Les paris et les jeux d'argent : interdits même quand les sujets sont ouverts (liste du propriétaire).
 BETTING_RE = _any([
-    r"\bparis? (?:sportifs?|hippiques?)\b", r"(?-i:\bparis? en ligne\b)", r"\bcotes? (?:sportives?|des paris)\b",
+    r"\bparis? (?:sportifs?|hippiques?)\b", r"(?-i:\b(?:paris? en ligne|PARIS? EN LIGNE)\b(?! DE MIRE\b))", r"\bcotes? (?:sportives?|des paris)\b",
     r"\bmarchés? de prédictions?\b", r"\bpronostiqueurs?\b",
     r"\bpronostics? (?:sportifs?|hippiques?|foot\w*|de (?:foot\w*|matchs?|courses?|paris))\b",
     r"\bparieurs?\b", r"\bparieuses?\b", r"\bbookmakers?\b",
@@ -352,15 +352,23 @@ FAITH_RE = _any([
     r"\b(?:tout|toute|toutes|entièrement|complètement|à moitié|retrouvée?s?|apparaî\w+|posant|poser) nue?s?\b",
     r"\bdénud\w+", r"\bdéshabill\w+", r"\bdévêt\w+",
     # Alcool.
-    r"\bbi[èe]res?\b", r"(?-i:(?<![-\w])vins?\b)", r"(?-i:\bchampagnes?\b)", r"\balcool\w*", r"\bapéro\w*",
+    # « vin » et « champagne » en minuscules ou TOUT EN CAPITALES (« Vin Diesel », la Champagne, le VIN d'une
+    # voiture en anglais passent).
+    r"\bbi[èe]res?\b", r"(?-i:(?<![-\w])vins?\b)", r"(?-i:\b(?:LE|LES|DU|DES|UN|AU|AUX|DE|À|SON|SES|CE|CES|BON|"
+    r"GRAND|GRANDS) VINS?\b)", r"(?-i:\bVINS? (?:ROUGES?|BLANCS?|ROSÉS?|CHAUDS?|NATURES?|BIO)\b)",
+    r"(?-i:\b(?:champagnes?|CHAMPAGNES?)\b)", r"\balcool\w*", r"\bapéro\w*",
     r"\bapéritifs?\b", r"\bivres?\b(?! de (?:joie|bonheur|fatigue|colère|rage))", r"\bivresse\b", r"\bsao[uû]le?s?\b", r"\bsoûle?s?\b", r"\bbourrée?s?\b(?! d[e'’])",
     r"\bwhisk(?:y|ies)\b", r"\bvodka\b", r"\brhums?\b", r"\bpastis\b", r"\bcidres?\b",
     r"\bcocktails?\b(?! d(?:e |['’]))", r"\bvigneron\w*", r"\bvignobles?\b", r"\bviticult\w+", r"\bœnolog\w+",
     r"\bsommeli[eè]r\w*", r"\bbrasseries?\b", r"\bbrasseurs?\b", r"\bdistilleries?\b", r"\bliqueurs?\b",
-    r"\bspiritueux\b", r"\bgueule de bois\b", r"\bsaké\b", r"\bcognac\b",
+    r"\bspiritueux\b", r"\bgueule de bois\b", r"\bsaké\b", r"\bcognac\b", r"\bheineken\b", r"\bpintes?\b",
+    r"\b(?:le|du|de|un|des|les|au|ce|son) rosés?\b",
+    # « Millésime » seulement pour le vin : la presse tech dit aussi « le millésime 2026 de l'iPhone ».
+    r"\bmill[ée]sim\w* (?:de |d['’]|du )?(?:bordeaux|bourgogne|champagne|vins?|crus?|rouges?|blancs?|rosés?|grands? crus?)\b",
+    r"\b(?:grands?|vieux|beaux) mill[ée]simes?\b",
     # Porc.
     r"\bporcs?\b(?!-épic)", r"\bporcine?s?\b", r"\bjambons?\b", r"\blardons?\b", r"\bsaucissons?\b", r"\bsaucisses?\b",
-    r"\bcharcuteries?\b", r"\bcochons?\b(?! d['’]Inde)", r"\brillettes\b",
+    r"\bcharcuteries?\b", r"\bcochons?\b(?! d['’]Inde)", r"\brillettes\b", r"\bporcelets?\b", r"\btruies?\b",
     # Drogue.
     r"\bdrogu(?:e|es|é|ée|és|ées|er)\b", r"\bcannabis\b", r"\bcoca[ïi]ne\b", r"\b(?:des|de|aux|les|en) stupéfiants\b",
     r"\bhéroïne (?:saisie|pure|coupée)\b", r"\b(?:trafic|saisie|doses?|grammes?|kilos?) d['’]héroïne\b",
