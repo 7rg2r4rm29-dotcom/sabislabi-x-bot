@@ -253,11 +253,12 @@ _GROWN_FR = r"[^.!?]{0,60}?" + _GROWTH_FR + r"[^.!?]{0,40}?\babonnés"
 _AUDIENCE_FR = (r"(?:\b(?:son|sa|ce|cette)\s+(?:compte|chaîne)\s+(?:(?:TikTok|YouTube|Instagram|Twitch|Snapchat)\b"
                 # pas le compte d'une institution ou d'une marque : « Ce compte TikTok de McDonald's »
                 r"(?!\s+(?:de\b|d'|du\b|des\b))|"
-                # … ni, avec l'IA plus loin, celui d'un nom propre : « Cette chaîne YouTube de la NASA, qui
-                # utilise l'IA… », « Ce compte X de Tesla… » (« Cette chaîne YouTube de cuisine générée par
-                # IA » reste une histoire de créateur).
+                # … ni, avec l'IA plus loin, celui d'un nom propre, quand l'IA n'est dite qu'après une virgule
+                # ou « qui » : « Cette chaîne YouTube de la NASA, qui utilise l'IA… », « Ce compte X de Tesla,
+                # qui parle d'IA… » (« Cette chaîne YouTube de cuisine générée par IA », « Ce compte TikTok des
+                # Pays-Bas créé par IA » restent des histoires de créateur).
                 r"(?!(?:(?:TikTok|YouTube|Instagram|Twitch|Snapchat|X)\s+)?(?:de\s+la\s+|de\s+l'\s?|de\s+|du\s+|"
-                r"des\s+|d'\s?)(?-i:[A-ZÉ]))"
+                r"des\s+|d'\s?)(?-i:[A-ZÉ])(?:(?!\b(?:IA|intelligence artificielle)\b)[^.!?,])*?(?:,|\bqui\b))"
                 r"[^.!?]{0,60}?\b(?:IA|intelligence artificielle)\b)" + _GROWN_FR + r"|"
                 r"\b(?:un|une|ce|cet|cette|le|la|l')\s?" + _CREATOR_FR + r"(?:\s+(?:IA|virtuel(?:le)?))?\b" +
                 _GROWN_FR + r"|"

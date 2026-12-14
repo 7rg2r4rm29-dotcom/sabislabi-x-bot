@@ -163,8 +163,12 @@ def test_institution_accounts_are_not_lessons(title):
     assert not sources.is_pillar(_item(title))
 
 
-def test_topic_accounts_made_with_ai_stay_lessons():
-    assert sources.is_pillar(_item("Cette chaîne YouTube de cuisine générée par IA atteint 2 millions d'abonnés"))
+@pytest.mark.parametrize("title", [
+    "Cette chaîne YouTube de cuisine générée par IA atteint 2 millions d'abonnés",
+    "Ce compte TikTok des Pays-Bas créé par IA a 3 millions d'abonnés",
+])
+def test_topic_accounts_made_with_ai_stay_lessons(title):
+    assert sources.is_pillar(_item(title))
 
 
 # ---------------------------------------------------------------------------
