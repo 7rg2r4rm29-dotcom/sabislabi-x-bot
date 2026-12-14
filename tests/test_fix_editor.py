@@ -164,3 +164,60 @@ def test_english_editor_keeps_recent_block(settings, state):
     w._pick("news", [news(1, "A headline", "A summary.")], 3)
     user = llm.calls[-1]["user"]
     assert "- Robots now fold laundry." in user and "never pick the same story again" in user
+
+
+# ---------------------------------------------------------------------------
+# TÂCHE 2 — « trop proche d'une source » pour des petits mots communs
+# ---------------------------------------------------------------------------
+from bot import filters  # noqa: E402
+
+TENSOR_SOURCE = (
+    "Tensor lance la production de sa Robocar, une voiture autonome vendue aux particuliers. "
+    "La jeune entreprise de Californie a commencé à fabriquer en série cette voiture dont le volant et les "
+    "pédales se replient dans le tableau de bord quand elle roule seule. Le conducteur peut reprendre la main "
+    "à tout moment : il suffit de demander, et le volant ressort en quelques secondes. Les premières livraisons "
+    "sont prévues au début de l'année 2027 aux États-Unis, pour un prix qui n'a pas été dévoilé. "
+    "Pour l'entreprise, c'est la première voiture pensée dès le départ pour se passer de conducteur.")
+# Un vrai post récrit : il ne reprend que les noms clés (volant, tableau de bord, Tensor, 2027).
+TENSOR_REWRITE = ("Une voiture sans volant ? Presque : chez Tensor, il se range dans le tableau de bord et la "
+                  "voiture roule seule. Il revient sur demande. Livraisons en 2027.")
+# Une copie à peine retouchée de la source.
+TENSOR_COPY = ("Tensor lance la production de sa Robocar : le volant et les pédales se replient dans le tableau "
+               "de bord quand elle roule seule. Livraisons prévues au début de l'année 2027.")
+
+
+def test_french_rewrite_was_refused_for_function_words():
+    """Le défaut vu le 12/12 : en comptant tous les mots, la réécriture est « trop proche »."""
+    assert filters.is_too_similar(TENSOR_REWRITE, [TENSOR_SOURCE])
+
+
+def test_french_rewrite_passes_and_copy_is_still_refused():
+    assert not filters.is_too_similar(TENSOR_REWRITE, [TENSOR_SOURCE], french_text=True)
+    assert filters.is_too_similar(TENSOR_COPY, [TENSOR_SOURCE], french_text=True)
+    assert filters.publish_problem(TENSOR_REWRITE, sources=[TENSOR_SOURCE], plain=True, french_text=True,
+                                   max_len=260) is None
+    assert filters.publish_problem(TENSOR_COPY, sources=[TENSOR_SOURCE], plain=True, french_text=True,
+                                   max_len=260) == "trop proche d'une source"
+
+
+def test_english_similarity_unchanged():
+    src = "OpenAI says voice conversations no longer require a paid plan for all ChatGPT users."
+    copy = "Voice conversations no longer require a paid plan for ChatGPT users, OpenAI says."
+    assert filters.is_too_similar(copy, [src]) is True
+    assert filters.publish_problem(copy, sources=[src]) == "trop proche d'une source"
+    assert filters.is_too_similar("the quick brown fox jumps", ["the quick brown fox jumps high"])
+    assert not filters.is_too_similar("Robots fold laundry now", ["the cat sleeps"])
+    # Les petits mots ne sont retirés qu'en français : « le, la, de » restent des mots en anglais.
+    assert filters.is_too_similar("le la de un mot", ["le la de un autre"]) is True
+    assert filters.is_too_similar("le la de un mot", ["le la de un autre"], french_text=True) is False
+
+
+@pytest.mark.parametrize("kw", [dict(max_len=wmod.POST_MAX, plain=True),                       # post
+                                dict(max_len=wmod.POST_MAX, plain=True, thread=True, position=2),  # thread
+                                dict(max_len=wmod.EXPLAINER_POST_MAX, plain=True)])           # post de la vidéo
+def test_writer_checks_french_posts_against_sources_in_french(settings, state, kw):
+    w, _ = make_writer(fr_settings(settings), state)
+    _, problem = w._vet(TENSOR_REWRITE, sources=[TENSOR_SOURCE], recent=[], **kw)
+    assert problem is None
+    _, problem = w._vet(TENSOR_COPY, sources=[TENSOR_SOURCE], recent=[], **kw)
+    assert problem == "trop proche d'une source"
