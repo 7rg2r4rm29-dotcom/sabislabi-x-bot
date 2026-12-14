@@ -47,6 +47,7 @@ from typing import Any, Callable
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 from . import filters
+from .french import is_french
 from .models import NewsItem, stable_id
 from .utils import iso, now_local, parse_iso, tz
 from .x_api import XError
@@ -156,31 +157,68 @@ _TECH_TOPIC_RE = re.compile(r"\b(?:" + "|".join([
 
 _MONEY = (r"(?:[$£€]\s?\d[\d\s.,]*(?:k|m|bn|million|thousand)?|\d[\d\s.,]*\s?(?:k|m|millions?|milliers?)?\s?"
           r"(?:€|\$|£|euros?|dollars?)|\d[\d\s.,]*\s?(?:millions?|milliers?)\s+d(?:e\s+|')(?:dollars|euros))")
-# Les formes resserrées du second pilier, partagées avec le coup de pouce (_WOW_RE).
-# De l'argent gagné par quelqu'un : un montant suit, et ce ne sont pas les résultats d'une
-# entreprise (« Microsoft a gagné 30 milliards au dernier trimestre », « 2 000 € par action »).
-_EARN_FR = (r"(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|près\s+de\s+|jusqu'à\s+|"
-            r"environ\s+)?" + _MONEY + r")(?![^.]{0,80}(?:trimestre|semestre|exercice|par action|en bourse|"
-            r"à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats))")
-# Un âge, seulement pour une personne (« un ado de 14 ans », « âgée de 16 ans », « À 17 ans, il… ») ;
-# jamais « un contrat de 10 ans », « une garantie de 5 ans », « la majorité numérique à 15 ans ».
-_AGE_FR = (r"(?:(?:ado(?:lescent)?e?s?|étudiante?s?|lycéen(?:ne)?s?|collégien(?:ne)?s?|garçons?|filles?|"
-           r"enfants?|jeunes?|retraitée?s?|femmes?|hommes?|mères?|pères?|youtubeu\w+|créat(?:eur|rice)s?)\s+"
-           r"de\s+\d{1,2}\s+ans|âgée?s?\s+de\s+\d{1,2}\s+ans|"
-           r"à\s+\d{1,2}\s+ans\s*,\s*(?:il|elle|ils|elles|ce|cette|un|une|son|sa)(?!\w))")
-# Une audience, seulement près du compte d'un créateur (pas les abonnés de Netflix, de Free ou de Canal+).
-_AUDIENCE_FR = (r"(?:(?:(?:un|le|ce|son|sa|leur|du)\s+compte|(?:sa|son|leur|cette|une)\s+chaîne|TikTok|YouTube|"
-                r"Instagram|Twitch|influenceu\w+|créat(?:eur|rice)s?|youtubeu\w+|tiktokeu\w+)(?!\w)[^.]{0,60}?"
-                r"\babonnés|abonnés\s+sur\s+(?:TikTok|YouTube|Instagram|Twitch|Snapchat)|"
-                r"abonnés\s+(?:à|sur)\s+(?:sa|son|leur|une?|la|le)\s+(?:chaîne|compte))")
-_AUDIENCE_EN = (r"(?:(?:accounts?|channels?|creators?|influencers?|YouTubers?|TikTokers?|streamers?|bands?|"
-                r"artists?|singers?|YouTube|TikTok|Instagram|Twitch)(?!\w)[^.]{0,60}?\b(?:followers|subscribers)|"
-                r"(?:followers|subscribers)\s+on\s+(?:YouTube|TikTok|Instagram|Twitch))")
+# Les formes resserrées du second pilier (PILLAR_RE, et le coup de pouce du compte en français).
+# De l'argent gagné par quelqu'un : une PERSONNE juste avant le verbe (il, elle, un ado, cette
+# créatrice, « Julie, 34 ans, », ce Français…), un montant juste après, et pas les résultats d'une
+# entreprise. Jamais une marque ou une entreprise : « OpenAI gagne 500 millions de dollars par
+# mois », « Apple gagne 30 € sur chaque iPhone », « Microsoft a gagné 30 milliards au dernier
+# trimestre », « 2 000 € par action ».
+_PERSON_NOUN_FR = (r"(?:ado(?:lescent)?e?|étudiante?|lycéen(?:ne)?|collégien(?:ne)?|garçon|fille|"
+                   r"jeune\s+(?:homme|femme|fille|mère|père)|homme|femme|retraitée?|mère|père|maman|papa|"
+                   r"créat(?:eur|rice)|influenceu(?:r|se)|youtubeu(?:r|se)|tiktokeu(?:r|se)|streameu(?:r|se)|"
+                   r"développeu(?:r|se)|infirmi(?:er|ère)|enseignante?|professeure?|artiste|illustrat(?:eur|rice)|"
+                   r"graphiste|auteure?|autrice|écrivaine?|freelance|entrepreneu(?:r|se)|chauffeur|salariée?|"
+                   r"Français(?:e)?|Américaine?|Britannique|Belge|Suisse|Canadienne?|Québécoise?)")
+_PERSON_FR = (r"(?:\b(?:il|elle|ils|elles)|\b(?:un|une|ce|cet|cette|le|la|l')\s?" + _PERSON_NOUN_FR +
+              r"(?:\s+de\s+(?:famille|\d{1,2}\s+ans))?|"
+              r"\b[A-ZÉ][a-zéèëïî-]+,\s+\d{1,2}\s+ans,)")
+_EARN_FR = (_PERSON_FR + r"\s+(?:(?:a|ont|avait|avaient)\s+gagné|gagnen?t?)(?=\s+(?:déjà\s+|plus\s+de\s+|"
+            r"près\s+de\s+|jusqu'à\s+|environ\s+)?" + _MONEY + r")(?![^.]{0,80}(?:trimestre|semestre|exercice|"
+            r"par action|en bourse|à wall street|capitalisation|chiffre d'affaires|bénéfices?\b|résultats))")
+# Un âge, seulement pour UNE personne (« un ado de 14 ans », « une étudiante âgée de 20 ans »,
+# « À 17 ans, elle… » en tout début de titre), et seulement avec, dans la même phrase, de l'argent,
+# une audience ou une création faite avec l'IA. Jamais une classe d'âge (« les ados de 15 ans »,
+# « les enfants de 3 ans »), ni « à 18 ans, ce sera interdit », ni un âge seul (« un garçon de 12 ans
+# sauvé par ChatGPT »), ni « un contrat de 10 ans ».
+_AI_TOOL_FR = r"(?:IA|intelligence artificielle|ChatGPT|Claude|Gemini|Copilot|Midjourney|Sora|Grok|Perplexity)"
+_AGE_ONE_FR = (r"(?:\b(?:un|une|ce|cet|cette|le|la|l')\s?(?:ado(?:lescent)?e?|étudiante?|lycéen(?:ne)?|"
+               r"collégien(?:ne)?|garçon|fille|retraitée?|youtubeu(?:r|se)|créat(?:eur|rice))\s+de\s+\d{1,2}\s+ans|"
+               r"\bâgée?\s+de\s+\d{1,2}\s+ans|^\s*[àa]\s+\d{1,2}\s+ans\s*,\s*(?:il|elle)\b)")
+_AGE_SIGNAL_WORDS_FR = (r"(?:\b(?:fortune|millionnaire|milliardaire|abonnés|followers|vues|viral\w*|buzz|"
+                        r"cartonne\w*)\b|\b(?:crée|créé\w*|créent|conçu\w*|conçoit|lance|lancé\w*|code|codé\w*|"
+                        r"fabrique|fabriqué\w*|développe|développé\w*|réalise|réalisé\w*|invente|inventé\w*|écrit\w*|"
+                        r"programmé\w*|fait|faite?s|généré\w*)\b[^.!?]{0,60}?\b(?:avec|grâce à|par|via)\s+"
+                        r"(?:l'\s?|une?\s+|des\s+)?" + _AI_TOOL_FR + r"\b)")
+# Le montant seulement APRÈS l'âge : essayé à chaque chiffre d'un titre, il serait trop lent.
+_AGE_FR = (r"(?:" + _AGE_ONE_FR + r"(?=[^.!?]{0,150}?(?:" + _MONEY + r"|" + _AGE_SIGNAL_WORDS_FR + r"))|" +
+           _AGE_SIGNAL_WORDS_FR + r"[^.!?]{0,150}?" + _AGE_ONE_FR + r")")
+# Une audience, seulement celle d'un créateur : « son compte TikTok », « cette chaîne YouTube »
+# (ou un compte « 100 % IA »), un créateur ou une influenceuse (au singulier), « il/elle … abonnés …
+# l'IA », « abonnés sur sa chaîne ». Jamais une plateforme, une entreprise ou une institution
+# (« TikTok compte 1,5 milliard d'abonnés », « Netflix a gagné 9 millions d'abonnés sur YouTube »,
+# « le compte X de la Maison-Blanche »), ni « les influenceurs » en général.
+_CREATOR_FR = r"(?:créat(?:eur|rice)|influenceu(?:r|se)|youtubeu(?:r|se)|tiktokeu(?:r|se)|streameu(?:r|se))"
+_AUDIENCE_FR = (r"(?:\b(?:son|sa|ce|cette)\s+(?:compte|chaîne)\s+(?:(?:TikTok|YouTube|Instagram|Twitch|Snapchat)\b|"
+                r"[^.!?]{0,30}?\b(?:IA|intelligence artificielle)\b)[^.!?]{0,60}?\babonnés|"
+                r"\b(?:un|une|ce|cet|cette|le|la|l')\s?" + _CREATOR_FR + r"(?:\s+(?:IA|virtuel(?:le)?))?\b"
+                r"[^.!?]{0,60}?\babonnés|"
+                r"\b(?:il|elle)\b[^.!?]{0,60}?\babonnés\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b|"
+                r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,40}?\b(?:il|elle)\b[^.!?]{0,60}?\babonnés|"
+                r"\babonnés\s+sur\s+(?:sa|son)\s+(?:chaîne|compte))")
+_AI_WORD_EN = r"(?:AI|ChatGPT|Claude|Gemini|Copilot|Midjourney|Sora|Grok)"
+_AUDIENCE_EN = (r"(?:\b(?:his|her|their)\s+(?:(?:AI[- ]\w+|YouTube|TikTok|Instagram|Twitch)\s+){0,2}(?:channel|account)\b"
+                r"[^.!?]{0,60}?\b(?:followers|subscribers)|"
+                r"\b(?:an?|this|the)\s+(?:(?:AI(?:[- ]generated)?|virtual)\s+(?:creator|influencer|YouTuber|TikToker|"
+                r"streamer|band|artist|singer|musician|model)|creator|influencer|YouTuber|TikToker|streamer)\b"
+                r"[^.!?]{0,60}?\b(?:followers|subscribers)|"
+                r"\b(?:he|she)\b[^.!?]{0,60}?\b(?:followers|subscribers)\b[^.!?]{0,80}?\b" + _AI_WORD_EN + r"\b)")
 _AI_TOOL = r"(?:AI|ChatGPT|Claude|Gemini|Copilot|Midjourney|Grok|Perplexity|Sora)"
 # Le compte doit INTRIGUER le grand public : coup de pouce aux actus qui font dire
 # « attends, quoi ? » (un robot, une première mondiale, quelque chose qui remplace un
 # geste de tous les jours, un nom que tout le monde connaît), frein à celles pour
-# initiés (bourse, entreprises, développeurs) et aux bons plans.
+# initiés (bourse, entreprises, développeurs) et aux bons plans. Les histoires du second
+# pilier (PILLAR_RE) ont aussi le coup de pouce, mais seulement pour le compte en français
+# (voir audience_factor) : le compte en anglais garde les scores d'avant.
 _WOW_RE = re.compile(r"\b(?:" + "|".join([
     r"robots?", r"humanoids?", r"robot ?dogs?", r"brain", r"telepath\w*", r"mind[- ]read\w*", r"implants?",
     r"bionic", r"cyborgs?", r"exoskeletons?", r"prosthe\w+", r"video ?games?", r"gaming", r"gamers?",
@@ -196,13 +234,6 @@ _WOW_RE = re.compile(r"\b(?:" + "|".join([
     r"terrifying", r"scary", r"creepy", r"lab[- ]grown", r"3d[- ]print\w*", r"teleport\w*", r"invisib\w+",
     r"fusion", r"quantum", r"lasers?", r"drones?", r"supersonic", r"underwater", r"moon", r"mars",
     r"hack(?:ed|ers?|ing)(?! news)", r"rogue", r"spy(?:ing|ware)?", r"spies", r"secretly", r"fooled", r"tricked",
-    # Le second pilier du compte (03/12/2026) : de vraies personnes qui gagnent de l'argent ou une
-    # audience avec l'IA, et les modes d'emploi.
-    r"side hustles?", r"side gigs?", r"\d+[- ]year[- ]old", r"teen(?:ager)?s?", r"AI influencers?",
-    r"AI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|models?|songs?|videos?)",
-    r"virtual influencers?", _AUDIENCE_EN, r"went viral", r"how to use", r"here'?s how",
-    r"step[- ]by[- ]step", r"using (?:ChatGPT|Claude|Gemini|AI) to", r"built (?:an? )?\w+ with (?:AI|ChatGPT|Claude)",
-    r"vibe[- ]cod\w+",
     # Les mêmes mots, dans les flux en français.
     r"jeux? vidéo", r"manettes?", r"lunettes connectées", r"casques?", r"hologrammes?", r"sans (?:chauffeur|pilote)",
     r"voitures? (?:autonomes?|volantes?)", r"taxis? (?:autonomes?|volants?)", r"première mondiale",
@@ -210,9 +241,6 @@ _WOW_RE = re.compile(r"\b(?:" + "|".join([
     r"dévoil(?:e|ent|é|ée|és|ées)", r"remplac(?:e|ent|er|é|ée|és|ées)", r"cerveau", r"implants?", r"prothèses?",
     r"arnaques?", r"piratée?s?", r"imprim\w+ en 3D",
     r"science-fiction", r"prototypes?", r"votre (?:téléphone|voix|visage|voiture|maison|travail)", r"vos enfants",
-    # Une audience près du compte d'un créateur, de l'argent gagné par quelqu'un (un montant, pas les
-    # résultats d'une entreprise), l'âge d'une personne : les mêmes formes que PILLAR_RE.
-    _AUDIENCE_FR, _EARN_FR, _AGE_FR,
     r"comment utiliser", r"voici comment", r"astuces?", r"étape par étape",
     r"(?:créé|généré)(?:e|s|es)? (?:avec|par) (?:l'|une? )?IA", r"influenceu\w+ (?:IA|virtuel\w*)",
     r"impression 3D", r"record du monde", r"quantiques?", r"exosquelettes?", r"humanoïdes?",
@@ -240,35 +268,65 @@ _INSIDER_RE = re.compile(r"\b(?:" + "|".join([
 # audience avec l'IA, et les modes d'emploi. Lu sur le titre et le début du résumé (300 caractères).
 # Sert à réserver une part de la liste des threads et des vidéos du compte en français à ces
 # histoires, rares, qui restent bonnes une semaine (top_for("lesson", …)).
+_PERSON_EN = (r"(?:I|I'm|he|she|teens?|teenagers?|students?|moms?|dads?|mothers?|fathers?|creators?|"
+              r"influencers?|YouTubers?|freelancers?|retirees?|grandmas?|grandpas?|nurses?|teachers?|"
+              r"(?:this|a|an|one)\s+(?:man|woman|guy|girl|boy|dad|mom|teen|student|creator|retiree|nurse|teacher)|"
+              r"\d{1,2}[- ]year[- ]olds?)")
+_EN_SIGNAL = (r"(?:[$£€]\s?\d|\bmillionaire\b|\bfortune\b|\b(?:followers|subscribers)\b|\bwent viral\b|"
+              r"\b(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b)")
 PILLAR_RE = re.compile("|".join([
-    # En anglais
-    r"\bside (?:hustles?|gigs?|projects?)\b", r"\b\d{1,2}[- ]year[- ]olds?\b",
-    r"\b(?:makes?|made|making|earns?|earned|earning|brings? in|pulls? in)\s+"
+    # En anglais (sources anglaises lues par le compte en français)
+    r"\bside (?:hustles?|gigs?)\b[^.!?]{0,80}?\b(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b",
+    r"\b(?:" + _AI_TOOL + r"|" + _AI_TOOL_FR + r")\b[^.!?]{0,80}?\bside (?:hustles?|gigs?)\b",
+    # Un âge : la personne qui fait quelque chose (« a 15-year-old has 2 million followers »), avec de
+    # l'argent, une audience ou une création avec l'IA dans la même phrase ; pas « a 9-year-old girl »,
+    # « his 5-year-old daughter », « a 50-year-old puzzle solved with AI ».
+    r"\b\d{1,2}[- ]year[- ]olds?(?:\s+(?:boy|girl|kid|teen|student|creator|YouTuber|TikToker|influencer))?"
+    r"(?:'s\b|\s+(?:has|have|now has|gained|grew|built|made|makes|earns?|earned|created|launched|coded|went|"
+    r"became)\b)(?=[^.!?]{0,150}?" + _EN_SIGNAL + r")",
+    # De l'argent gagné par une personne (pas « Nvidia makes $30bn »).
+    r"\b" + _PERSON_EN + r"\s+(?:\w+\s+){0,2}?(?:makes?|made|earns?|earned|brings? in|pulls? in)\s+"
     r"(?:over |more than |nearly |about |up to )?[$£€]\s?\d",
     # Un mode d'emploi anglais, seulement avec un outil d'IA dans la même phrase.
-    r"\b(?:how to use|here'?s how|step[- ]by[- ]step|\d+ ways to use)\b[^.]{0,80}?\b" + _AI_TOOL + r"\b",
+    r"\b(?:how to (?:use|get|try|turn on|enable|set up|access|activate)|here'?s how|step[- ]by[- ]step|"
+    r"\d+ ways to use)\b[^.]{0,80}?\b" + _AI_TOOL + r"\b",
     r"\b" + _AI_TOOL + r"\b[^.]{0,80}?\b(?:how to use|here'?s how|step[- ]by[- ]step|\d+ ways to use)\b",
-    r"\bhow (?:I|she|he|they|we|this \w+) (?:built|made|makes|grew|uses?|used|turned|earns?|earned)\b",
-    r"\b(?:built|made|created|launched|coded|wrote)\s+(?:an? |his |her |their |my )?[\w-]+(?:\s[\w-]+){0,2}\s+"
-    r"(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b",
-    r"\busing (?:ChatGPT|Claude|Gemini|AI) to\b", r"\b" + _AUDIENCE_EN + r"\b", r"\bwent viral\b",
+    r"\bhow (?:I|she|he) (?:built|made|makes|grew|uses?|used|turned|earns?|earned)\b[^.!?]{0,80}?"
+    r"(?:\b" + _AI_TOOL + r"\b|[$£€]\s?\d)",
+    # Une personne qui a fait quelque chose avec l'IA (pas « content made or edited with AI »).
+    r"\b" + _PERSON_EN + r"\s+(?:built|made|created|launched|coded|wrote)\s+(?:an? |his |her |their |my )?"
+    r"[\w-]+(?:\s[\w-]+){0,2}\s+(?:with|using)\s+(?:AI|ChatGPT|Claude|Gemini|Midjourney)\b",
+    r"\b(?:I'm|I am|he's|he is|she's|she is|I|he|she)\s+(?:been\s+)?using (?:ChatGPT|Claude|Gemini|AI) to\b",
+    r"\b" + _AUDIENCE_EN + r"\b",
+    r"\b" + _AI_TOOL + r"\b[^.!?]{0,80}?\bwent viral\b", r"\bwent viral\b[^.!?]{0,80}?\b" + _AI_TOOL + r"\b",
     r"\b(?:AI|virtual) influencers?\b",
-    r"\bAI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|models?|songs?|channels?)\b",
-    r"\bvibe[- ]cod\w+",
+    r"\bAI[- ]generated (?:influencers?|creators?|accounts?|bands?|artists?|musicians?|channels?)\b",
+    r"\b(?:I|he|she|they)\s+vibe[- ]coded\b",
     # En français
-    r"\b" + _EARN_FR, r"\b" + _AGE_FR, r"\b" + _AUDIENCE_FR + r"\b",
-    r"\bcomment (?:utiliser|se servir|créer|faire)\b", r"\bvoici comment\b", r"\bétape par étape\b",
-    r"\bmode d'emploi\b", r"\btutoriel\b", r"\bpas à pas\b",
-    r"\bcomment (?:il|elle|ils|elles|ce \w+|cette \w+) (?:a|ont|gagne|gagnent|utilise|utilisent|s'est|se sert)\b",
-    # Fait avec l'IA : l'IA finit le groupe (« conçu avec l'IA de Nvidia » est un outil d'entreprise),
-    # ou c'est une personne qui l'a fait (« Elle a créé une appli avec ChatGPT »).
-    r"\b(?:créé|généré|conçu|fabriqué|réalisé|codé)(?:e|s|es)?\s+(?:avec|par|grâce à)\s+(?:l'\s?|une?\s+)?"
-    r"(?:IA|intelligence artificielle|ChatGPT|Claude|Gemini|Midjourney)\b(?!\s*(?:de\b|d'|du\b|des\b))",
+    _EARN_FR, _AGE_FR, r"\b" + _AUDIENCE_FR + r"\b",
+    # Un mode d'emploi, seulement avec l'IA ou un outil d'IA dans la même phrase (pas « voici comment
+    # acheter votre billet », « comment faire plaisir à Noël »).
+    r"\b(?:comment (?:utiliser|se servir|créer|faire|activer|essayer|installer|obtenir)|voici comment|"
+    r"étape par étape|mode d'emploi|tutoriel|pas à pas)\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b",
+    r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,80}?\b(?:comment (?:utiliser|se servir|créer|faire|activer|essayer|installer|"
+    r"obtenir)|voici comment|étape par étape|mode d'emploi|tutoriel|pas à pas)\b",
+    r"\bcomment (?:il|elle|(?:ce|cet|cette)\s+" + _PERSON_NOUN_FR + r") (?:a|gagne|utilise|s'est|se sert)\b",
+    # Fait avec l'IA, et qui a du succès : un artiste, une chanson, un compte (« Cette chanson créée avec
+    # l'IA est numéro 1 des ventes ») ; pas « des images générées par IA », ni « conçu avec l'IA de
+    # Nvidia ». Ou c'est une personne qui l'a fait (« Elle a créé une appli avec ChatGPT »).
+    r"\b(?:chansons?|chanteu(?:r|se)s?|groupes?|artistes?|influenceu(?:r|se)s?|mannequins?|comptes?|chaînes?|"
+    r"albums?|clips?|tubes?)\s+(?:100\s?%\s+)?(?:créé|généré|conçu|fabriqué|réalisé|composé|écrit)(?:e|s|es)?\s+"
+    r"(?:avec|par|grâce à)\s+(?:l'\s?|une?\s+)?" + _AI_TOOL_FR + r"\b(?!\s*(?:de\b|d'|du\b|des\b))"
+    r"(?=[^.!?]{0,80}?(?:" + _MONEY + r"|\b(?:numéro\s+(?:1|un)|n°\s?1|top|carton\w*|succès|tubes?|vira(?:l|le|ux|les)|"
+    r"buzz|abonnés|vues|écoutes|millions?|contrat)\b))",
     r"\b(?:il|elle|ils|elles)\s+(?:a|ont)\s+(?:créé|conçu|fabriqué|lancé|codé|réalisé|monté|écrit|développé)\b"
     r"[^.]{0,60}?\b(?:avec|grâce à|par)\s+(?:l'\s?|une?\s+)?(?:IA|intelligence artificielle|ChatGPT|Claude|Gemini|"
     r"Midjourney)\b",
-    r"\b100\s?%\s+(?:IA|généré\w*)", r"\binfluenceu\w+\s+(?:IA|virtuel\w*)\b", r"\bdevenue?s?\s+vira(?:l|le|ux|les)\b",
-    r"\bfait le buzz\b", r"\bcompléments? de revenus?\b",
+    r"\b(?:comptes?|chaînes?|influenceu(?:r|se)s?|chanteu(?:r|se)s?|groupes?|artistes?)\s+(?:\w+\s+)?"
+    r"100\s?%\s+(?:IA|généré\w*)",
+    r"\binfluenceu\w+\s+(?:IA|virtuel\w*)\b",
+    r"\b(?:devenue?s?\s+vira(?:l|le|ux|les)|fait le buzz|compléments? de revenus?)\b[^.!?]{0,80}?\b" + _AI_TOOL_FR + r"\b",
+    r"\b" + _AI_TOOL_FR + r"\b[^.!?]{0,80}?\b(?:devenue?s?\s+vira(?:l|le|ux|les)|fait le buzz|compléments? de revenus?)\b",
 ]), re.I)
 
 
@@ -281,6 +339,13 @@ def is_pillar(item: NewsItem) -> bool:
     return any(PILLAR_RE.search(part.replace("’", "'")) for part in (title, lead))
 
 
+# Le nom d'un produit, majuscules respectées : des mots qui commencent par une majuscule (ou
+# « iPhone »), dont un numéro de modèle (« S26 », « M5 », « 27P2A », « Pixel 10 ») qui n'est ni une
+# année ni « Covid-19 ».
+_PRODUCT_WORD = r"(?:[A-Z][\w+-]*|i[A-Z][\w+-]*|\d[\w+-]*)"
+_PRODUCT_MODEL = r"(?!(?:19|20)\d\d\b)(?!Covid)(?:[A-Z][A-Za-z+-]*\d[\w+-]*|i[A-Z][A-Za-z+-]*\d[\w+-]*|\d[\w+-]*)"
+_PRODUCT_NAME = (r"(?-i:(?:" + _PRODUCT_WORD + r"\s+){0,6}" + _PRODUCT_MODEL + r"(?:\s+" + _PRODUCT_WORD +
+                 r"){0,4})")
 # Bons plans, guides d'achat, tests de produits : pas des histoires à raconter. Bloqués quand
 # le TITRE le dit clairement ; « deal » tout court (un accord : « Disney signs $1 billion deal
 # with OpenAI »), « goes on sale » (un lancement), « cheapest », « could save 34,000 lives »
@@ -297,22 +362,40 @@ _SHOPPING_BLOCK_RE = re.compile(
     r"\b(?:codes?\s+promo|en\s+promo(?:tion)?|prix\s+cass\w+|meilleur\s+prix|soldes|french\s+days|"
     r"guide\s+d['’]achat|notre\s+sélection|notre\s+(?:avis|test)\s+complet|bons\s+plans)\b|"
     r"^\s*bons?\s+plans?\b|\bbons?\s+plans?\s*:|"
-    # Test d'un produit : le titre COMMENCE par « Test », avec un modèle (un chiffre avant les
-    # deux-points : « Test du Pixel 10 Pro : … », « Test Samsung Galaxy S26 Ultra : … ») ou des mots
-    # d'avis (« notre avis », « verdict », « faut-il craquer ? »). « Test de Turing : … », « Test réussi
-    # pour Starship : … » ou « Test des robotaxis à Paris : … » sont des actus.
-    r"^\s*test\s:|^\s*test\s+(?:du|des|de|d['’])\b[^:]{0,100}?\d|^\s*test\b[^:]{0,100}?\d[^:]{0,100}?\s:|"
+    # Test d'un produit : le titre COMMENCE par « Test », puis seulement le nom d'un produit avec son
+    # numéro de modèle jusqu'aux deux-points ou à la fin (« Test du Pixel 10 Pro : … », « Test Samsung
+    # Galaxy S26 Ultra : … », « Test de l'iPhone 17 » ; après « Test : », un produit suffit : « TEST :
+    # Pixel 10 », « Test : le Galaxy Z Fold 8 est-il… »), ou des mots d'avis (« notre avis »,
+    # « verdict », « faut-il craquer ? », « on a essayé »). Un mot en minuscules (un verbe, « réussi »,
+    # « sur … », « robotaxi »), une année ou « de Turing » : c'est une actu (« Test du robotaxi de Tesla
+    # en 2026 : … », « Test de Turing réussi par GPT-5 : … »).
+    r"^\s*test\s*:\s*(?:(?:le|la|les|l['’])\s*)?" + _PRODUCT_NAME + r"(?![\w+-])|"
+    r"^\s*test\s+(?:(?:du|des|de\s+la|de\s+l['’]|de|d['’])\s*)?(?!Turing\b)" + _PRODUCT_NAME +
+    r"\s*(?::|[–—-]\s|$)|"
     r"^\s*test\b.{0,160}?\b(?:notre\s+avis|avis\s+complet|(?:notre|le)\s+verdict|faut-il\s+l['’]acheter|"
-    r"vaut-il|craquer)\b|"
+    r"vaut-il|craquer|on\s+a\s+(?:essayé|testé))\b|"
     # Une remise : « -30 % sur… », « -30 % chez… », « 30 % de remise » (jamais « 10-20 % »).
     r"^\s*[-−]\s?\d+\s?%|(?<![\d.,])[-−]\s?\d+(?:[.,]\d+)?\s?%\s+(?:sur|chez)\b|\b\d+\s?%\s+de\s+remise\b|"
-    # « 30 % de réduction sur les AirPods » (mais « une réduction de 30 % des émissions » reste une
-    # actu), « Les TV Samsung jusqu'à -50 % » en fin de titre.
-    r"\b\d+(?:[.,]\d+)?\s?%\s+de\s+réduction\s+sur\b|\bjusqu['’]à\s+[-−]\s?\d+(?:[.,]\d+)?\s?%\s*$|"
+    # « 30 % de réduction sur les AirPods » : en début de titre, ou devant un produit, une marque ou
+    # un magasin (« sur les TV », « sur le Galaxy », « chez Amazon »). Jamais devant une facture, une
+    # consommation, des émissions ou des coûts (« L'IA permet 30 % de réduction sur la facture
+    # d'électricité »), ni « une réduction de 30 % des émissions ».
+    r"^\s*(?:jusqu['’]à\s+)?[-−]?\s?\d+(?:[.,]\d+)?\s?%\s+de\s+réduction\b(?!\s+(?:sur|de|des|du)\s+"
+    r"(?:(?:la|les|le|vos|votre|leurs?|ses|sa|son)\s+|l['’])?(?:factures?|consommations?|émissions|coûts?|"
+    r"énergie|prix\s+de\s+l['’]électricité|dépenses?|délais|pertes|déchets)\b)|"
+    r"\b\d+(?:[.,]\d+)?\s?%\s+de\s+réduction\s+(?:chez\s+\w|sur\s+(?:(?:les?|la|des|ce|cet|cette|ces|vos|votre|"
+    r"un|une)\s+|l['’])?(?:(?-i:(?:[A-Z]|i[A-Z])[\w+-]*)|(?:smartphones?|téléphones?|ordinateurs?|PC|écouteurs|"
+    r"casques?|montres?|aspirateurs?|téléviseurs?|consoles?|tablettes?|abonnements?|forfaits?)\b))|"
+    # « Les TV Samsung jusqu'à -50 % » en fin de titre (« ! », « . » ou « ) » permis après), jamais
+    # après une baisse (« La consommation baisse jusqu'à -50 % », « L'IA réduit la facture… »).
+    r"^(?![^\n]*\b(?:baiss\w*|réduit|réduisent|réduire|réduction\s+de|consommations?)\b)[^\n]*?"
+    r"\bjusqu['’]à\s+[-−]\s?\d+(?:[.,]\d+)?\s?%[\s!.)]*$|"
     # Une baisse de prix : « passent de 279 à 199 € chez Amazon », « tombe de 499 à 349 € » (une
     # hausse, « passe de 17,99 à 26,99 € », est écartée par _deal_hit).
     r"\b(?:tombe|tombent|chute|chutent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€|"
     r"\b(?:passe|passent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€\s+chez\b)", re.I)
+# Un prix écrit à la française : « 699 », « 1 099 », « 1.299 », « 489,99 ».
+_PRICE = r"(?:\d{1,3}(?:[\s.]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)"
 # Freinés seulement (titre ou début du résumé).
 _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|percent\b)|\b(?:deals (?:on|for)|"
                           r"discount(?:s|ed)?|price (?:cut|hike)s?|"
@@ -320,13 +403,14 @@ _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|perce
                           # … et en français : un comparatif, un prix réduit, un prix qui tombe.
                           r"\b(?:comparatif|à\s+prix\s+(?:réduit|mini))\b|"
                           r"\b(?:tombe|tombent|chute|chutent)\s+à\s+\d[\d\s.,]*€|"
-                          # « à 699 € au lieu de 899 € » (seulement une baisse : voir _deal_hit).
-                          r"\bà\s+\d[\d\s.,]*€\s+au\s+lieu\s+de\s+\d[\d\s.,]*€", re.I)
-# Un prix qui change : « passe de 279 à 199 € » (l'ancien, puis le nouveau) ; « à 699 € au lieu
-# de 899 € » (le nouveau, puis l'ancien).
+                          # « à 699 € au lieu de 899 € », « 699 € (au lieu de 899 €) » (seulement une
+                          # baisse : voir _deal_hit).
+                          r"(?<![\w.,])" + _PRICE + r"\s*€\s*\(?\s*au\s+lieu\s+de\s+" + _PRICE + r"\s*€", re.I)
+# Un prix qui change : « passe de 279 à 199 € » (l'ancien, puis le nouveau) ; « (à) 699 € (au lieu
+# de 899 €) » (le nouveau, puis l'ancien).
 _PRICE_MOVE_RE = re.compile(r"\b(?:passe|passent|tombe|tombent|chute|chutent)\s+de\s+(\d[\d\s.,]*?)\s*(?:€\s*)?"
                             r"à\s+(\d[\d\s.,]*?)\s*€", re.I)
-_WAS_PRICE_RE = re.compile(r"\bà\s+(\d[\d\s.,]*?)\s*€\s+au\s+lieu\s+de\s+(\d[\d\s.,]*?)\s*€", re.I)
+_WAS_PRICE_RE = re.compile(r"(?<![\w.,])(" + _PRICE + r")\s*€\s*\(?\s*au\s+lieu\s+de\s+(" + _PRICE + r")\s*€", re.I)
 
 
 def _price(text: str) -> float | None:
@@ -375,20 +459,31 @@ SHOPPING_PENALTY = 0.3
 
 
 
-def audience_factor(item: NewsItem) -> float:
+def _wow(text: str, french: bool) -> bool:
+    """Un mot qui intrigue ; pour le compte en français, aussi une histoire du second pilier."""
+    return bool(_WOW_RE.search(text) or (french and PILLAR_RE.search(text)))
+
+
+def audience_factor(item: NewsItem, french: bool | None = None) -> float:
     """> 1 : de quoi intriguer tout le monde ; < 1 : actu d'initiés ou bon plan ; 1 : entre les deux.
 
     Le TITRE décide quand il dit quelque chose (un mot qui intrigue : ×1,6 ; un mot
     d'initiés : ×0,45 ; les deux : neutre). S'il ne dit rien, le début du résumé décide,
     plus doucement : un mot d'initiés au détour d'une phrase ne condamne pas une belle
-    histoire."""
+    histoire.
+
+    `french` : le compte publie en français (par défaut, ce qu'a dit filters.configure). Seul ce
+    compte donne le coup de pouce aux histoires du second pilier (PILLAR_RE), sources anglaises
+    comprises ; le compte en anglais garde les scores d'avant le travail en français."""
+    if french is None:
+        french = filters.french_account()
     title = (getattr(item, "title", "") or "").replace("’", "'")
     lead = (getattr(item, "summary", "") or "")[:300].replace("’", "'")
-    wow_t, ins_t = bool(_WOW_RE.search(title)), bool(_INSIDER_RE.search(title))
+    wow_t, ins_t = _wow(title, french), bool(_INSIDER_RE.search(title))
     if wow_t or ins_t:
         factor = 1.0 if (wow_t and ins_t) else (WOW_BOOST if wow_t else INSIDER_PENALTY)
     else:
-        wow_s, ins_s = bool(_WOW_RE.search(lead)), bool(_INSIDER_RE.search(lead))
+        wow_s, ins_s = _wow(lead, french), bool(_INSIDER_RE.search(lead))
         factor = 1.0 if wow_s == ins_s else (WOW_BOOST if wow_s else INSIDER_SUMMARY_PENALTY)
     if _deal_hit(_SHOPPING_RE, f"{title} {lead}"):
         factor *= SHOPPING_PENALTY
@@ -1145,11 +1240,11 @@ def score_item(item: NewsItem, weight: float, now: datetime | None = None) -> fl
     return round(freshness * max(0.1, float(weight)) * engagement, 6)
 
 
-def appeal_of(item: NewsItem, weight: float) -> float:
+def appeal_of(item: NewsItem, weight: float, french: bool | None = None) -> float:
     """L'intérêt d'une actu SANS la fraîcheur : poids du flux × engagement × public visé.
     Sert à classer les histoires des derniers jours (« le futur arrive », threads)."""
     engagement = 1.0 + math.log1p(max(0, int(item.engagement or 0))) / 3.0
-    return round(max(0.1, float(weight)) * engagement * audience_factor(item), 6)
+    return round(max(0.1, float(weight)) * engagement * audience_factor(item, french), 6)
 
 
 def _words(text: str) -> set[str]:
@@ -1384,6 +1479,7 @@ class NewsHub:
     def _finalize(self, raw: list[tuple[NewsItem, float]], now: datetime, max_age_hours: float,
                   stats: dict) -> list[NewsItem]:
         cutoff = now - timedelta(hours=max_age_hours)
+        fr = is_french(self.settings)           # le coup de pouce du second pilier : compte en français seulement
         kept: list[NewsItem] = []
         for it, weight in raw:
             if not (it.title or "").strip():
@@ -1396,8 +1492,8 @@ class NewsHub:
                 stats["blocked"] += 1
                 log.debug("Actu écartée (%s) : %s — %s", reason, it.source, it.title[:80])
                 continue
-            it.score = round(score_item(it, weight, now) * audience_factor(it), 6)
-            it.appeal = appeal_of(it, weight)
+            it.score = round(score_item(it, weight, now) * audience_factor(it, fr), 6)
+            it.appeal = appeal_of(it, weight, fr)
             kept.append(it)
         out = dedupe(kept)
         stats["dupes"] = len(kept) - len(out)

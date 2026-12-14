@@ -209,8 +209,8 @@ def test_no_boost_for_ordinary_ages_audiences_and_earnings(title):
     "Ce créateur a 3 millions d'abonnés sur TikTok",
     "Elle gagne 3 000 € par mois avec ses vidéos",
     "Elle a gagné 120 000 € en vendant des coloriages",
-    "Une lycéenne âgée de 16 ans invente un capteur",
+    "Une lycéenne âgée de 16 ans a créé un capteur avec l'IA",
     "This AI influencer has 3 million followers on Instagram",
 ])
 def test_boost_for_a_person_and_a_creator(title):
-    assert sources.audience_factor(_item(title)) == pytest.approx(sources.WOW_BOOST)
+    assert sources.audience_factor(_item(title), french=True) == pytest.approx(sources.WOW_BOOST)

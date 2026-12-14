@@ -272,6 +272,7 @@ NOISE_PATTERNS = (
 # Les réponses aux commentaires et le radar gardent les anciens interdits (`strict=True`) : on ne
 # débat pas de politique ni de religion dans les réponses.
 _OPEN_TOPICS = False
+_FRENCH_ACCOUNT = False
 _BETTING_RE = re.compile(r"\bpolymarket\b|\bkalshi\b|\bprediction markets?\b|\bsports ?betting\b|\bsportsbooks?\b"
                          r"|\bdraftkings\b|\bfanduel\b|\bbetting markets?\b", re.I)
 _ALWAYS_RE = re.compile("|".join([
@@ -295,12 +296,18 @@ def _nfc(text) -> str:
 def configure(settings) -> None:
     """À appeler au démarrage (bot/main.py, Bot) : ouvre les sujets si le réglage OPEN_TOPICS est
     posé ET que le compte est en français. Sans réglages (None) : les anciens interdits."""
-    global _OPEN_TOPICS
+    global _OPEN_TOPICS, _FRENCH_ACCOUNT
     _OPEN_TOPICS = bool(getattr(settings, "open_topics", False)) and french.is_french(settings)
+    _FRENCH_ACCOUNT = french.is_french(settings)
 
 
 def open_topics() -> bool:
     return _OPEN_TOPICS
+
+
+def french_account() -> bool:
+    """Vrai si le compte publie en français (POST_LANGUAGE=fr), d'après le dernier configure()."""
+    return _FRENCH_ACCOUNT
 
 
 def _always(text: str) -> str | None:

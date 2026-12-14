@@ -424,7 +424,7 @@ def test_usual_french_media_are_press_sites(url):
     ("Ce robot humanoïde fait la vaisselle", sources.WOW_BOOST),
 ])
 def test_french_scoring_words(title, factor):
-    assert sources.audience_factor(_item(title)) == pytest.approx(factor)
+    assert sources.audience_factor(_item(title), french=True) == pytest.approx(factor)
 
 
 @pytest.mark.parametrize("title,summary,factor", [
