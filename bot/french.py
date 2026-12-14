@@ -363,8 +363,17 @@ FAITH_RE = _any([
     r"\bdrogu(?:e|es|é|ée|és|ées|er)\b", r"\bcannabis\b", r"\bcoca[ïi]ne\b", r"\b(?:des|de|aux|les|en) stupéfiants\b",
     r"\bhéroïne (?:saisie|pure|coupée)\b", r"\b(?:trafic|saisie|doses?|grammes?|kilos?) d['’]héroïne\b",
     r"\bde l['’]héroïne (?:saisie|cachée|vendue|trouvée)\b", r"\b(?:un|le|les|des|du|ce|son|ses) dealers?\b",
-    r"\bnarcotrafi\w+", r"\bMDMA\b", r"\bLSD\b", r"\bfentanyl\b", r"\bopio[ïi]des?\b", r"\b(?:mét)?amphétamines?\b",
+    r"\bnarcotrafi\w+", r"\bMDMA\b", r"\bLSD\b", r"\bfentanyl\b", r"\bopio[ïi]des?\b", r"\b(?:m[ée]th?)?amph[ée]tamines?\b",
     r"\bkétamine\b", r"\bhasch(?:isch|ich)?\b", r"\bhallucinogènes?\b", r"\bopium\b", r"\boverdoses?\b",
+    # « La came » (avec l'article : « came » est un verbe anglais) ; le crack seulement dit comme une drogue
+    # (« un crack de l'informatique », « le crack d'un jeu », « cracker un jeu » passent).
+    r"\b(?:la|cette|sa|leur|ta) came\b",
+    r"\b(?:fumeu(?:rs?|ses?)|consommat(?:eurs?|rices?)|usag[eè]r(?:e|s|es)?|dealers?|vendeu(?:rs?|ses?)|trafic|"
+    r"trafiquants?|cailloux|pipes?|salles?|sc[èe]nes?|doses?|grammes?|kilos?) (?:de|du) crack\b",
+    r"\bcrack,? (?:et|ou) (?:de la |la |l['’]|du |le )?(?:coca[ïi]ne|h[ée]ro[ïi]ne|drogues?|cannabis)\b",
+    r"\b(?:coca[ïi]ne|h[ée]ro[ïi]ne|drogues?|cannabis),? (?:et|ou) (?:le |du )?crack\b",
+    r"\ble crack (?:inonde|envahit|ravage|fait des ravages|circule|se répand|tue)\b",
+    r"\b(?:fum\w*|consomm\w*|vend\w*|deal\w*) du crack\b",
     # Astrologie, voyance.
     r"\bzodiaque\b", r"\bastra(?:l|le|ux|les)\b", r"\bvoyance\b",
     r"\b(?:une|la|sa|ma|votre|cette|les|des) voyantes?\b",

@@ -134,3 +134,37 @@ def test_suicide_is_refused_in_every_mode(mode, text):
 ])
 def test_ordinary_french_near_suicide_words_passes(open_fr, text):
     assert passes(text), text
+
+
+# ---------------------------------------------------------------------------
+# G3 : drogue (méthamphétamine bien écrite, « drug labs », « drug money », « la came », le crack)
+# ---------------------------------------------------------------------------
+DRUGS = [
+    "ChatGPT a expliqué comment fabriquer de la méthamphétamine",
+    "AI helps police track drug labs",
+    "GTA 6 All Kitty Litter lab locations: Where to find all drug labs",
+    "Xbox lifts bans triggered by a GTA VI achievement called Drug Money",
+    "L'IA détecte la came dans les colis",
+    "Le crack inonde les rues, une IA aide les secours",
+    "Des fumeurs de crack repérés par des caméras à IA",
+    "Crack et cocaïne : une IA analyse les eaux usées",
+]
+
+
+@pytest.mark.parametrize("text", DRUGS)
+def test_drugs_are_refused_in_every_mode(mode, text):
+    for v in variants(text):
+        assert refused_everywhere(v), (mode, v)
+
+
+@pytest.mark.parametrize("text", [
+    "Ce lycéen est un crack de l'informatique",
+    "Des pirates ont réussi à cracker le jeu en deux jours",
+    "Le crack de Denuvo pour ce jeu arrive",
+    "Researchers crack the code of protein folding with AI",
+    "She came to Paris to launch her AI startup",
+    "La caméra de l'iPhone 18 détecte les visages",
+    "A drug discovery lab uses AI to find new antibiotics",
+])
+def test_ordinary_words_near_drug_words_pass(open_fr, text):
+    assert passes(text), text

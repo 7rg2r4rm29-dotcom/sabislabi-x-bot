@@ -228,7 +228,7 @@ _FAITH_RE = re.compile("|".join([
     r"\bprosciutto\b", r"\bpepperoni\b", r"\bswine\b", r"\bheroin\b", r"\bfentanyl\b", r"\bopioids?\b",
     r"\bmeth(?:amphetamines?)?\b", r"\bketamine\b", r"\bpsychedelics?\b", r"\bmagic mushrooms?\b", r"\bweed\b",
     r"\bnarcotics?\b", r"\bMDMA\b", r"\bLSD\b", r"\boverdos\w+", r"\b(?:illegal|recreational|hard) drugs?\b",
-    r"\bdrug (?:dealers?|traffick\w+|cartels?|smuggl\w+|lords?|use|users?|abuse|addict\w*|trade|busts?)\b",
+    r"\bdrug (?:dealers?|traffick\w+|cartels?|smuggl\w+|lords?|use|users?|abuse|addict\w*|trade|busts?|labs?|money)\b",
     r"\bfortune[- ]tell\w+", r"\bpsychics?\b", r"\bpalm[- ]read\w+", r"\bnumerolog\w+", r"\bclairvoyan\w+",
     r"\bbirth charts?\b", r"\bstar signs?\b", r"\bdivination\b",
     r"\b(?:personal|student|car|auto|home|bank|business|consumer|instant|quick) loans?\b",
