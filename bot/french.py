@@ -152,6 +152,33 @@ def _join_groups(m: re.Match) -> str:
     return m.group(1) + re.sub(r"\D", "", m.group(2))
 
 
+# « iPhone 17 256 Go », « PS5 825 Go » : un numéro de modèle suivi d'une taille. Seul cas où des
+# chiffres séparés par une espace font deux nombres : le nom du produit juste avant (avec une
+# majuscule ou un chiffre), une taille juste après (Go, To, GB…). Jamais devant une devise ou « % » :
+# « Switch 2 449 $ », « 3 500 € » sont un seul chiffre.
+_MODEL_NAME_RE = re.compile(rf"([^\W_][\w-]*)[{SEP}]*$")
+_SIZE_AFTER_RE = re.compile(rf"[{SEP}]?(?:[KkMmGgTt][oBb]|[KMGT]iB)(?![^\W\d_])")
+_NOT_MODEL_NAMES = frozenset("le la les un une des du de en et à au aux ces ses nos vos leurs plus avec sur pour "
+                             "dans the a an of and with".split())
+
+
+def _is_model_pair(m: re.Match) -> bool:
+    name = _MODEL_NAME_RE.search(m.string[max(0, m.start() - 40):m.start()])
+    return bool(name and re.search(r"[A-Z\d]", name.group(1)) and name.group(1).lower() not in _NOT_MODEL_NAMES
+                and _SIZE_AFTER_RE.match(m.string, m.end()))
+
+
+def _join_unless_model(m: re.Match) -> str:
+    if _is_model_pair(m):
+        return re.sub(rf"[{SEP}]+", " ", m.group(0))        # deux nombres, séparés par une espace simple
+    return _join_groups(m)
+
+
+def join_spaced_numbers(text: str) -> str:
+    """« 3 500 » → « 3500 », sauf un numéro de modèle suivi d'une taille (« iPhone 17 256 Go »)."""
+    return _SPACE_THOUSANDS_RE.sub(_join_unless_model, str(text or ""))
+
+
 def join_thousands(text: str) -> str:
     """« 250 000 » et « 250.000 » → « 250000 » (un seul nombre, pas deux)."""
     t = _SPACE_THOUSANDS_RE.sub(_join_groups, str(text or ""))
@@ -160,7 +187,7 @@ def join_thousands(text: str) -> str:
 
 def _steps() -> tuple:
     return (
-        (_SPACE_THOUSANDS_RE, _join_groups),
+        (_SPACE_THOUSANDS_RE, _join_unless_model),
         (_DOT_THOUSANDS_RE, lambda m: m.group(1) + m.group(2).replace(".", "")),
         (_DECIMAL_COMMA_RE, "."),
         (_PERCENT_WORDS_RE, "%"),

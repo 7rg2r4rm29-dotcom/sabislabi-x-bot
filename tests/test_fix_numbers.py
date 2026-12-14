@@ -185,10 +185,11 @@ def test_billion_is_a_false_friend_in_a_french_post():
 def test_a_model_number_followed_by_a_size_is_two_numbers():
     src = "The iPhone 17 with 256GB of storage costs $969."
     assert fr_check("L'iPhone 17 256 Go coûte 969 $.", src) is None
-    assert fr_check("La Switch 2 449 $, c'est cher ?", "The Switch 2 costs $449.") is None
-    assert fr_check("La PlayStation 5 499 $.", "The PlayStation 5 now costs $499.") is None
+    # devant une devise, c'est un seul chiffre (« 2 449 $ » : 2 449 dollars)
+    assert fr_check("La Switch 2 449 $, c'est cher ?", "The Switch 2 costs $449.") == "2 449 $"
+    assert fr_check("La PlayStation 5 499 $.", "The PlayStation 5 now costs $499.") == "5 499 $"
     # chaque morceau doit venir de la source, et un millier rond reste un seul chiffre
-    assert fr_check("L'iPhone 17 512 Go coûte 969 $.", src) == "17 512"
+    assert fr_check("L'iPhone 17 512 Go coûte 969 $.", src) == "512"
     assert fr_check("Il a gagné 17 000 $.", "He is 17. He made $969.") == "17 000 $"
 
 

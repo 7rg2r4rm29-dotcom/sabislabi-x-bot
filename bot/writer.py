@@ -1405,14 +1405,9 @@ def _ungrounded_french(text: str, sources: list[NewsItem], notes: list[str] | No
         written = shown(m.start(), after.end() if after else m.end())
         value = float(whole + frac) * (_SCALES[scale] if scale else 1)
         if not is_known(value):
-            # « iPhone 17 256 Go » : deux chiffres côte à côte, pas 17 256. Admis si chaque morceau
-            # est donné par la source (jamais un millier rond : « 250 000 » est un seul chiffre).
-            groups = re.search(rf"(?<![\d.,])\d{{1,3}}(?:[{french.SEP}]\d{{3}})+(?:,\d+)?", written)
-            parts = re.split(rf"[{french.SEP}]", groups.group(0)) if groups else []
-            if not parts or any(p.startswith("000") for p in parts[1:]) \
-                    or not all(len(p) < 2 or is_known(float(p.replace(",", "."))) for p in parts):
-                return written
-            value = float(parts[-1].replace(",", "."))
+            # Un chiffre se juge en entier : « 3 500 € » n'est jamais « 500 € ». Seul « iPhone 17
+            # 256 Go » fait deux chiffres, déjà séparés par french.numbers_to_english_spans.
+            return written
         code = _CURRENCY_CODES.get(money or "") or (_currency_code(after.group(1)) if after else "")
         if not code:
             continue
