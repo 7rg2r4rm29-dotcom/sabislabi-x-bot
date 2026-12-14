@@ -906,6 +906,12 @@ class Bot:
                 blocks.append(fn(test) or "")
             except Exception as e:  # noqa: BLE001
                 log.warning("Ce qui marche : notes indisponibles (%s)", e)
+        momentum = getattr(self.analytics, "momentum_notes", None)
+        if callable(momentum) and not test:              # un post d'essai cherche autre chose
+            try:
+                blocks.append(momentum() or "")          # nos posts qui décollent en ce moment
+            except Exception as e:  # noqa: BLE001
+                log.warning("Posts qui décollent : notes indisponibles (%s)", e)
         if self.trends is not None:
             try:
                 blocks.append(self.trends.block() or "")

@@ -221,3 +221,160 @@ def test_writer_checks_french_posts_against_sources_in_french(settings, state, k
     assert problem is None
     _, problem = w._vet(TENSOR_COPY, sources=[TENSOR_SOURCE], recent=[], **kw)
     assert problem == "trop proche d'une source"
+
+
+# ---------------------------------------------------------------------------
+# TÂCHE 3 — ce qui décolle en ce moment
+# ---------------------------------------------------------------------------
+from bot import analytics as amod  # noqa: E402
+from bot.analytics import Analytics  # noqa: E402
+from tests.test_scheduler import ContextWriter, StubTrends, WorksAnalytics, _Draw, make_bot, parts  # noqa: E402,F401
+
+
+def metrics(views, likes=0):
+    return {"impressions": views, "likes": likes, "replies": 0, "reposts": 0, "quotes": 0, "bookmarks": 0,
+            "fetched_at": "2026-12-13T00:00:00+01:00"}
+
+
+def load_measured(state, until: datetime) -> None:
+    """Les vrais posts publiés avant `until`, avec leurs vraies vues et leur sujet."""
+    for i, p in enumerate(POSTS_0812_1312):
+        if datetime.fromisoformat(p["created_at"]) >= until:
+            continue
+        state.data["published"].append({"tweet_id": str(7000 + i), "kind": p["kind"], "text": p["text"],
+                                        "item_id": None, "slot_key": None, "created_at": p["created_at"],
+                                        "topic": p["topic"],
+                                        "metrics": metrics(p["views"]) if p["views"] is not None else None})
+    state.flush()
+
+
+@pytest.fixture
+def an(settings, state, fake_x, budget):
+    settings.post_language = "fr"
+    settings.stats_since = "2026-12-08T11:00:00+01:00"
+    return Analytics(settings, state, fake_x, budget)
+
+
+@pytest.fixture
+def fake_x():
+    from tests.fakes import FakeX
+    return FakeX()
+
+
+def test_momentum_on_the_real_posts_of_11_12(an, state):
+    """Le 11/12 à midi, les deux posts du 08/12 qui ont fait 75 et 68 vues (Billy et GTA 6 par la
+    pensée, GTA 6 sur les télés Samsung) font près de deux fois notre post moyen."""
+    now = at(11, 12, 0)
+    load_measured(state, now)
+    notes = an.momentum_notes()
+    assert notes.startswith("TAKING OFF RIGHT NOW")
+    assert "Paralysé des bras et des jambes, Billy a joué au jeu vidéo GTA 6" in notes
+    assert "Vous pouvez jouer à GTA 6 sur certaines télés Samsung" in notes
+    assert "science, health & space" in notes and "video games & play" in notes
+    assert "75 views" in notes and "x, " in notes
+    assert "WhatsApp" not in notes                                     # 38 vues : un post ordinaire
+    assert "prefer stories of the same kind" in notes and "real new fact" in notes
+    # Le plus fort d'abord.
+    assert notes.index("Billy") < notes.index("Samsung")
+
+
+def test_momentum_is_empty_when_nothing_takes_off(an, state):
+    """Le 13/12 au soir : aucun post des 72 dernières heures ne fait 1,8 fois la moyenne."""
+    load_measured(state, at(13, 23, 30))
+    assert an.momentum_notes() == ""
+
+
+def test_momentum_needs_five_measured_posts(an, state):
+    at(9, 20, 0)
+    load_measured(state, datetime(2026, 12, 8, 16, 0, tzinfo=PARIS))   # 4 posts, et aucun de 24 h
+    assert an.momentum_notes() == ""
+
+
+def _base_week(state, n=8, views=30):
+    for i in range(n):
+        state.data["published"].append({"tweet_id": f"b{i}", "kind": "news", "text": f"Post ordinaire {i}",
+                                        "item_id": None, "slot_key": None, "topic": "ai-apps",
+                                        "created_at": f"2026-12-{8 + i % 3:02d}T1{i}:00:00+01:00",
+                                        "metrics": metrics(views)})
+
+
+def _hot(state, tid, text, topic, views, likes=0, when="2026-12-12T19:00:00+01:00"):
+    state.data["published"].append({"tweet_id": tid, "kind": "news", "text": text, "item_id": None,
+                                    "slot_key": None, "topic": topic, "created_at": when,
+                                    "metrics": metrics(views, likes)})
+
+
+def test_momentum_rules(an, state):
+    at(13, 12, 0)
+    _base_week(state)
+    _hot(state, "h1", "Un robot court un marathon.\n\nDétails.", "robots", 120)          # 4x : oui
+    _hot(state, "h2", "Un outil pour développeurs.", "insider", 200)                       # initiés : jamais
+    _hot(state, "h3", "Un petit post aimé.", "games", 20, likes=3)                         # < 50 vues : non
+    _hot(state, "h4", "Un post moyen.", "games", 50)                                       # 1,7x : non
+    _hot(state, "h5", "Un vieux succès.", "games", 300, when="2026-12-09T11:00:00+01:00")  # > 72 h : non
+    _hot(state, "h6", "Un post tout neuf qui démarre fort.", None, 90,
+         when="2026-12-13T10:00:00+01:00")                                                 # < 24 h : oui
+    notes = an.momentum_notes()
+    assert "Un robot court un marathon." in notes and "Détails" not in notes
+    assert "Un post tout neuf qui démarre fort." in notes and "topic not sorted yet" in notes
+    for t in ("développeurs", "petit post aimé", "Un post moyen", "vieux succès"):
+        assert t not in notes, t
+    assert notes.index("marathon") < notes.index("tout neuf")
+
+
+def test_momentum_lists_three_posts_at_most(an, state):
+    at(13, 12, 0)
+    _base_week(state)
+    for i in range(5):
+        _hot(state, f"h{i}", f"Succès numéro {i}", "robots", 100 + 10 * i)
+    notes = an.momentum_notes()
+    assert notes.count("\n- ") == amod.MOMENTUM_MAX
+    assert "Succès numéro 4" in notes and "Succès numéro 0" not in notes
+
+
+def test_momentum_only_counts_the_current_line(an, state, settings):
+    """Un succès de l'ancienne ligne (avant STATS_SINCE) n'est jamais montré."""
+    at(13, 12, 0)
+    settings.stats_since = "2026-12-12T00:00:00+01:00"
+    _base_week(state)
+    for i in range(6):
+        _hot(state, f"n{i}", f"Post de la ligne {i}", "ai-apps", 30, when=f"2026-12-12T0{i}:00:00+01:00")
+    _hot(state, "old", "Succès de l'ancienne ligne", "robots", 400, when="2026-12-11T20:00:00+01:00")
+    assert "ancienne ligne" not in an.momentum_notes()
+
+
+class MomentumAnalytics(WorksAnalytics):
+    def momentum_notes(self):
+        return "TAKING OFF RIGHT NOW: robots"
+
+
+@pytest.mark.parametrize("draw, test_ok, shown", [(0.9, True, True),     # post prévu qui suit ce qui marche
+                                                  (0.1, True, False),    # post d'essai : autre chose
+                                                  (0.0, False, True)])   # à chaud, thread, vidéo : toujours
+def test_context_gives_momentum_except_to_test_posts(settings, state, budget, parts, draw, test_ok, shown):
+    bot = make_bot(settings, state, budget, dict(parts, writer=ContextWriter(), analytics=MomentumAnalytics()))
+    bot.trends = StubTrends()
+    bot.style_rng = _Draw(draw)
+    bot._context("news", test_ok=test_ok)
+    ctx = bot.writer.contexts[-1]
+    assert ("TAKING OFF RIGHT NOW: robots" in ctx) is shown
+    if shown:
+        assert ctx.index("WHAT WORKS") < ctx.index("TAKING OFF") < ctx.index("TRENDING TODAY")
+
+
+def test_context_survives_a_failing_momentum(settings, state, budget, parts):
+    class Broken(WorksAnalytics):
+        def momentum_notes(self):
+            raise RuntimeError("panne")
+
+    bot = make_bot(settings, state, budget, dict(parts, writer=ContextWriter(), analytics=Broken()))
+    bot.trends = StubTrends()
+    bot.style_rng = _Draw(0.9)
+    bot._context("news")
+    assert "WHAT WORKS" in bot.writer.contexts[-1]
+
+
+def test_momentum_never_raises(an, state):
+    at(13, 12, 0)
+    state.data["published"] = [{"kind": "news", "created_at": "pas une date", "metrics": {"impressions": "x"}}]
+    assert an.momentum_notes() == ""
