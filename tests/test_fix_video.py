@@ -190,3 +190,31 @@ def test_what_the_french_voice_says_now(written, said):
 
 def test_the_english_voice_is_unchanged():
     assert vmod.spoken("GTA V and an AI at 40 °F") == "GTA 5 and an AI at 40 degrees Fahrenheit"
+
+
+# --- Après la relecture : deux citations, montants abrégés, degrés suivis d'un mot ---------------
+
+def test_two_quoted_fragments_keep_their_guillemets():
+    from bot.explainer import _unquoted_fr
+    for text in ("« C'est magique », « c'est terrifiant »", "« Oui » ou « non » ?",
+                 "« Je n'ai pas codé » ; « l'IA a tout fait »", "« »", "«  ».", "« »."):
+        assert _unquoted_fr(text) == text, text
+    assert _unquoted_fr("« Je n'ai rien codé. »") == "Je n'ai rien codé."
+    assert _unquoted_fr("« Ça change tout »!") == "Ça change tout!"
+
+
+def test_abbreviated_amounts_stay_on_one_line():
+    from bot.explainer import _glue_fr
+    for text, kept in (("Il a gagné 2,5 M$ en un an", "2,5 M$"), ("Une levée de 1,2 Md€ hier", "1,2 Md€"),
+                       ("Soit 50 k€ par mois", "50 k€"), ("Puis 3 Mds$ de plus", "3 Mds$")):
+        assert kept in _glue_fr(text), text
+    assert _glue_fr("Le modèle M3 et 12 Mo") == "Le modèle M3 et 12 Mo"     # rien à coller
+
+
+def test_degrees_followed_by_a_word():
+    from bot.voice import spoken_fr
+    assert spoken_fr("5 °Fahrenheit") == "5 degrés Fahrenheit"
+    assert spoken_fr("38 °Celsius") == "38 degrés Celsius"
+    assert spoken_fr("40 °F") == "40 degrés Fahrenheit"
+    assert spoken_fr("Il fait 38 °C.") == "Il fait 38 degrés."
+    assert spoken_fr("Il fait 20°.") == "Il fait 20 degrés."

@@ -164,6 +164,7 @@ _SPOKEN_FR_SUBS = (
     (re.compile(r"(?<=\d) ?km/h\b"), " kilomètres-heure"),
     (re.compile(r"(?<=\d)\s?°\s?C\b"), " degrés"),
     (re.compile(r"(?<=\d)\s?°\s?F\b"), " degrés Fahrenheit"),     # « 40 °F » disait « 40 degrésF »
+    (re.compile(r"(?<=\d)\s?°\s?(?=[^\W\d_])"), " degrés "),         # « 5 °Celsius » : « degrés Celsius »
     (re.compile(r"(?<=\d)\s?°"), " degrés"),
     (re.compile(r"(?<=\d)x\b"), " fois"),
     (re.compile(r"\bx(?=\d)"), "fois "),

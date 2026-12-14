@@ -121,14 +121,16 @@ def _duration(sc: Scene) -> float:
     return max(SCENE_MIN_S, min(SCENE_MAX_S, seconds))
 
 
-_GUILLEMETS_RE = re.compile(r"«\s*(.+?)\s*»\s*([.!?…]?)")
+# Une seule paire de guillemets autour de tout le texte : « C'est magique », « c'est terrifiant »
+# (deux citations) reste tel quel, sinon les guillemets du milieu restaient orphelins.
+_GUILLEMETS_RE = re.compile(r"«\s*([^«»]+?)\s*»\s*([.!?…]?)")
 
 
 def _unquoted_fr(text: str) -> str:
     """Une citation que Claude a déjà écrite entre « » : sans eux, puisque l'écran dessine déjà un
     grand guillemet au-dessus (sinon, deux paires de guillemets)."""
     m = _GUILLEMETS_RE.fullmatch(text)
-    if not m:
+    if not m or not m.group(1).strip():
         return text
     inner, end = m.group(1), m.group(2)
     return inner + end if end and inner[-1:] not in ".!?…" else inner
@@ -337,6 +339,7 @@ _NBSP = "\u00a0"
 _FR_GLUE = (
     re.compile(r"(?<=\d) (?=\d{3}(?!\d))"),                       # 3 000 000 : un seul nombre
     re.compile(r" (?=[?!:;»%€$£]+(?:[^\w]|$))"),                  # « appli ? », « 25 % », « 000 $ »
+    re.compile(r"(?<=\d) (?=(?:Mds?|M|k)[€$£](?:[^\w]|$))"),       # « 2,5 M$ », « 1,2 Md€ », « 50 k€ »
     re.compile(r"(?<=«) "),                                       # « « » reste avec le mot suivant
 )
 
