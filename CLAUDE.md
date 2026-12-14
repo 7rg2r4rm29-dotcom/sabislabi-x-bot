@@ -650,7 +650,67 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     commits : `Claude <noreply@anthropic.com>` (config locale du clone). Un clone neuf doit reprendre ces
     trois réglages.
 
-## 8. État au 08/12/2026, limites connues, pistes
+## 8. État au 14/12/2026, limites connues, pistes
+
+- **Sujets ouverts et « ce qui décolle », après une relecture complète par des agents — installé le
+  14/12/2026 à __INSTALL__** (décisions du propriétaire du 08/12/2026, section 1) :
+  - **Ce qui est installé** : `OPEN_TOPICS=true` (posé par `migrate_env_v2.sh`) ; le code ne refuse plus
+    que sa liste, le suicide et les violences sexuelles, les paris, les promesses de gain, le nom d'un
+    média et le jargon ; un malheur se raconte sobrement, une machine qui aide garde le ton du compte
+    (section 3) ; la rédaction en chef voit les posts qui décollent et les posts des 7 derniers jours ;
+    les histoires « formation » repérées avec précision ; 01net retiré (section 4). __TESTS__
+  - **Comment ça a été vérifié** (13 et 14/12) : une relecture indépendante par trois agents
+    (garde-fous, chaîne de rédaction, consignes), puis six tours de corrections, chacune attaquée par un
+    agent sceptique sur de vraies données : les 1 161 titres relevés le 14/12 sur les flux du serveur et
+    les 38 posts en français publiés du 08 au 14/12, avec le texte de leurs sources. Le code part du
+    principe que chaque tour peut casser le cas d'à côté : chaque différence avec la version d'avant a
+    été lue.
+  - **Ce qui a été trouvé et corrigé avant d'installer** :
+    - des interdits qui passaient : le verbe « violer » au sens sexuel (en épargnant « Meta a violé le
+      RGPD », « une joueuse viole le règlement », « les droits de l'homme violés »), le suicide dit
+      autrement, la drogue (« drug labs » des guides de GTA), le crédit à intérêt (prêts, Livret A,
+      comptes rémunérés), l'alcool écrit en capitales ; et l'inverse, des mots trop larges (une
+      brasserie, « le prêt de consoles », les crédits cloud, la part des créateurs, un jeu arrêté) ;
+    - des chiffres inventés qui pouvaient passer (« 3 500 € » quand la source dit « 500 € », une durée
+      adossée à l'heure de la source, 250 000 abonnés pris pour 250 000 $) et de faux refus (« le JT de
+      20 h », « Switch 2 256 Go ») ;
+    - dans les consignes : la règle sobre aurait refusé nos meilleurs posts santé-techno ; les consignes
+      de l'agent d'analyse n'arrivaient pas à la rédaction en chef (coupées à 4 500 caractères) ; un
+      thread formation de 5 étapes faisait 8 tweets pour 7 permis ; la consigne des réponses disait que
+      le propriétaire valide chaque réponse (faux depuis le 18/11) ; les photos n'étaient pas jugées avec
+      sa liste ;
+    - le repérage des histoires « formation » : les 19 titres marqués sur 1 161 étaient tous faux
+      (salaires, procès, faits divers) ; il en reste un, juste ;
+    - les bons plans : « Test … » bloquait des actus (« Test Flight 12: SpaceX… »), « ce robot coûte
+      20 000 € au lieu de 100 000 € » était pénalisé comme une promo.
+  - **Sur les vraies données** : 66 des 1 161 titres sont écartés au relevé (178 avec la liste fermée
+    d'avant : la politique, le monde et la justice passent maintenant) ; aucun des 38 vrais posts n'aurait
+    été refusé ; le contrôle des chiffres refuse les deux mêmes chiffres qu'avant (deux posts dont le site
+    source refusait la lecture), rien d'autre.
+  - **Essai réel avant d'installer** (14/12 vers 20 h 55, rien de publié, 1,59 $ ajoutés à la main au
+    registre des essais pour compter dans le plafond) :
+    - un post sur Skydive, l'outil d'OpenAI qui pilote l'ordinateur : trois versions ; la 1re refusée
+      par le relecteur pour « Pas en France » (l'article dit « pas dans l'Espace économique européen »),
+      la 2e, qui dit la même chose, acceptée : le relecteur n'est pas toujours constant ; 0,60 $ ;
+    - un thread : trois candidats (« sa méthode » : rien de solide, comme prévu ; « le futur » : bon au
+      3e essai ; « à chaud » : bon au 2e, après un refus du relecteur pour « acteur de la série Ramy »,
+      absent des articles) ; retenu : 6 tweets sur Skydive avec Steve Way, né avec une dystrophie
+      musculaire, raconté sur le ton habituel (la règle « machine qui aide » marche) ; 0,99 $.
+  - **Coût** : consignes plus longues, trois candidats pour le thread en semaine au lieu de deux (+57 %
+    pour ce créneau), la liste de la semaine lue à chaque relevé à chaud : environ +15 %, soit 4,5 $ par
+    jour et 135 $ par mois, sous le plafond de 195 $. À regarder dans le journal dès le 15/12.
+  - **À surveiller** : les premiers posts sur des sujets jusque-là fermés (politique, monde, justice,
+    religion : ton sobre, rien d'inventé) ; les refus « hors ligne éditoriale » en français (un mot
+    innocent bloqué à tort se corrige dans `bot/french.py`, avec un test) ; la part des threads
+    formation (rares : une histoire solide sur 1 161 titres le 14/12) ; le coût.
+  - **Profil, lu par l'API le 14/12** : la bio en français est en place, mot pour mot ; 2 876 abonnés ;
+    le post épinglé est encore l'ancien thread anglais du 24/11 (GTA VI joué par la pensée). Proposé au
+    propriétaire : épingler la version française, « Paralysé des bras et des jambes, Billy a joué au jeu
+    vidéo GTA 6. Par la pensée. » (08/12, 77 vues, notre meilleur post en français à ce jour).
+  - **Toujours à demander au propriétaire** : le rapport « under the hood » de novembre (x.com, c'est
+    lui qui l'ouvre et envoie une capture).
+  - **Incidents de session** : la session a été coupée par des erreurs de l'application les 13 et 14/12 ;
+    rien n'a été perdu, tout était poussé sur `wip-francais` au fil de l'eau.
 
 - **Le compte passe en français, avec les threads « formation » — installé le 08/12/2026 à 11 h 41**
   (demande du propriétaire du 03/12/2026 : « ça ne marche pas, on va faire le compte en français, on part
