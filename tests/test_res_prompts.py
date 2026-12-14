@@ -63,7 +63,8 @@ class TestSellerRuleScope:
 # 2. Un thread « histoire » vide est relancé sans être poussé vers la même histoire
 # ---------------------------------------------------------------------------
 class TestEmptyStoryThreadFeedback:
-    @pytest.mark.parametrize("genre", ["timely", "future", "weekly"])
+    # La semaine en revue a sa propre relance (troisième revue : tests/test_r3_prompts.py).
+    @pytest.mark.parametrize("genre", ["timely", "future"])
     def test_feedback_allows_another_story_or_nothing(self, fr, state, items, genre):
         w, llm = make_writer(fr, state, thread_flow({genre: [empty_thread("vendeur de formation"),
                                                              thread_resp(genre)]}))

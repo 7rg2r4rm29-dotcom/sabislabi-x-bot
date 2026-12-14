@@ -2656,9 +2656,16 @@ class Writer:
             if empty and self.fr:
                 # Thread « histoire » sans aucun tweet : on le relance (le 10/12, un candidat vide au
                 # premier essai est passé au troisième), sans le pousser vers l'histoire qu'il a écartée.
-                feedback = ("\n\nYOUR PREVIOUS ANSWER HAD NO TWEETS. If the story you set aside is not fit, tell "
-                            "another of the stories you were given, in 4 to 7 tweets; if none of them is fit, "
-                            "return no tweets again (an empty list).\n")
+                # La semaine en revue raconte plusieurs histoires, une par tweet : on ne la pousse pas
+                # vers une seule.
+                if genre == "weekly":
+                    feedback = ("\n\nYOUR PREVIOUS ANSWER HAD NO TWEETS. If a story you set aside is not fit, "
+                                "tell the week with the other stories you were given, one per tweet; if too few "
+                                "of them are fit, return no tweets again (an empty list).\n")
+                else:
+                    feedback = ("\n\nYOUR PREVIOUS ANSWER HAD NO TWEETS. If the story you set aside is not fit, "
+                                "tell another of the stories you were given, in 4 to 7 tweets; if none of them is "
+                                "fit, return no tweets again (an empty list).\n")
             else:
                 feedback = self._feedback(_numbered(cand.texts), problem)
         return None
