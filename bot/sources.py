@@ -173,10 +173,15 @@ _PERSON_FR = (r"(?:\b(?:il|elle|ils|elles)|\b(?:un|une|ce|cet|cette|le|la|l')\s?
               r"(?:\s+de\s+(?:famille|\d{1,2}\s+ans))?|"
               r"\b[A-ZÉ][a-zéèëïî-]+,\s+\d{1,2}\s+ans,)")
 # « Claude » l'outil d'IA, pas un homonyme : ni « Jean-Claude », ni « Claude Lelouch » (un nom de famille
-# juste après, sauf les noms des modèles et des produits : « Claude Code », « Claude Opus »), ni
-# « selon Claude, chef étoilé ».
+# juste après, sauf les noms des modèles, des produits et des forfaits : « Claude Code », « Claude Opus »,
+# « Claude Ultra » ; et sauf les petits mots des titres anglais où Chaque Mot Prend Une Majuscule :
+# « How To Use Claude For Free », « Built An App With Claude In A Weekend »), ni « selon Claude, chef
+# étoilé ».
 _CLAUDE = (r"(?<!-)Claude(?!,\s+chef\b)(?!\s+(?-i:(?!(?:Code|Opus|Sonnet|Haiku|Pro|Max|Team|Enterprise|Desktop|"
-           r"Cowork|Chrome|Design|Agent|Skills|Projects|Artifacts|Fable|Mythos|Gov)\b)[A-ZÉ][a-zéèêëàâîïôöûüç]+))")
+           r"Cowork|Chrome|Design|Agent|Skills|Projects|Artifacts|Fable|Mythos|Gov|Ultra|Free|Plus|"
+           r"To|For|In|On|At|And|Or|With|Without|Is|Are|Was|Were|Can|Could|Will|Would|Should|Now|Just|Gets|Got|"
+           r"Makes|Made|Helps|Helped|Has|Have|Had|Writes|Wrote|Built|Builds|Plans|Runs|Says|Said|As|By|From|Of|"
+           r"Into|Vs|Pour|Dans|Avec|Et|Est|Peut|Fait|Sur|Sans|Ou|Va)\b)[A-ZÉ][a-zéèêëàâîïôöûüç]+))")
 _AI_TOOL_FR = r"(?:IA|intelligence artificielle|ChatGPT|" + _CLAUDE + r"|Gemini|Copilot|Midjourney|Sora|Grok|Perplexity)"
 # L'IA dans la même phrase, plus loin (un point entre deux chiffres, « 12.000 € », ne coupe pas la phrase).
 _AI_AHEAD_FR = r"(?=(?:[^.!?]|\.(?=\d)){0,200}?\b" + _AI_TOOL_FR + r"\b)"
