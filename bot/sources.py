@@ -302,6 +302,9 @@ _SHOPPING_BLOCK_RE = re.compile(
     r"^\s*test\s+(?:du|de\s+la|des|de\s+l['’]|d['’])|^\s*test\b[^:]{0,100}?\s:|"
     # Une remise : « -30 % sur… », « -30 % chez… », « 30 % de remise » (jamais « 10-20 % »).
     r"^\s*[-−]\s?\d+\s?%|(?<![\d.,])[-−]\s?\d+(?:[.,]\d+)?\s?%\s+(?:sur|chez)\b|\b\d+\s?%\s+de\s+remise\b|"
+    # « 30 % de réduction sur les AirPods » (mais « une réduction de 30 % des émissions » reste une
+    # actu), « Les TV Samsung jusqu'à -50 % » en fin de titre.
+    r"\b\d+(?:[.,]\d+)?\s?%\s+de\s+réduction\s+sur\b|\bjusqu['’]à\s+[-−]\s?\d+(?:[.,]\d+)?\s?%\s*$|"
     # Une baisse de prix : « passent de 279 à 199 € chez Amazon », « tombe de 499 à 349 € ».
     r"\b(?:tombe|tombent|chute|chutent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€|"
     r"\b(?:passe|passent)\s+de\s+\d[\d\s.,]*(?:€\s*)?à\s+\d[\d\s.,]*€\s+chez\b)", re.I)
@@ -311,7 +314,46 @@ _SHOPPING_RE = re.compile(_SHOPPING_BLOCK_RE.pattern + r"|\bsave \d+ ?(?:%|perce
                           r"save \$\d+|worth (?:buying|it)|hands[- ]on)\b|"
                           # … et en français : un comparatif, un prix réduit, un prix qui tombe.
                           r"\b(?:comparatif|à\s+prix\s+(?:réduit|mini))\b|"
-                          r"\b(?:tombe|tombent|chute|chutent)\s+à\s+\d[\d\s.,]*€", re.I)
+                          r"\b(?:tombe|tombent|chute|chutent)\s+à\s+\d[\d\s.,]*€|"
+                          # « à 699 € au lieu de 899 € » (seulement une baisse : voir _deal_hit).
+                          r"\bà\s+\d[\d\s.,]*€\s+au\s+lieu\s+de\s+\d[\d\s.,]*€", re.I)
+# Un prix qui change : « à 699 € au lieu de 899 € » (le prix d'aujourd'hui, puis l'ancien).
+_WAS_PRICE_RE = re.compile(r"\bà\s+(\d[\d\s.,]*?)\s*€\s+au\s+lieu\s+de\s+(\d[\d\s.,]*?)\s*€", re.I)
+
+
+def _price(text: str) -> float | None:
+    """« 1 299 » → 1299 ; « 17,99 » → 17.99 ; « 1.299 » → 1299."""
+    raw = re.sub(r"\s", "", text or "").strip(".,")
+    if "," in raw:
+        raw = raw.replace(".", "").replace(",", ".")
+    elif re.fullmatch(r"\d{1,3}(?:\.\d{3})+", raw):
+        raw = raw.replace(".", "")
+    try:
+        return float(raw)
+    except ValueError:
+        return None
+
+
+def _price_goes_up(fragment: str) -> bool:
+    """Vrai si le passage parle d'un prix qui MONTE (ou ne bouge pas) : une actu, pas un bon plan."""
+    m = _WAS_PRICE_RE.search(fragment)
+    if m:
+        now, was = _price(m.group(1)), _price(m.group(2))
+        return now is not None and was is not None and now >= was
+    return False
+
+
+def _deal_hit(rx: re.Pattern, text: str) -> str | None:
+    """Le premier passage de bon plan trouvé par `rx`, sans les prix qui montent."""
+    for m in rx.finditer(text or ""):
+        if not _price_goes_up(m.group(0)):
+            return m.group(0)
+    return None
+
+
+def _deal_in_title(title: str) -> str | None:
+    """Ce qui fait d'un TITRE un bon plan à jeter (code promo, remise, test de produit), ou None."""
+    return _deal_hit(_SHOPPING_BLOCK_RE, title)
 # Hors ligne éditoriale du compte (guerres, armement) : jamais montré à Claude.
 _MILITARY_RE = filters.MILITARY_RE
 WOW_BOOST = 1.6
@@ -336,7 +378,7 @@ def audience_factor(item: NewsItem) -> float:
     else:
         wow_s, ins_s = bool(_WOW_RE.search(lead)), bool(_INSIDER_RE.search(lead))
         factor = 1.0 if wow_s == ins_s else (WOW_BOOST if wow_s else INSIDER_SUMMARY_PENALTY)
-    if _SHOPPING_RE.search(f"{title} {lead}"):
+    if _deal_hit(_SHOPPING_RE, f"{title} {lead}"):
         factor *= SHOPPING_PENALTY
     return factor
 
@@ -1363,9 +1405,9 @@ class NewsHub:
         if filters.is_noise(text):
             return "bruit"
         # Codes promo, soldes, guides d'achat (dans le TITRE) : jamais une histoire à raconter.
-        deal = _SHOPPING_BLOCK_RE.search(it.title or "")
+        deal = _deal_in_title(it.title or "")
         if deal:
-            return f"bon plan : {deal.group(0)}"
+            return f"bon plan : {deal}"
         low = text.lower()
         for kw in self.settings.blacklist_keywords or []:
             if kw and str(kw).lower() in low:

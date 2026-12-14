@@ -86,3 +86,40 @@ def test_an_english_how_to_needs_an_ai_tool_in_the_title_not_in_the_summary():
     assert not sources.is_pillar(_item("Apple just changed iOS 27: here's how", "Apple added AI to Siri."))
 
 
+# ---------------------------------------------------------------------------
+# 2. Les remises françaises : bloquées, ou au moins freinées
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("title", [
+    "30 % de réduction sur les AirPods Pro 3",
+    f"30{NNBSP}% de réduction sur les AirPods Pro 3",
+    "Jusqu'à 50 % de réduction sur les TV Samsung",
+    "Les TV Samsung jusqu'à -50 %",
+    "Les TV Samsung jusqu’à −50 %",
+])
+def test_french_discounts_are_dropped(settings, state, title):
+    reason = _hub(settings, state)._blocked_reason(_item(title))
+    assert reason and reason.startswith("bon plan")
+    assert sources.audience_factor(_item(title)) < 1.0
+
+
+@pytest.mark.parametrize("title", [
+    "Le Galaxy S26 à 699 € au lieu de 899 €",
+    f"Le Galaxy S26 à 699{NBSP}€ au lieu de 899{NBSP}€",
+])
+def test_was_price_is_penalised(title):
+    plain = sources.audience_factor(_item("Le Galaxy S26 arrive en France"))
+    assert sources.audience_factor(_item(title)) == pytest.approx(plain * sources.SHOPPING_PENALTY)
+
+
+@pytest.mark.parametrize("title", [
+    "Une réduction de 30 % des émissions grâce à l'IA",
+    "Google promet 30 % de réduction de la consommation d'énergie de ses serveurs grâce à l'IA",
+    "L'IA réduit les délais de -50 % dans les usines de Lyon",
+    "ChatGPT Plus coûtera 25 € au lieu de 20 €",
+    "ChatGPT Plus passera à 25 € au lieu de 20 € en janvier",
+])
+def test_reductions_in_the_news_are_kept(settings, state, title):
+    assert _hub(settings, state)._blocked_reason(_item(title)) is None
+    assert sources.audience_factor(_item(title)) >= 1.0
+
+
