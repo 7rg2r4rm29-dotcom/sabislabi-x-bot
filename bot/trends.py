@@ -210,12 +210,12 @@ _MATCH_STOP = frozenset("the and for with from that this what when where your yo
                         "today video videos game games score scores results update updates how why who vs day week "
                         "year world people movie movies show time season episode".split())
 # Compte en français : les petits mots français aussi (sinon « Fête des Lumières » collait à tout
-# post qui contient « des » et « premières »).
+# post qui contient « des » et « premières »). Seulement des mots-outils : un mot qui a un sens
+# (« monde », « jeux », « film ») compte, sinon « Coupe du monde » collait à « coupe de cheveux ».
 _MATCH_STOP_FR = _MATCH_STOP | frozenset(
     "les des une pour avec dans sur est que qui aux pas par plus son ses mais ont été cette ces tout tous "
-    "nouveau nouvelle nouvelles jour jours semaine année ans vidéo vidéos jeu jeux comment pourquoi quoi "
-    "monde direct aujourd hui saison épisode film films série séries résultats mise elle ils elles nous "
-    "vous leur leurs sont fait entre après avant sans sous chez".split())
+    "comment pourquoi quoi aujourd hui elle ils elles nous vous leur leurs sont fait entre après avant "
+    "sans sous chez".split())
 
 
 def _tokens(text) -> list[str]:

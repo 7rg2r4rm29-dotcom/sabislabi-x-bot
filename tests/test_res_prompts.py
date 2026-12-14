@@ -174,3 +174,34 @@ class TestReplyChecks:
         w, llm = make_writer(settings, state, {"comment-reply": reply("Good question! The post says it folds a shirt.")})
         w.draft_comment_reply("This robot folds laundry.\n\nNot on sale yet.", "bob", "Do hospitals use it?")
         assert llm.labels() == ["comment-reply"]
+
+
+# ---------------------------------------------------------------------------
+# 4. Tendances : seuls les vrais petits mots du français sont ignorés
+# ---------------------------------------------------------------------------
+class TestTrendStopWords:
+    def match(self, term, text, french_account=True):
+        from bot import trends
+        return trends.trend_matches(term, set(trends._tokens(text)), french_account=french_account)
+
+    def test_world_cup_is_not_a_haircut(self):
+        assert not self.match("Coupe du monde", "Cette coupe de cheveux faite par un robot")
+        assert self.match("Coupe du monde", "Un robot arbitre la Coupe du monde")
+
+    @pytest.mark.parametrize("word", ["monde", "nouveau", "nouvelle", "nouvelles", "jour", "jours", "semaine",
+                                      "année", "ans", "vidéo", "vidéos", "jeu", "jeux", "direct", "saison",
+                                      "épisode", "film", "films", "série", "séries", "résultats", "mise"])
+    def test_content_words_are_not_stop_words(self, word):
+        from bot import trends
+        assert word not in trends._MATCH_STOP_FR - trends._MATCH_STOP
+
+    @pytest.mark.parametrize("word", ["les", "des", "pour", "avec", "dans", "cette", "comment", "après", "chez"])
+    def test_function_words_still_ignored(self, word):
+        from bot import trends
+        assert word in trends._MATCH_STOP_FR
+
+    def test_lumieres_fix_kept(self):
+        assert not self.match("Fête des Lumières", "Les premières images du robot des cuisines")
+
+    def test_english_unchanged(self):
+        assert not self.match("World Cup", "This cup holder was made by a robot", french_account=False)
