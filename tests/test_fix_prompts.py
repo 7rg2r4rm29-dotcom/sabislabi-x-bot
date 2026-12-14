@@ -8,7 +8,7 @@ import pytest
 from bot import filters
 from bot import prompts_fr as FR
 from bot import writer as wmod
-from tests.test_writer import make_writer
+from tests.test_writer import FC_OK, items, make_writer, only, thread_flow, thread_resp  # noqa: F401
 
 MY_POST_FR = ("Un lycéen gagne 12 000 dollars par mois avec une appli faite avec ChatGPT, d'après lui.\n"
               "Voici comment il a fait.")
@@ -87,3 +87,46 @@ class TestCommentReplyMoney:
         text = "Honestly a game changer for anyone who hates paperwork."      # « game changer » : permis avant
         w, _ = make_writer(settings, state, {"comment-reply": reply(text)})
         assert w.draft_comment_reply("my post", "bob", "would you use it?") == text
+
+
+# ---------------------------------------------------------------------------
+# Tâche 2 : threads « formation » — ce que le rédacteur doit écrire, le relecteur l'accepte
+# ---------------------------------------------------------------------------
+LESSON_TWEETS = ["Un lycéen a créé une appli avec ChatGPT, depuis sa chambre.\n\nVoici comment, étape par étape.",
+                 "D'abord, il a décrit son idée à ChatGPT, en une phrase.",
+                 "Ensuite, il a demandé à l'IA d'écrire l'appli à sa place.",
+                 "Ce que ça lui a pris : des semaines d'essais, d'après lui.",
+                 "Un premier pas : décrire votre idée à une IA. Vous commenceriez par quoi ?"]
+
+
+class TestLessonThreadFactcheck:
+    def test_the_fact_checker_knows_what_a_lesson_may_contain(self):
+        fc = wmod.FACTCHECK_PROMPT_FR
+        assert "LESSON THREADS" in fc
+        assert "a suggestion and not a quote" in fc
+        assert "first step" in fc and "general safety advice" in fc
+        assert "what the PERSON did that no item gives" in fc
+        assert "LESSON THREADS" not in wmod.FACTCHECK_PROMPT            # le compte anglais : inchangé
+
+    def test_the_writer_is_no_longer_asked_for_what_the_article_lacks(self):
+        method = FR.THREAD_ANGLES["method"]
+        assert "never skipped" not in method
+        assert "say only that the figures come from him or her" in method
+        assert "one of the article's own steps" in method
+        assert "never a step of your own" in method
+
+    @pytest.mark.parametrize("genre,lesson", [("method", True), ("howto", True), ("timely", False)])
+    def test_the_thread_genre_is_in_the_fact_check_message(self, fr, state, items, genre, lesson):
+        w, llm = make_writer(fr, state, thread_flow({genre: thread_resp("timely", tweets=LESSON_TWEETS)}))
+        only(w, genre)
+        assert w.draft_thread(items, [], "") is not None
+        fc = next(c for c in llm.calls if c["label"] == "factcheck")
+        assert f"THREAD GENRE: {genre}" in fc["user"]
+        assert ("LESSON thread" in fc["user"]) is lesson
+
+    def test_english_fact_check_message_unchanged(self, settings, state, items):
+        w, llm = make_writer(settings, state, thread_flow())
+        only(w, "timely")
+        assert w.draft_thread(items, [], "") is not None
+        fc = next(c for c in llm.calls if c["label"] == "factcheck")
+        assert "THREAD GENRE" not in fc["user"] and fc["user"].startswith("DRAFT:")

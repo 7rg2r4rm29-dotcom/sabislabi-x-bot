@@ -1744,10 +1744,12 @@ class Writer:
 
     # ---- Relecture : faits + mots simples -----------------------------
     def _factcheck(self, texts: list[str], sources: list[NewsItem],
-                   used_notes: list[str]) -> tuple[bool | None, str]:
+                   used_notes: list[str], genre: str | None = None) -> tuple[bool | None, str]:
         """(True, "") si tout est sourcé ET écrit avec des mots simples ;
         (False, problème) sinon — « vérification factuelle : … » et/ou « trop
-        technique : … » ; (None, …) si la relecture n'a pas pu se faire."""
+        technique : … » ; (None, …) si la relecture n'a pas pu se faire.
+        `genre` : genre du thread relu (compte en français : le relecteur sait qu'un thread
+        « formation » peut proposer au lecteur une phrase à taper et un premier pas)."""
         draft = texts[0] if len(texts) == 1 else _numbered(texts)
         notes = "\n".join(f"- {n.strip()}" for n in used_notes) or "- (none)"
         items_b = self._items_block(sources) if sources else \
@@ -1756,8 +1758,12 @@ class Writer:
         # était refusé à chaque fois (une soixantaine de refus la semaine du 25/11/2026).
         now = now_local()
         today = f"{_WEEKDAYS_EN[now.weekday()]} {_MONTHS_EN[now.month - 1]} {now.day}, {now.year}"
+        genre_b = ""
+        if genre and self.fr:
+            lesson = " — a LESSON thread" if genre in LESSON_KINDS else ""
+            genre_b = f"THREAD GENRE: {genre}{lesson}.\n\n"
         user = (
-            f"DRAFT:\n\"\"\"\n{draft}\n\"\"\"\n\n"
+            f"{genre_b}DRAFT:\n\"\"\"\n{draft}\n\"\"\"\n\n"
             f"CITED SOURCE ITEMS:\n{items_b}\n\n"
             f"TODAY'S DATE: {today}.\n\n"
             f"{PERSONAL_FACTS}\n\nOWNER'S NOTES USED IN THE DRAFT (true):\n{notes}\n\n"
@@ -2287,7 +2293,7 @@ class Writer:
             cand, problem = self._parse_thread(genre, obj, items, notes, recent, source_texts)
             # Toujours relu : faits, futur annoncé honnêtement, mots trop techniques.
             if problem is None:
-                verdict, issues = self._factcheck(cand.texts, cand.sources, cand.used_notes)
+                verdict, issues = self._factcheck(cand.texts, cand.sources, cand.used_notes, genre=genre)
                 if verdict is None:
                     log.warning("Candidat thread [%s] : vérification factuelle indisponible", genre)
                     return None

@@ -264,7 +264,7 @@ class TestFrenchWriter:
         pick_call, write_call = llm.calls[0], llm.calls[1]
         assert "HOW THEY DID IT" in pick_call["user"] and "return an empty list" in pick_call["user"]
         assert write_call["system"] == wmod.THREAD_SYSTEM_PROMPT_FR
-        assert "never skipped" in write_call["user"] and "Only steps the article" in write_call["user"]
+        assert "say only that the figures come from him or her" in write_call["user"] and "Only steps the article" in write_call["user"]
         assert w.recent_thread_kinds() == []                                     # pas encore publié
 
     def test_nothing_solid_for_a_lesson_leaves_the_story_thread(self, fr, state, items):  # noqa: F811

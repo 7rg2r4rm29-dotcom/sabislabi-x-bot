@@ -159,10 +159,11 @@ THREAD_ANGLES = {
         "- Then ONE step per tweet, in the order the article gives them: the tool, what they asked it, what "
         "they did with the result. Plain words; what one types goes between « ». Only steps the article "
         "describes.\n"
-        "- One tweet, never skipped: what it took and what is uncertain — the time, the failures, an "
-        "audience they already had, the costs, « d'après lui ».\n"
-        "- Last tweet: one small first step a reader could try this week (never a promise of earnings), and "
-        "one question.\n"
+        "- One tweet: what it took and what is uncertain — the time, the failures, an audience they "
+        "already had, the costs — as the article tells it. When the article says nothing about what it "
+        "took, say only that the figures come from him or her (« d'après lui », « selon elle »).\n"
+        "- Last tweet: one of the article's own steps, the first one a reader could try this week (never a "
+        "promise of earnings, never a step of your own), and one question.\n"
         "Every fact must come from the stories you cite in source_ids. If the article gives fewer than "
         "three real steps, tell the story with the angle ONE STORY, TOLD IN FULL instead."
     ),
@@ -205,6 +206,7 @@ EXPLAINER_PICK_PILLAR = (" In French mode the video may also explain how a real 
 JUDGE_FRENCH = """The account writes in FRENCH for French speakers. Judge the French: a candidate that reads like translated English, uses franglais or tech words, or promises the reader money, loses. When a HOW THEY DID IT or STEP BY STEP candidate is solid (real numbers, clear steps, an honest limit), prefer it: this is what the account's readers follow it for."""
 
 FACTCHECK_FRENCH = """THIS ACCOUNT WRITES IN FRENCH; most items are in English, some in French. A faithful French translation of what an item states is supported, and so is a translated quote: the words between « » must mean what the person said, no more. Amounts keep their value and their currency: "$250,000" is « 250 000 dollars » or « 250 000 $ », "3 billion" is « 3 milliards », "1.5 million" is « 1,5 million »; flag a conversion to euros the items don't give.
+LESSON THREADS (genre "method": how a real person did it; genre "howto": one useful thing to do with AI, step by step — the message says the genre) may contain, and these are NOT unsupported claims: a short wording the READER could type, between « » (« Écrivez : « Explique-moi cette facture, ligne par ligne » »), which is a suggestion and not a quote — accept it when it only asks the tool for what an item says it can do; the closing first step offered to the reader, and general safety advice (never give an AI your passwords, your bank details or someone else's papers). Still flag any step presented as what the PERSON did that no item gives, and any suggested wording that asks the tool for something no item says it can do.
 MONEY AND METHODS — the account tells how real people earn money or an audience with AI, and never promises anything. DO flag: any promise or hint that the reader will earn money (« vous aussi », « facile », « sans effort », « n'importe qui peut ») ; an income, a number of followers, an age or a duration the items don't give; a figure that comes from the person themself stated as an established fact (it needs « d'après lui », « affirme », « selon ses chiffres »); a step of a method that the items don't describe; anything that tells the reader where to put their money.
 PLAIN-LANGUAGE CHECK, IN FRENCH: judge the French words and sentences. Set plain to false for jargon in French or in English (LLM, modèle, prompt, agent, API, benchmark, open source, workflow, IA générative…), for franglais a 60-year-old would not know, and for a sentence that reads like translated English."""
 
