@@ -445,10 +445,20 @@ _SUM = r"\d[\d \u00a0\u202f.,]*(?:k ?)?" + _CUR                 # « 3 000 € �
 _PAYOFF = (r"(?:" + _SUM + r"|(?:de l['’]|plus d['’]|beaucoup d['’])argent\b|(?:votre|sa|ta) vie\b"
            r"|(?:un |une |des )?(?:bon |joli |petit |vrai )?compléments?(?: de revenus?)?\b(?! alimentaires?| d['’]info)|gros\b"
            r"|pas mal\b(?! d)|pas mal d['’](?:argent|euros)\b|beaucoup(?= ?[.!?…]|$)|des clients\b"
-           r"|(?:vos|tes) premi(?:er|ère)s (?:euros|dollars|clients|ventes|revenus)\b)")
+           r"|(?:des |plusieurs )?(?:dizaines|centaines|milliers|millions) d['’](?:euros|dollars)\b"
+           r"|(?:un |une |des )?(?:second |deuxième |vrai |petit |bon )?(?:salaire|revenus?)"
+           r"(?: complémentaires?| supplémentaires?| mensuels?| chaque mois)?\b"
+           r"|de quoi (?:payer|vivre|arrondir)\b"
+           r"|(?:vos|tes) premi(?:er|ère)s (?:euros|dollars|clients|ventes|revenus|commandes)\b"
+           r"|(?:votre|ton) premier (?:euro|dollar|client|salaire)\b)")
 _SOFT = r"(?:(?:bien|vite|vraiment|facilement|rapidement|jusqu['’]à|plus de|environ|au moins) ){0,2}"
 # Le verbe de la promesse, dit au lecteur : « gagner », « vous gagniez », « faites-vous », « vous rapporter ».
-_EARN_YOU = r"(?:gagn(?:er|ez|iez|eriez|erez)|vous faire|faites-vous|te faire|vous rapporter|toucher|empocher)"
+# Jamais « toucher » seul : « ça va toucher votre vie », « cette histoire va vous toucher beaucoup ».
+_EARN_YOU = r"(?:gagn(?:er|ez|iez|eriez|erez)|vous faire|faites-vous|te faire|vous rapporter|empocher)"
+# « toucher » ne promet de l'argent qu'avec un montant ou un salaire juste après.
+_TOUCH_PAYOFF = (r"touch(?:er|ez) " + _SOFT + r"(?:" + _SUM + r"|(?:de l['’]|plus d['’]|beaucoup d['’])argent\b"
+                 r"|(?:un |des )?(?:second |deuxième )?(?:salaire|revenus?)\b"
+                 r"|(?:des |plusieurs )?(?:dizaines|centaines|milliers|millions) d['’](?:euros|dollars)\b)")
 HYPE_RE = _any([
     r"\br[ée]volutionn\w+", r"\b(?:vraie|véritable|petite) révolution\b", r"\bchang\w+ la donne\b",
     r"\b(?:ça|cela) change tout\b", r"\btout va changer\b", r"\baccrochez-vous\b", r"\btenez-vous bien\b",
@@ -467,12 +477,18 @@ HYPE_RE = _any([
     r"\bvous rapporter\w+\b[^.?!\n]{0,15}(?:\d|gros\b)", r"\b(?:gagner|toucher) autant\b",
     r"\bvous le pouvez aussi\b",
     r"\bvous aussi\b[^.?!\n]{0,40}\b" + _EARN_YOU + r" " + _SOFT + _PAYOFF,
+    r"\bvous aussi\b[^.?!\n]{0,40}\b" + _TOUCH_PAYOFF,
+    r"\bgagner (?:de l['’]argent|sa vie|votre vie|un salaire|des revenus)\b[^.?!\n]{0,40}\bvous aussi\b",
     r"\bvous (?:aussi,? )?(?:pourriez|pourrez)(?:,? vous aussi,?| aussi,?)? gagner " + _SOFT + _PAYOFF,
     r"\b(?:ça|cela|ceci|il|elle|qui) (?:peut|pourrait|va|devrait) " + _SOFT + r"vous rapporter " + _SOFT + _PAYOFF,
     r"\b(?:ça|cela) (?:peut|pourrait|va|devrait) " + _SOFT + r"vous rapporter(?= ?[.!?…]|$)",
-    r"\bvous (?:aussi,? )?(?:pouvez|pourriez|pourrez)(?:,? vous aussi,?| aussi,?)? en vivre\b",
-    r"\b(?:vous aussi|lancez-vous)\b[^.?!\n]{0,40}\b(?:ça|cela) (?:peut|pourrait) (?:bien |vraiment )?rapporter\b",
-    r"\brapporter gros\b", r"\bvous aurez (?:vos premi(?:er|ère)s (?:clients|ventes|revenus|euros|dollars)|des clients)\b",
+    # « en vivre » promet un revenu seulement en fin de phrase : « vous pourrez en vivre l'ambiance » non.
+    r"\bvous (?:aussi,? )?(?:pouvez|pourriez|pourrez)(?:,? vous aussi,?| aussi,?)? en vivre(?= ?[.!?…,;]|$)",
+    r"\b(?:vous aussi|lancez-vous)\b[^.?!\n]{0,40}\b(?:ça|cela) (?:peut|pourrait) (?:bien |vraiment )?rapporter"
+    r"(?= ?[.!?…]|$| " + _SOFT + _PAYOFF + r")",
+    r"\brapporter gros\b",
+    r"\bvous aurez (?:vos premi(?:er|ère)s (?:clients|ventes|revenus|euros|dollars|commandes)|des clients"
+    r"|votre premier (?:client|euro|dollar|salaire))\b",
     r"\bgagnez (?:de l['’]argent|votre vie|des (?:euros|dollars)|plus d['’]argent)\b",
     r"\b(?:gagnez|touchez|empochez|encaissez) (?:jusqu['’]à |plus de |environ )?\d[^.?!\n]{0,25}" + _CUR,
     _START + r"(?:gagne|touche|empoche|encaisse) (?:jusqu['’]à |plus de )?\d[^.?!\n]{0,25}" + _CUR,
@@ -487,7 +503,9 @@ HYPE_RE = _any([
     r"\b(?:revenus?|gains?|compléments? de revenus?) (?:garantis?|assurés?|automatiques?)\b",
     r"\brésultats? garantis?\b",
     r"\bgarantie? (?:de gains?|de revenus?)\b", r"\brentes? à vie\b", r"\brentable à coup sûr\b",
-    r"\bn['’]importe qui peut (?:gagner|en vivre)\b", r"\btout le monde peut en vivre\b",
+    # « Avec ce jeu, n'importe qui peut gagner » parle d'une partie, pas d'argent.
+    r"\bn['’]importe qui peut (?:gagner " + _SOFT + _PAYOFF + r"|en vivre(?= ?[.!?…,;]|$))",
+    r"\btout le monde peut en vivre(?= ?[.!?…,;]|$)",
     r"\b(?:rapporte|gagne)[^.?!\n]{0,40}à (?:tout le monde|n['’]importe qui)\b",
     r"\b(?:gagn\w+|touch\w+|revenus?|argent|" + _CUR + r")[^.?!\n]{0,60}\bsans (?:aucun |le moindre )?efforts?\b",
     r"\bsans (?:aucun |le moindre )?efforts?\b[^.?!\n]{0,60}(?:gagn\w+|revenus?|argent|" + _CUR + r")",
