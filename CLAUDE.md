@@ -166,6 +166,27 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
   - une relecture affirmation par affirmation (`Writer._factcheck`).
 - Le compte donne la nouvelle lui-même : jamais le nom du média qui l'a racontée (consigne `NEWS_VOICE`,
   doublée côté code par `filters.news_outlet_cited`, qui couvre toutes les sources de `news_feeds`).
+- **Clair avant malin** (compte en français ; demande du propriétaire du 15/12/2026 : « c un peu mystique
+  parfois on y comprend pas grand chose ») : quelqu'un qui lit le post une fois, vite, comprend chaque
+  ligne, la dernière comprise.
+  - Des phrases entières : un fragment court seulement juste après la phrase qu'il complète (« Gratuit. ») ;
+    la réaction du compte (« Pratique. Et un peu flippant. »), une liste « → » et « 5 autres ci-dessous. »
+    restent permises.
+  - « il » ou « elle » seulement quand une seule personne est possible ; chaque personne et chaque produit
+    présentés la première fois, avec ce que dit l'article (sinon, ne pas les nommer).
+  - Des mots concrets : ce que la chose fait, jamais « elle se met au travail », « un petit outil », « ce
+    mode » ; chaque détail dit ce qu'il change pour le lecteur ; pas de prix en yuans ou en yens seul ;
+    « en test » dit à la française, le mot de statut gardé (une démo, des essais).
+  - Qui donne un chiffre (l'entreprise, le chercheur, jamais le média), et la réserve honnête reste à côté
+    du chiffre qu'elle concerne (« non vérifiés »).
+  - La dernière ligne se comprend au premier degré : un dernier détail concret (le fait principal reste en
+    ligne 1), une réaction vive en mots simples (« Pas de chauffeur à qui se plaindre. ») ou une question.
+    Jamais une ligne à décoder (jeu de mots, devinette, ironie, image, surnom : « Patience, colosse. »,
+    « La poupée arrive tard. »), ni une date, un prix, une réserve ou une explication.
+  - Où c'est écrit : dans les consignes (`prompts_fr` : `INTRIGUE`, `PLAIN_WORDS`, `PLAYBOOK`, `TONE`,
+    `STRATEGY_RULES`), chez le relecteur (`FACTCHECK_FRENCH`), chez le juge des versions (`JUDGE_FRENCH`,
+    `JUDGE_LAST_LINE`) et après les modèles de style (`analytics.CLEAR_MODELS_FR`). Verrouillé par
+    `tests/test_clarity_fr.py`.
 - **Le vocabulaire français des interdits** est dans `bot/french.py`, et `bot/filters.py` l'applique
   toujours, en plus de l'anglais (la ligne ne dépend pas de la langue).
 - **Argent : raconter, jamais promettre.** Le compte dit ce qu'une vraie personne a gagné d'après un
@@ -217,6 +238,13 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     code écartent les fautives, un second avis classe les autres (`_rank_versions`, appel
     `choose-<kind>`, consigne `POST_JUDGE_PROMPT`), et la relecture suit ce classement ; si aucune ne
     passe, une réécriture guidée, comme avant. Jamais pour un thread (il a déjà ses candidats) ;
+  - un post a jusqu'à trois essais (15/12/2026) : quand le 2e a des faits justes mais que le relecteur le
+    trouve seulement « trop technique » (pas assez clair : un mot, un « il » ambigu, une fin à décoder),
+    un 3e essai le réécrit avec ce reproche (`_only_unclear`) ; si le 3e échoue pour quoi que ce soit
+    (refus du code ou du relecteur, Claude ou le relecteur indisponible), le 2e part, comme avant
+    (`_keep_unclear`) : jamais un créneau perdu pour ça. Avant, le 2e partait tout de suite (le post du
+    prix Nobel, « Il s'est excusé. », signalé par le relecteur et publié quand même). Au 3e essai, un
+    texte encore « un peu technique » part (`_after_review`). Vaut aussi pour le compte anglais ;
   - temps de réflexion : `LLM_EFFORT_POST` pour écrire un post et choisir sa version (`_post_effort`),
     `LLM_EFFORT_THREAD` pour un thread, `low` pour choisir l'histoire, `LLM_EFFORT` pour le reste ;
   - consignes : `AUDIENCE`, `INTRIGUE`, `PLAYBOOK`, `NEWS_VOICE`, `PICKS`, `TRUTH`, `PHOTO_RULES`,
@@ -354,7 +382,10 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     de l'agent, placées en dernier) ;
   - **modèles de style** (`style_notes`) : nos 3 meilleurs posts simples, pris dans tout le classement
     (`what_works()["models"]`), jamais le 1er tweet d'un thread ni un texte qui renvoie plus bas
-    (« ci-dessous », « more below » : `_POINTS_BELOW`).
+    (« ci-dessous », « more below » : `_POINTS_BELOW`). Sur le compte en français, une ligne suit les
+    modèles : on prend leur genre d'histoire, leur première ligne, leurs mots simples, jamais leurs
+    fragments ni leurs fins à décoder (`CLEAR_MODELS_FR`, 15/12/2026 : « Patience, colosse. » était l'un
+    des trois modèles, avec la consigne d'imiter leur « rythme »).
 - **Le format suit les résultats** (`FORMAT_AUTO`, vrai sur le serveur, faux par défaut ; consigne du
   propriétaire, 24/11/2026 : « en fonction des résultats des posts et des trends tu analyses tout le
   temps pour ajuster […] visuel ou textuel, peu importe, choisis la meilleure option à chaque fois […]
