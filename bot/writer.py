@@ -1123,8 +1123,9 @@ _FEEDBACK_EN = (
     (r"^jargon \((.*)\)", "it was too technical ({0}): plain words only"),
     (r"^trop technique \((.*)\)", "it used tech jargon (\"{0}\"): say it with everyday words, the way "
                                   "you would explain it to a neighbour"),
-    (r"^trop technique : (.*)", "an everyday reader would stumble on: {0}. Rewrite those parts with "
-                                "plain, short words (no jargon, no insider references)"),
+    (r"^trop technique : (.*)", "an everyday reader would stumble on: {0}. Rewrite those parts so anyone "
+                                "gets them at first read: plain, short words (no jargon, no insider "
+                                "references), and say who or what each sentence is about"),
     (r"^cite un média \((.*)\)", "it pointed to the news site or the report it came from (\"{0}\"): this "
                                  "account gives the news itself — state the facts directly, and name only "
                                  "who made, announced or said it"),

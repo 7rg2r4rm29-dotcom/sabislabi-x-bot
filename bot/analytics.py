@@ -19,6 +19,7 @@ import re
 import statistics
 from datetime import timedelta
 
+from . import french
 from .telegram import esc
 from .utils import iso, line_start, now_local, parse_iso, today_str
 from .x_api import XError
@@ -211,6 +212,12 @@ def _local(p: dict):
 
 # Un texte qui renvoie à la suite d'un thread : jamais un modèle de post simple (style_notes).
 _POINTS_BELOW = re.compile(r"ci-dessous|\bmore (?:stories )?below\b|👇|🧵", re.IGNORECASE)
+
+
+# Compte en français : ce qu'on prend des modèles de style, et ce qu'on n'en prend jamais (15/12/2026).
+CLEAR_MODELS_FR = ("Take from them what made them work (the kind of story, the first line, one striking detail, "
+                   "plain words), never a fragment, a pun or a closing line that the reader has to decode, even "
+                   "where one of them has it: clear before clever.")
 
 
 class Analytics:
@@ -862,6 +869,10 @@ class Analytics:
                 if len(text) > STYLE_TEXT_MAX:
                     text = text[: STYLE_TEXT_MAX - 1].rstrip() + "…"
                 lines.append(f"  • ({en_int(b['impressions'])} views{extra}) {text}")
+            if french.is_french(self.settings):
+                # Les modèles marchaient pour leur histoire, pas pour leurs fins à décoder : « Patience,
+                # colosse. », copié de modèle en modèle, rendait les posts obscurs (lecteurs, 15/12/2026).
+                lines.append(CLEAR_MODELS_FR)
         hooks = self._winners(ww["hooks"])[:2]
         if hooks:
             lines.append("First-line shapes that work best here: " + ", ".join(
