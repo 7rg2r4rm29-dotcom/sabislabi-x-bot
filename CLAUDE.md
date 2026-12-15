@@ -180,7 +180,7 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
 ## 4. Architecture (détails dans `DESIGN.md`)
 
 - `bot/sources.py` :
-  - environ 48 flux (`config/settings.json` → `news_feeds`), dont 6 de jeux vidéo depuis le 24/11/2026
+  - 66 flux (`config/settings.json` → `news_feeds`), dont 6 de jeux vidéo depuis le 24/11/2026
     (le sujet qui marche le mieux ; les blogs officiels PlayStation et Xbox en font partie) ;
   - tri des actus : `audience_factor`, `appeal_of`, `top_for` ;
   - bons plans, relecture du 14/12/2026 : « Test » suivi d'un produit (« Test du Galaxy S26 : … ») est
@@ -301,9 +301,10 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     le 14/12/2026 : son site refusait tous les relevés depuis le 08/12, 169 échecs, page de contrôle
     anti-robots qu'on ne contourne jamais ; il reste dans `french.NEWS_OUTLETS`, donc jamais cité) et 8
     flux « créateurs et modes d'emploi » filtrés sur l'IA (Business Insider, Fast Company, Tubefilter,
-    Social Media Today, MakeUseOf, How-To Geek, Lifehacker, Digital Trends) : 67 flux en tout ; mots
-    français dans le tri (`_WOW_RE`, `_INSIDER_RE`) et les bons plans ; threads et vidéos puisent dans
-    7 jours d'actu (`scheduler.news_hours`, `LESSON_NEWS_HOURS`) ;
+    Social Media Today, MakeUseOf, How-To Geek, Lifehacker, Digital Trends) : 66 flux en tout (The Robot
+    Report retiré le 15/12/2026, voir section 8) ; mots français dans le tri (`_WOW_RE`, `_INSIDER_RE`)
+    et les bons plans ; threads et vidéos puisent dans 7 jours d'actu (`scheduler.news_hours`,
+    `LESSON_NEWS_HOURS`) ;
   - `STATS_SINCE` (`utils.line_start`, posé à l'installation) : « ce qui marche », le choix des formats
     et l'agent d'analyse ne regardent que les posts publiés depuis (`Analytics._posts`), et les
     consignes décidées pour l'ancienne ligne ne sont plus suivies (`Strategist.memo`). Tant qu'il y a
@@ -656,6 +657,22 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
 
 ## 8. État au 15/12/2026, limites connues, pistes
 
+- **The Robot Report retiré des flux — installé le 15/12/2026 à 21 h 18** (`3408b7c`) (demande du
+  propriétaire : « retire le flux de Robot Report si nécessaire et que ça ne porte pas préjudice ») :
+  - **pourquoi c'était nécessaire** : dernier relevé réussi le 14/12 à 22 h 15 ; ensuite, un refus à
+    chaque relevé (HTTP 403, une trentaine par jour). La réponse vient de Cloudflare (« cf-mitigated:
+    challenge ») : une page de contrôle anti-robots, qu'on ne contourne jamais (comme 01net le 14/12) ;
+  - **pourquoi ça ne porte pas préjudice** : le flux ne donnait plus rien depuis ; cinq autres flux
+    parlent de robots (New Atlas, Singularity Hub, TechXplore, Humanoids Daily, Interesting
+    Engineering) ; son nom reste dans `filters.NEWS_OUTLETS`, donc jamais cité dans un post (vérifié par
+    `test_new_topics_and_feeds`, comme pour 01net), et son site reste dans la liste des sites de presse
+    de `bot/visuals.py` ;
+  - 66 flux en tout ; 6 664 tests verts sur le serveur, 6 633 sur le Mac (aucun test ajouté :
+    un test existant vérifie le retrait), `--check` au vert. À remettre dans `news_feeds` seulement si
+    le site accepte de nouveau les robots.
+  - premier relevé après l'installation (21 h 28) : 582 actus retenues, autant qu'avant ; seul flux en
+    échec : Euronews (406, déjà connu) ; aucune erreur dans le journal.
+
 - **Sujets ouverts et « ce qui décolle », après une relecture complète par des agents — installé le
   14/12/2026 à 21 h 35** (`c636688`) (décisions du propriétaire du 08/12/2026, section 1) :
   - **Ce qui est installé** : `OPEN_TOPICS=true` (posé par `migrate_env_v2.sh`) ; le code ne refuse plus
@@ -886,7 +903,8 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     un petit outil, et Claude le pose sur l'écran d'accueil de votre téléphone. Notes de réunion, compte à
     rebours, scores… En test, pour les abonnés payants. Vous feriez quoi ? ». Seuls avertissements du
     journal depuis l'installation : les flux Euronews (406, déjà connu) et The Robot Report (403 à chaque
-    relevé depuis le 15/12 : le site refuse les robots ; jamais forcé, à retirer s'il ne revient pas).
+    relevé depuis le 14/12 au soir : le site refuse les robots ; jamais forcé ; retiré le 15/12, voir
+    plus haut).
 
 - **Le compte passe en français, avec les threads « formation » — installé le 08/12/2026 à 11 h 41**
   (demande du propriétaire du 03/12/2026 : « ça ne marche pas, on va faire le compte en français, on part
