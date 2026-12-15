@@ -526,4 +526,8 @@ def test_the_new_words_stay_fast(open_fr):
         text = (seed * (2000 // len(seed) + 1))[:2000]
         start = time.perf_counter()
         _money_push(text)
-        assert time.perf_counter() - start < 0.5, seed
+        # Le serveur (un seul processeur, partagé avec le bot pendant l'installation) est environ neuf fois plus
+        # lent que le Mac : le pire cas (« 1 000 € » répété sur 2 000 caractères) prend 0,18 s sur le Mac et
+        # 1,65 s sur le serveur (mesuré le 15/12/2026). Une vraie consigne fait moins de 400 caractères. Le test
+        # vise une explosion du temps (des dizaines de secondes), pas une mesure fine.
+        assert time.perf_counter() - start < 5.0, seed
