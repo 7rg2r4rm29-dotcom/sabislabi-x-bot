@@ -446,6 +446,13 @@ def test_new_topics_and_feeds():
     assert {"Numerama", "Blog du Modérateur", "Clubic", "Business Insider", "Tubefilter"} <= names
     # 01net retiré le 14/12/2026 : barrière anti-robots (HTTP 403 « Just a moment… ») à chaque relevé
     assert "01net" not in names
+    # The Robot Report retiré le 15/12/2026 : page de contrôle anti-robots de Cloudflare (HTTP 403,
+    # « cf-mitigated: challenge ») à chaque relevé depuis le 14/12 au soir
+    assert "The Robot Report" not in names
+    for gone in ("01net", "The Robot Report"):       # retirés des flux, mais leur nom n'est jamais cité
+        assert filters.news_outlet_cited(f"Selon {gone}, le robot est prêt."), gone
+        assert filters.news_outlet_cited(f"{gone} a révélé que le robot est prêt."), gone
+        assert filters.news_outlet_cited(f"According to {gone}, the robot is ready."), gone
     for name in {f["name"] for f in feeds if not f.get("official")} - {"Space.com"}:   # jamais cités dans un post
         assert filters.news_outlet_cited(f"Selon {name}, le robot est prêt."), name
         assert filters.news_outlet_cited(f"{name} a révélé que le robot est prêt."), name
