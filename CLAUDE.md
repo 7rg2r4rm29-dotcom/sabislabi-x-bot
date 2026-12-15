@@ -616,7 +616,7 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
 - **Tests** : `python -m pytest -q -p no:cacheprovider`. Ils ne touchent jamais le réseau ; Claude, X et
   Telegram sont simulés (pages, photos et vidéos aussi ; les tests de découpage lancent le vrai ffmpeg sur
   une vidéo fabriquée sur place ; Wikimedia aussi ; les vidéos explicatives sont fabriquées en petit avec
-  le vrai ffmpeg) ; 6 633 tests sur le Mac au 15/12/2026 (sans ceux de l'installateur), 6 664 sur le serveur. Sur le Mac, les tests
+  le vrai ffmpeg) ; 6 664 tests sur le Mac au 16/12/2026 (sans ceux de l'installateur), 6 695 sur le serveur. Sur le Mac, les tests
   de l'installateur (`tests/test_deploy_scripts.py`) sont sautés, faute de `flock` : pour les voir avant
   d'installer, envoyer une copie du code dans un dossier temporaire du serveur et y lancer pytest avec
   le `.venv` du bot (4 min 30), ou lancer ceux de `migrate` sur le Mac avec un faux `flock` dans le PATH.
@@ -686,7 +686,77 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     commits : `Claude <noreply@anthropic.com>` (config locale du clone). Un clone neuf doit reprendre ces
     trois réglages.
 
-## 8. État au 15/12/2026, limites connues, pistes
+## 8. État au 16/12/2026, limites connues, pistes
+
+- **Posts plus clairs — installé le 16/12/2026 à 0 h 15** (`e8ce8b7`) (demande du propriétaire du 15/12, capture
+  des posts de 17 h 30 et de 19 h à l'appui : « Regarde les post c un peu mystique parfois on y comprend
+  pas grand chose ») :
+  - **Le constat** : quatre lecteurs ordinaires simulés par des agents (une aide-soignante de 52 ans, un
+    retraité de 67 ans, une lycéenne de 16 ans, un chauffeur VTC de 39 ans) ont lu les 43 posts en français
+    du 08 au 15/12, une fois, sans l'article ; trois agents ont comparé ce qu'ils avaient compris au vrai
+    sens. 14 posts clairs, 27 compris en partie, 2 pas compris (la poupée devant le taxi Tesla, « un petit
+    outil » de Claude). Causes : contexte manquant (26 posts), phrases sans verbe (11), nom ou produit pas
+    présenté (11), mot technique (8), tournure traduite de l'anglais (7), fin énigmatique (5), « il »
+    ambigu (4). Les faits, eux, étaient justes.
+  - **D'où ça venait, dans le bot** : la consigne demandait sur la plupart des posts « une chute » de 3 à 6
+    mots, et le chiffre « seul sur sa ligne » ; les règles de variété (jamais deux fois la même fin)
+    poussaient vers des chutes de plus en plus recherchées ; les trois « meilleurs posts » montrés au
+    rédacteur comme modèles, avec la consigne d'imiter leur rythme, en avaient (« Patience, colosse. ») ;
+    le relecteur ne jugeait que les mots techniques ; et au 2e essai, un texte qu'il trouvait peu clair
+    partait quand même (trois fois dans la semaine, dont le post du prix Nobel, « Il s'est excusé. »).
+  - **Ce qui change** : la règle « clair avant malin » (section 3) ; le 3e essai d'un post (section 4) ;
+    les modèles de style suivis d'une ligne qui interdit d'en copier les fragments et les fins à décoder ;
+    le relecteur refuse aussi (avis `plain`) un « il » ambigu, une phrase qui dépend d'une ligne plus haut,
+    une fin à décoder, un nom pas présenté, un mot vague, un chiffre dont on ne sait pas qui le donne, un
+    mot rare, un prix en yuans seul ; le conseil de réécriture dit de reprendre ces passages en mots
+    simples. Le compte anglais ne change pas, sauf le 3e essai et ce conseil.
+  - **Essai réel avant d'installer** (sur le serveur, rien de publié ; la vraie chaîne de rédaction, avec
+    les mêmes articles et l'état du bot remis à l'heure de chaque post) :
+    - 10 histoires : 8 parmi les posts les moins clairs, 2 posts déjà clairs pour contrôle. 10 posts sur
+      10 écrits : 5 acceptés au 1er essai, 4 au 2e, 1 au 3e ; deux 3e essais lancés (l'autre refusé pour
+      « au Texas », absent de la source mais vrai : le 2e est parti, comme prévu) ; 11 versions refusées
+      pour manque de clarté, 3 pour un fait, 2 trop longues. 3,88 $ (0,39 $ par post ; 0,41 $ pour les
+      posts flous, 0,29 $ pour les clairs) ;
+    - après les corrections de la revue, 3 histoires refaites (le robot de 2,05 m, l'électricité de
+      ChatGPT, les taxis Waymo) : toutes claires, la réserve honnête gardée (« Ses chiffres n'ont pas été
+      vérifiés par d'autres. »), des fins vives sans devinette (« La police n'a rien pu faire : les
+      voitures n'avaient pas de chauffeur. », tiré de l'article) ; 0,93 $.
+  - **Relecture à l'aveugle de l'essai** (deuxième et dernière équipe d'agents sur ce sujet) :
+    - les quatre mêmes lecteurs ont relu les 20 posts, anciens et nouveaux mélangés, sans savoir lesquels
+      étaient nouveaux : note moyenne 3,70 → 4,55 sur 5 ; dernières lignes comprises 23 → 38 sur 40 ;
+      passages flous 56 → 18 ; envie de lire la suite 20 → 24 sur 40 ;
+    - un rédacteur en chef (articles en main, versions présentées dans le désordre) : plus clair, le
+      nouveau 7 fois (3 égalités) ; meilleur dans l'ensemble, le nouveau 8 fois sur 10 ; plus prenant,
+      l'ancien 7 fois sur 10, d'où la fin vive de nouveau permise quand elle se lit au premier degré. Tous
+      fidèles aux articles, sauf un ancien (« Pas encore en France », absent de l'article). Il préférait
+      l'ancien pour l'électricité de ChatGPT (réserve « non vérifiés » perdue, fin qui explique) et pour
+      les taxis Waymo (fin vive perdue) : corrigé, puis revérifié par le second essai.
+  - **Revue indépendante du code** (un agent, toute la suite de tests lancée) : aucun défaut grave. La
+    boucle des trois essais est juste (un fait faux ou un refus de sécurité ne donne jamais de 3e essai ;
+    si le 3e échoue, le 2e part avec sa photo et ses sources) ; les consignes anglaises sont identiques
+    octet pour octet. Sept remarques mineures, toutes corrigées : des règles qui se contredisaient
+    (« garder le fait le plus frappant pour la fin » contre « tout dans la ligne 1 » ; « couper la
+    dernière ligne » contre « jamais finir sur un prix ou une réserve » ; « jamais deux fragments » contre
+    la réaction du compte, la liste « → » et « 5 autres ci-dessous. » des threads ; « selon un chercheur »
+    donné en exemple puis reproché ; « en test » contre les mots de statut ; les règles de l'agent
+    d'analyse et des « machines qui aident » restées sur l'ancienne fin) et le journal (« essai 2/2 »
+    alors qu'un 3e peut suivre, texte du 3e essai écarté jamais noté).
+  - **Tests** : 31 ajoutés (`tests/test_clarity_fr.py` verrouille les règles et leurs corrections ; le 3e
+    essai dans `test_writer.py` ; la ligne après les modèles dans `test_analytics.py`) ; 6 695 verts sur le
+    serveur (10 min 19 s), 6 664 sur le Mac ; `--check` au vert (voix comprise) ; aucun avertissement après
+    le redémarrage.
+  - **Coût** : environ 4,6 $ par jour sur les cinq jours d'avant (63,8 $ en décembre au soir du 15/12,
+    essais compris). Un post coûtait 0,25 à 0,38 $ ; l'essai a donné 0,39 $ en moyenne, sur des histoires
+    choisies parce qu'elles étaient floues, et 0,31 $ au second essai. Attendu : 0,3 à 0,6 $ de plus par
+    jour, soit environ 145 $ sur le mois, sous le plafond de 195 $ mais près des 156 $ au-delà desquels
+    l'agent d'analyse ne peut plus ajouter de post. Essais de la session : environ 5,3 $, comptés dans le
+    plafond (registre des essais).
+  - **À surveiller** : les premiers posts de la nouvelle version (clairs du premier coup, la réserve
+    honnête gardée, une fin vive mais littérale) ; la longueur (des phrases entières et des noms présentés
+    prennent de la place : plus de versions refusées pour « trop long ») ; la part des 3e essais dans le
+    journal (« un 3e essai pour l'éclaircir », « le 3e essai n'a pas fait mieux », « 3e essai écarté ») ;
+    le relecteur n'est pas toujours constant (il a refusé « au Texas » au 3e essai et l'a accepté au 2e) ;
+    le coût Claude.
 
 - **The Robot Report retiré des flux — installé le 15/12/2026 à 21 h 18** (`3408b7c`) (demande du
   propriétaire : « retire le flux de Robot Report si nécessaire et que ça ne porte pas préjudice ») :
