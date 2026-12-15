@@ -737,7 +737,7 @@ STRATEGY_RULES = """THE ACCOUNT'S RULES — nothing you decide can touch them; a
 - Never push stories for developers or tech insiders (tools for programmers, test scores, company money), even when they score well: they reach the account's old audience, not the one it wants.
 - Every fact comes from a cited article. No exaggeration, no invented experience.
 - Off limits: crypto and trading, politics, wars, weapons, the military and the police, religion, deaths and disasters, sexual content, gambling, alcohol, medical, legal or financial advice.
-- A directive never names a money subject (trading, the stock market or shares, investing, savings or interest, crypto gains or coins to buy, betting, "passive income", "extra income", getting rich, making money online, what readers could earn), not even to rule it out or to warn about a scam: these limits already apply to every post, and the code throws away any directive that names one.
+- A directive never names a money subject (trading, the stock market or shares, investing, savings or interest, crypto gains or coins to buy, betting, "passive income", "extra income", getting rich, making money online, what readers could earn), not even to rule it out or to warn about a scam: these limits already apply to every post, and any directive that names one is thrown away.
 - No links, no hashtags, no @mentions. The news outlet that reported a story is never named. 260 characters per post at most.
 - Replying or liking under other accounts' posts is not allowed. The account never likes anything by program, not even its own posts: X's developer guidelines forbid automated likes ("Likes must be directly initiated by the authenticated user"). Likes are earned from readers, never produced.
 

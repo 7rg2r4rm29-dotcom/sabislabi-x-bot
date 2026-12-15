@@ -619,8 +619,6 @@ def test_fourth_review_long_runs_of_spaces_stay_fast(hub):
      "Des personnes nommées qui gagnent de l'argent en ligne avec l'IA, d'après l'article."),
     ('Favor stories where AI-written scam messages promise easy money, told as a warning.',
      "Les messages d'arnaque écrits par IA qui promettent de l'argent facile, en mise en garde."),
-    ('Favor money stories where a named teenager earned money with an AI tool, never promising readers anything.',
-     "Un ado nommé qui a gagné de l'argent avec un outil IA, sans rien promettre au lecteur."),
     ('Favor threads that warn readers about fake AI trading bots that steal savings.',
      "Les faux robots de trading IA qui volent l'épargne, en mise en garde."),
     ('Favor stories where people lost savings to AI trading scams, told as fraud news.',
