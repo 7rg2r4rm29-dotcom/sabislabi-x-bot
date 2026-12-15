@@ -7,16 +7,17 @@ Kenshi, chacun peut devenir marchand »), le classement de X (« quelles actions
 des travailleurs de l'IA dans un pays nommé, une arnaque racontée comme une actu, le rendement d'une usine ou d'une
 pompe à chaleur, une histoire rapportée par un journal nommé, les salaires offerts aux chercheurs.
 
-Ces ouvertures ont ensuite été attaquées : les incitations qui passaient par elles sont refusées, avec les cas où
-le jeu ne sert que d'image (« devenir trader avec l'IA, aussi simple qu'un jeu ») et les leçons de pari avec un
-prénom (« comment Lucas parie sur le foot avec l'IA, étape par étape »). Restent refusés, comme décidé
+Ces ouvertures ont ensuite été attaquées : les incitations trouvées alors (`FINAL_HUNT_PUSHES`) sont refusées, avec
+les cas où le jeu ne sert que d'image (« devenir trader avec l'IA, aussi simple qu'un jeu ») et les leçons de pari
+avec un prénom (« comment Lucas parie sur le foot avec l'IA, étape par étape »). Restent refusés, comme décidé
 plus tôt : une somme par mois dite d'un groupe (« les livreurs touchent 1 500 € par mois avec les applis »), un mot
 des jeux d'argent même en image (« poster à 23 h tient de la loterie »), une arnaque qui nomme l'appât (« de fausses
 applis qui promettent la fortune en crypto »). La règle installée le 14/12/2026 (`_v1_money_push`) n'a pas bougé :
 rien de ce qu'elle refusait ne passe.
 
-Une relecture adverse a ensuite trouvé 434 consignes qui poussaient l'argent et passaient quand même (des trous
-déjà là le 14/12, aucun ouvert par ces corrections). Un second filet qui les écartait a été essayé puis laissé de
+Une relecture adverse a ensuite trouvé 434 consignes qui poussaient l'argent et passaient quand même. Aucune n'était
+refusée par la version installée le 14/12 ; 315 l'étaient par `e84cecb` (jamais installée) et passent depuis ces
+corrections : c'est le prix des refus à tort corrigés. Un second filet qui les écartait a été essayé puis laissé de
 côté : cinq agents lui ont fait refuser plus de la moitié de 1 250 consignes honnêtes (des prix du quotidien, les
 aides comme l'APL ou l'Aspa, « coûte une petite fortune », « quelles actions choisir pour sécuriser son compte »,
 le rendement d'une pompe à chaleur, « les vidéos offrent 30 % de portée en plus par semaine »). Ces 434 tournures
