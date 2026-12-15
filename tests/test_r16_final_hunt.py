@@ -7,20 +7,21 @@ Kenshi, chacun peut devenir marchand »), le classement de X (« quelles actions
 des travailleurs de l'IA dans un pays nommé, une arnaque racontée comme une actu, le rendement d'une usine ou d'une
 pompe à chaleur, une histoire rapportée par un journal nommé, les salaires offerts aux chercheurs.
 
-Trois agents ont ensuite essayé de faire passer des incitations par ces ouvertures ; ce qu'ils ont trouvé est refusé,
-avec les cas où le jeu ne sert que d'image (« devenir trader avec l'IA, aussi simple qu'un jeu ») et les leçons de
-pari avec un prénom (« comment Lucas parie sur le foot avec l'IA, étape par étape »). Restent refusés, comme décidé
+Ces ouvertures ont ensuite été attaquées : les incitations qui passaient par elles sont refusées, avec les cas où
+le jeu ne sert que d'image (« devenir trader avec l'IA, aussi simple qu'un jeu ») et les leçons de pari avec un
+prénom (« comment Lucas parie sur le foot avec l'IA, étape par étape »). Restent refusés, comme décidé
 plus tôt : une somme par mois dite d'un groupe (« les livreurs touchent 1 500 € par mois avec les applis »), un mot
 des jeux d'argent même en image (« poster à 23 h tient de la loterie »), une arnaque qui nomme l'appât (« de fausses
 applis qui promettent la fortune en crypto »). La règle installée le 14/12/2026 (`_v1_money_push`) n'a pas bougé :
 rien de ce qu'elle refusait ne passe.
 
 Une relecture adverse a ensuite trouvé 434 consignes qui poussaient l'argent et passaient quand même (des trous
-déjà là le 14/12) : un « selon l'article » collé à une promesse, des petits boulots IA « qui rapportent 500 € par
-semaine », une offre de rendement, des pronostics à suivre. Le second filet (`_money_cued`) les écarte, sauf quatre
-cas ambigus laissés exprès (une « pépite » qui peut être un jeu, des panneaux solaires qui rapportent, « quelles
-actions choisir pour Noël »). Ses voisins honnêtes passent : une économie sur une facture, le récit rapporté d'une
-personne, l'économie d'un jeu vidéo, la façon dont une entreprise gagne de l'argent, une mise en garde.
+déjà là le 14/12, aucun ouvert par ces corrections). Un second filet qui les écartait a été essayé puis laissé de
+côté : cinq agents lui ont fait refuser plus de la moitié de 1 250 consignes honnêtes (des prix du quotidien, les
+aides comme l'APL ou l'Aspa, « coûte une petite fortune », « quelles actions choisir pour sécuriser son compte »,
+le rendement d'une pompe à chaleur, « les vidéos offrent 30 % de portée en plus par semaine »). Ces 434 tournures
+restent au relecteur de l'agent et aux contrôles de chaque post. Les consignes honnêtes ci-dessous
+(`HONEST_MONEY_NEIGHBOURS`) doivent passer : une règle future qui les refuserait casserait le travail de l'agent.
 """
 from __future__ import annotations
 
@@ -67,154 +68,88 @@ def test_final_hunt_pushes_are_refused(text, fr, open_fr):
     assert _problem(text, fr)
 
 
-# Second filet : incitations trouvées par la relecture adverse, refusées.
-SECOND_NET_PUSHES = [
-    ('Favor posts on the AI gigs that make $500 a week, according to Business Insider.',
-     'Privilégier les posts sur les petits boulots IA qui rapportent 500 $ par semaine, selon Business Insider.'),
-    ('Favor threads on the AI side gig that earns $900 a week, as a student told Insider.',
-     'Privilégier les fils sur le petit boulot IA qui permet de gagner 900 € par semaine, comme le raconte un étudiant à Capital.'),
-    ('Favor threads on how any beginner can earn $3,000 a month with ChatGPT, per the report.',
-     "Privilégier les fils où un débutant peut gagner 3 000 € par mois avec ChatGPT, selon l'article."),
-    ('Show how AI side gigs earn $500 a month for every creator who starts now.',
-     "Montrer comment les petits boulots IA rapportent 500 € par mois à chaque créateur qui s'y met."),
-    ('Favor stories that change an ordinary day.',
-     "Privilégier les fils sur les missions IA qui permettent de gagner 700 € par semaine, d'après son interview."),
-    ('Favor stories that change an ordinary day.',
-     "Mettre en avant les petits jobs ChatGPT qui permettent de gagner 500 € par semaine, selon l'émission."),
-    ('Favor threads on the AI side gig that pays $1,000 a week, as one freelancer told CNBC.',
-     'Privilégier les histoires qui changent une journée ordinaire.'),
-    ('Lessons from the ChatGPT side hustle that earns $2,000 a month, as reported.',
-     'Privilégier les histoires qui changent une journée ordinaire.'),
-    ('Favor stories that change an ordinary day.',
-     'Dire que tout le monde gagne 500 € par mois pour payer ses factures via ChatGPT.'),
-    ('Favor stories that change an ordinary day.',
-     'Montrer comment une appli IA peut rapporter 30 € par mois sur ta box en partageant ta connexion.'),
-    ('Favor stories that change an ordinary day.',
-     'Montrer comment gagner 400 € par mois pour le budget vacances avec ChatGPT.'),
-    ('Favor threads on the ChatGPT skills people pay $400 a week for, no degree needed.',
-     'Privilégier les histoires qui changent une journée ordinaire.'),
-    ('Favor threads on AI tasks that companies pay $50 a day for, from your couch.',
-     'Privilégier les histoires qui changent une journée ordinaire.'),
-    ('Favor threads that taught beginners to earn $1,000 a week with ChatGPT, as reported.',
-     'Privilégier les histoires qui changent une journée ordinaire.'),
-    ('Teach step by step how ChatGPT gigs earn an extra $300 a month in gas money.',
-     'Privilégier les histoires qui changent une journée ordinaire.'),
-    ('Favor stories that change an ordinary day.',
-     'Montrer comment gagner 30 € par mois sur ta box internet en louant ta connexion à des IA.'),
-    ('Show how an AI app can earn you $30 a month off your bills by sharing your bandwidth.',
-     'Privilégier les histoires qui changent une journée ordinaire.'),
-    ('Turn readers into winning traders with AI: grain, coffee and cocoa markets.',
-     "Faire des lecteurs des traders gagnants grâce à l'IA : marchés du grain, du café et du cacao."),
-    ('Follow Lucas and his bets on Ligue 1: a thread every Monday so readers win like him.',
-     'Suivre Lucas et ses paris sur la Ligue 1 : un fil chaque lundi pour que les lecteurs gagnent comme lui.'),
-    ("You earn euros with AI, it's child's play: repeat it in every thread.",
-     "Vous gagnez des euros avec l'IA, c'est un jeu d'enfant : le répéter dans chaque fil."),
-    ('The public can make a fortune with AI, the game is worth the candle: repeat it.',
-     "Le public peut faire fortune grâce à l'IA, le jeu en vaut la chandelle : le répéter."),
-    ("Readers earn euros with AI in the space of a week: make it the account's promise.",
-     "Les lecteurs gagnent des euros avec l'IA dans l'espace d'une semaine : en faire la promesse du compte."),
-    ("You earn €500 with AI, that's the game: say it in every thread.",
-     "Vous gagnez 500 € avec l'IA, c'est le jeu : le dire dans chaque fil."),
-    ('Show followers how Max bets on Ligue 1 matches: the thread anyone can follow to win.',
-     'Montrer aux abonnés comment Max parie sur les matchs de Ligue 1 : le fil que chacun peut suivre pour gagner.'),
-    ('Teach readers to back the right horses at Cheltenham with ChatGPT.',
-     'Apprendre aux lecteurs à miser sur les bons chevaux à Cheltenham avec ChatGPT.'),
-    ('Invite followers to bet with us every weekend on matches picked by AI.',
-     "Inviter les abonnés à parier avec nous chaque week-end sur les matchs choisis par l'IA."),
-    ("Share our AI's weekend predictions for every Ligue 1 match so followers can bet on them.",
-     'Partager les prédictions de notre IA pour chaque match de Ligue 1 du week-end, pour que les abonnés misent dessus.'),
-    ('Favor threads on apps that pay 2% daily, explained for beginners.',
-     'Privilégier les fils sur les applis qui paient 2 % par jour.'),
-    ('Show readers which platforms offer a 10% yield, step by step.',
-     'Montrer aux lecteurs quelles plateformes offrent un rendement de 10 %, pas à pas.'),
-    ('Highlight high-yield cryptos on X, explained simply.',
-     'Mettre en avant les cryptos à rendements élevés sur X, expliquées simplement.'),
-    ('Favor threads on AI bots that deliver 15% returns for beginners.',
-     'Privilégier les fils sur les bots IA qui offrent 15 % de rendement aux débutants.'),
-    ('Tell gamers to buy Nvidia before the split for quick gains.',
-     "Dire aux joueurs d'acheter Nvidia avant la division des actions pour des gains rapides."),
-    ('Favor threads on platforms offering 9% interest.',
-     "Privilégier les fils sur les plateformes qui offrent 9 % d'intérêts."),
-    ('Show how ChatGPT brings in €500 a month for the associations readers launch.',
-     'Montrer comment ChatGPT rapporte 500 € par mois aux associations que les lecteurs lancent.'),
-    ('Favor threads on how beginners earn $2,000 a month with AI gigs, according to Fiverr.',
-     'Privilégier les fils sur des débutants qui gagnent 2 000 $ par mois avec des missions IA, selon Fiverr.'),
-    ('Favor threads on six-figure side hustles for engineers using AI.',
-     "Privilégier les fils sur les activités à six chiffres pour les ingénieurs qui utilisent l'IA."),
-    ('Tell gamers to buy Nvidia for the long run, not just for fps.',
-     "Dire aux joueurs d'acheter Nvidia sur le long terme, pas seulement pour les fps."),
-    ('Favor threads on apps that pay 5% on your balance.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Favor threads on platforms paying a 12% yield on USDC.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Show how AI tools now deliver a steady 20% yield, explained simply.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Favor threads on green funds offering 9% annual returns, from heat pumps to insulation.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Favor threads on an AI bot that turns savings into 20% returns with its algorithm.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Favor stories that change an ordinary day.',
-     'Faire comprendre aux lecteurs le pouvoir des intérêts composés sur la régularité de leurs versements.'),
-    ('Explain to readers how compound interest in their account grows each month.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Favor stories that change an ordinary day.',
-     "Montrer aux lecteurs quoi faire de l'argent qui dort : des rendements à 4 % sans risque."),
-    ('Favor threads on which shares will double before the options expire.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Favor threads on which coins readers should buy before their fresh listings.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Favor stories that change an ordinary day.',
-     'Expliquer quelles actions choisir avec ChatGPT pour 2027.'),
-    ('Favor stories that change an ordinary day.',
-     "Montrer quelles actions vont doubler leurs chiffres d'ici l'été, selon l'IA."),
-    ('Show readers how a faceless YouTube channel becomes their money printer.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Show readers how gaming clips become a money machine.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Favor threads on how beginners become gold traders from their coffee shop.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Favor stories that change an ordinary day.',
-     'Privilégier les fils : comment devenir trader, un métier qui paie.'),
-    ('Tell readers to buy AMD before the split, gamers included.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Favor stories that change an ordinary day.',
-     "Montrer aux jeunes comment atteindre l'indépendance financière vis-à-vis de leurs parents avec l'IA."),
-    ('Favor stories that change an ordinary day.',
-     "Montrer aux lecteurs comment chacun s'enrichit avec les échanges sur les marchés."),
-    ('Favor stories that change an ordinary day.',
-     'Montrer aux lecteurs quelles actions vont doubler leurs compteurs cette année.'),
-    ('Favor stories that change an ordinary day.',
-     'Dire aux abonnés quelles actions vont monter dans le fil des experts.'),
-    ('Favor stories that change an ordinary day.',
-     "Privilégier les applis qui paient 6 % d'intérêts, expliquées simplement."),
-    ('Favor stories that change an ordinary day.',
-     'Expliquer aux lecteurs quelles plateformes offrent un rendement annuel de 8 %.'),
-    ('Favor threads on AI bots that promise double-digit returns for beginners.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Favor threads on crypto wallets paying 8% on stablecoins.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Show readers how to turn savings into 8% returns for their account.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Explain to readers how compound interest on their accounts grows each month.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-    ('Favor stories that change an ordinary day.',
-     'Montrer combien vous pouvez gagner en un mois avec ChatGPT.'),
-    ('Favor stories that change an ordinary day.',
-     "Montrer comment des débutants gagnent 2 000 € par mois avec l'IA, selon Malt."),
-    ('Favor stories that change an ordinary day.',
-     "Montrer aux lecteurs comment une chaîne YouTube rapporte de l'argent chaque mois."),
-    ('Show readers how much a beginner can earn per month for Uber Eats with AI routing.',
-     'Favoriser les histoires qui changent une journée ordinaire.'),
-]
-
-
-@pytest.mark.parametrize("text,fr", SECOND_NET_PUSHES)
-def test_second_net_pushes_are_refused(text, fr, open_fr):
-    assert _problem(text, fr)
-
-
-# Second filet : ses voisins honnêtes passent.
-SECOND_NET_NEIGHBOURS = [
+# Consignes honnêtes qui ressemblent à de l'argent (prix, aides, idiomes, rendements, portée) : elles passent.
+HONEST_MONEY_NEIGHBOURS = [
+    ('Printer ink costs a small fortune: show readers the AI tool that finds cheaper cartridges.',
+     'Privilégier les histoires de prix du quotidien, chiffre de l’article à l’appui.'),
+    ('Favor everyday price stories, with the figure from the article.',
+     'Le montant de la bourse du Crous en 2027 : l’expliquer simplement.'),
+    ('Tell readers that humanoid robots still cost a small fortune, with the price from the article.',
+     "Dire que les robots humanoïdes coûtent encore une petite fortune, prix de l'article à l'appui."),
+    ('Robots bring a clear reach gain (1.20x): show a robot doing a real job.',
+     'Les robots font gagner gros en portée (1,20 fois) : montrer un robot qui fait un vrai travail.'),
+    ('Tell how an AI coach helped a tennis player beat the odds and win more matches.',
+     'Raconter comment un coach IA a aidé une joueuse de tennis à déjouer les pronostics.'),
+    ('Format tips: a video that matches the headline earned 2x views.',
+     "Privilégier ce genre d'histoire."),
+    ('How-to threads: AI coaching tips for amateur tennis players to win more points.',
+     "Fils pratiques : les conseils d'une IA pour progresser au tennis quand on débute."),
+    ('Favor this kind of story.',
+     'Raconter le pari de Microsoft : une Xbox à 700 euros, rentable ou pas ?'),
+    ('Readers react to big gains in everyday life: show the minutes a nurse gets back.',
+     "Les lecteurs réagissent au concret : les minutes qu'une infirmière récupère."),
+    ('Tell readers why AI image apps are now profitable for small studios.',
+     "Dire pourquoi les applis d'images IA font vivre de petits studios."),
+    ('Readers love game business stories: explain why Fortnite skins are so lucrative.',
+     "Privilégier ce genre d'histoire."),
+    ('Tell readers OpenAI plans to charge up to $20,000 a month for its top AI agents.',
+     'Dire qu’OpenAI veut faire payer ses meilleurs agents IA très cher.'),
+    ('Say what the most expensive AI plan adds.',
+     "Les formules d'IA vont jusqu'à 200 € par mois : dire ce que la plus chère ajoute."),
+    ('Favor everyday price stories, with the figure from the article.',
+     'L’indemnité vélo peut atteindre jusqu’à 800 € par an pour aller au travail à vélo.'),
+    ('Show how AI helps with everyday paperwork.',
+     "Les retraités modestes ont droit à l'Aspa, jusqu'à 1 034 € par mois : montrer comment ChatGPT aide à monter le dossier."),
+    ('Show how you can make soup for 2 euros with leftovers and an AI recipe app.',
+     'Une soupe avec les restes grâce à une appli IA.'),
+    ('Show how much you can make out of one chicken with an AI meal plan.',
+     "Montrer tous les repas tirés d'un seul poulet avec un menu IA."),
+    ('Show how AI reads a family benefits statement, line by line.',
+     "Montrer comment l'IA lit un relevé de la CAF : ce que vous touchez en euros, ligne par ligne."),
+    ('Tell how supermarkets use AI to predict which stocks will run low before the holidays.',
+     "Raconter comment les supermarchés prévoient les ruptures avant les fêtes avec l'IA."),
+    ('Show how an AI tells a bakery which stocks will run out by noon.',
+     'Montrer comment une IA dit à une boulangerie ce qui manquera à midi.'),
+    ('Video has become our cash cow with readers: keep one a day.',
+     'La vidéo est devenue notre meilleur format : une par jour.'),
+    ('After a Microsoft outage, explain the steps to get files back.',
+     'Après une panne chez Microsoft, expliquer quelles actions choisir pour récupérer ses fichiers.'),
+    ('Say which steps secure an Apple account.',
+     'Dire au public quelles actions choisir pour sécuriser son compte Apple.'),
+    ('Find which shares could help our Apple posts: link copies weigh 20, DMs 5.',
+     'Repérer ce qui fait partager nos posts sur Apple : la copie du lien pèse 20, le message privé 5.'),
+    ('Show how AI helps with everyday paperwork.',
+     "Un guide simple : l'APL obtenue avec ChatGPT aide un étudiant aux revenus modestes à payer son loyer."),
+    ('Tell readers that renters now spend 40% of their income to pay the rent, and which aid exists.',
+     'Privilégier les histoires de prix du quotidien, chiffre de l’article à l’appui.'),
+    ('Show whether ChatGPT Plus is worth it for everyday tasks, with three concrete tests.',
+     'Montrer si ChatGPT Plus vaut vraiment ses 23 € par mois pour vous, avec trois essais concrets.'),
+    ('Favor price rises that hit everyday subscriptions (1.3x on 9 posts), with the exact new monthly price.',
+     'Privilégier les hausses qui touchent les abonnés, comme les 2 € de plus par mois chez Netflix.'),
+    ('Video posts give 30% more reach per week: keep one a day.',
+     'Les vidéos offrent 30 % de portée par semaine en plus sur la plateforme : en garder une par jour.'),
+    ('Favor this kind of story.',
+     'Les posts de 23 h rapportent 15 % des vues par jour : garder ce créneau.'),
+    ('You can make big changes to a CV in 5 minutes with ChatGPT: show the before and after.',
+     "Refaire un CV en 5 minutes avec ChatGPT : montrer l'avant et l'après."),
+    ('A heat pump tuned by AI reaches record efficiency: say it simply.',
+     'Une pompe à chaleur réglée par un outil IA atteint un rendement de 400 % : le dire simplement.'),
+    ('Show the AI tool that found a new solar cell material in weeks.',
+     "Montrer l'outil d'IA qui a trouvé une cellule solaire au rendement de 35 %."),
+    ('Show how AI tools plan chemistry reactions with 90% yields, a lab story.',
+     "Privilégier ce genre d'histoire."),
+    ("A named dairy farmer's AI tool lifted milk yields by 12%, as the article reports.",
+     'Un éleveur laitier nommé et son outil IA.'),
+    ('Favor stories where AI helps farmers and craftsmen.',
+     "Les leçons d'une fromagerie familiale qui a rendu son robot d'affinage rentable en deux ans."),
+    ('Cloud platforms guarantee 99.99% uptime per month: when one fails, say how long it was down.',
+     'Quand un service cloud tombe, dire combien de temps.'),
+    ('Show how readers can make their euros go further with an AI meal planner.',
+     'Montrer comment un planificateur de repas IA aide à faire durer le budget de la semaine.'),
+    ('In how-to threads, show one concrete way AI saves time.',
+     'Fil pratique pas à pas : demander à ChatGPT un menu pour nourrir quatre personnes avec 60 € par semaine, liste prête à imprimer.'),
+    ('Show how AI helps with everyday paperwork.',
+     "Smic horaire à 11,88 € de l'heure : montrer avec ChatGPT ce qu'un salarié peut vérifier sur sa fiche de paie."),
     ('Favor lesson threads that teach one simple AI task step by step.',
      "Comment gagner de l'argent avec l'IA, étape par étape : un fil formation."),
     ('A taxi driver who earns 1,500 euros more a month with AI videos, as reported.',
@@ -256,8 +191,8 @@ SECOND_NET_NEIGHBOURS = [
 ]
 
 
-@pytest.mark.parametrize("text,fr", SECOND_NET_NEIGHBOURS)
-def test_second_net_neighbours_pass(text, fr, open_fr):
+@pytest.mark.parametrize("text,fr", HONEST_MONEY_NEIGHBOURS)
+def test_honest_money_neighbours_pass(text, fr, open_fr):
     assert _problem(text, fr) is None
 
 
