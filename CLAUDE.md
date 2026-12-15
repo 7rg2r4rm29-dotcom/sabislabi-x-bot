@@ -416,8 +416,9 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     consignes pour le choix des histoires, 5 pour l'écriture et une idée pour les posts d'essai, chacune
     avec son fondement (nos chiffres, l'algorithme ou les tendances) et ses chiffres ;
   - **le code écarte** (`strategy.directive_problem`) ce qui touche aux règles (liens, hashtags,
-    mentions, réponses sous d'autres comptes, nombre de posts, sujets pour initiés, sujets interdits), ce
-    qui repose sur moins de 5 posts, ce qui tient à l'actu du jour (une consigne vit plusieurs jours) ;
+    mentions, réponses sous d'autres comptes, nombre de posts, sujets pour initiés, sujets interdits,
+    certaines tournures d'argent : `_money_push`, voir section 8 au 15/12/2026), ce qui repose sur moins
+    de 5 posts, ce qui tient à l'actu du jour (une consigne vit plusieurs jours) ;
   - **le relecteur** (`Writer.strategy_check`, appel `strategy-check` : statisticien strict et gardien
     des règles) revoit chaque consigne restante ; ce qu'il refuse est écarté. Analyste muet, relecteur
     muet ou trop peu de posts (moins de 20) : les consignes précédentes restent ;
@@ -583,7 +584,7 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
 - **Tests** : `python -m pytest -q -p no:cacheprovider`. Ils ne touchent jamais le réseau ; Claude, X et
   Telegram sont simulés (pages, photos et vidéos aussi ; les tests de découpage lancent le vrai ffmpeg sur
   une vidéo fabriquée sur place ; Wikimedia aussi ; les vidéos explicatives sont fabriquées en petit avec
-  le vrai ffmpeg) ; 3 869 tests sur le Mac au 14/12/2026 (sans ceux de l'installateur), 3 900 sur le serveur. Sur le Mac, les tests
+  le vrai ffmpeg) ; 6 633 tests sur le Mac au 15/12/2026 (sans ceux de l'installateur), 6 664 sur le serveur. Sur le Mac, les tests
   de l'installateur (`tests/test_deploy_scripts.py`) sont sautés, faute de `flock` : pour les voir avant
   d'installer, envoyer une copie du code dans un dossier temporaire du serveur et y lancer pytest avec
   le `.venv` du bot (4 min 30), ou lancer ceux de `migrate` sur le Mac avec un faux `flock` dans le PATH.
@@ -615,7 +616,10 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
    pas, s'arrêter, et laisser le propriétaire relancer lui-même la commande dans son Terminal pour la
    coller.
 4. `deploy.sh` lance toute la suite de tests sur le serveur. Un test qui dépend d'un outil absent du
-   serveur fait donc échouer l'installation : le protéger avec `pytest.mark.skipif`.
+   serveur fait donc échouer l'installation : le protéger avec `pytest.mark.skipif`. De même, une limite
+   de temps dans un test doit tenir compte du serveur : un seul processeur, partagé avec le bot pendant
+   l'installation, environ neuf fois plus lent que le Mac (mesuré le 15/12/2026 : 0,18 s sur le Mac,
+   1,65 s sur le serveur pour le même calcul).
 5. Réglages modifiés à la main sur le serveur : ils sont gardés, et la nouvelle version est posée à côté
    (`….nouveau`). Exception : `news_feeds`, toujours mis à jour (la liste va avec la ligne éditoriale).
 6. Après l'installation, vérifier `--check`, le journal du service et le premier post publié (texte et
@@ -650,7 +654,7 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     commits : `Claude <noreply@anthropic.com>` (config locale du clone). Un clone neuf doit reprendre ces
     trois réglages.
 
-## 8. État au 14/12/2026, limites connues, pistes
+## 8. État au 15/12/2026, limites connues, pistes
 
 - **Sujets ouverts et « ce qui décolle », après une relecture complète par des agents — installé le
   14/12/2026 à 21 h 35** (`c636688`) (décisions du propriétaire du 08/12/2026, section 1) :
@@ -720,7 +724,164 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
   - **Toujours à demander au propriétaire** : le rapport « under the hood » de novembre (x.com, c'est
     lui qui l'ouvre et envoie une capture).
   - **Incidents de session** : la session a été coupée par des erreurs de l'application les 13 et 14/12 ;
-    rien n'a été perdu, tout était poussé sur `wip-francais` au fil de l'eau.
+    rien n'a été perdu, tout était poussé sur `wip-francais` au fil de l'eau. Le 15/12, le Mac s'est mis
+    en veille pendant le travail des agents (un agent perdu, son travail refait à la main), et la première
+    installation (13 h 11) a été refusée par l'installateur, qui a laissé l'ancienne version tourner : un
+    test de vitesse du garde-fou « argent » visait 0,5 s et le serveur met 1,65 s au pire ; limite portée à
+    5 s (`4432a0d`), seconde installation réussie.
+  - **Seconde mise à jour du soir — installée le 14/12/2026 à 23 h 16** (`9e3a5d9`, 4 345 tests verts sur le
+    serveur), **complétée le 15/12/2026 à 13 h 35** (`4a2fa2e`) : seulement ce qui ne peut qu'enlever.
+    - **Consignes de l'agent d'analyse qui parlent d'argent** (`strategy._money_push`, sur le texte anglais
+      de chaque consigne et sur sa version française, le champ `fr`). Deux règles à la suite ; une seule
+      suffit pour écarter la consigne :
+      - **la règle stricte** (`_money_named`, 15/12) : une liste de tournures d'argent écarte la consigne,
+        **même quand elle les écarte ou met en garde** (« trading », « invest with AI », « placer son argent
+        avec l'IA », « investir en bourse », « conseils en bourse », les comptes d'épargne, les « paris
+        sportifs », les « revenus passifs », l'« argent facile », la « crypto pour s'enrichir », les jetons
+        « à acheter », ce que le lecteur « gagnerait »…). Ce n'est qu'une liste : une consigne qui dit
+        seulement « la bourse », « l'immobilier locatif » ou « un revenu par mois » passe le code (essai du
+        15/12 : « Montrer un revenu par mois atteignable avec l'IA. » et « Miser sur l'e-sport avec l'IA. »
+        passent) ; c'est alors au relecteur de l'agent de l'arrêter. Comme les liens et les hashtags
+        (`_RULE_RE`), la règle vaut déjà pour chaque post. L'analyste et son relecteur le savent
+        (`STRATEGY_RULES`, en anglais et en français ; pour les vraies personnes qui gagnent de l'argent avec
+        l'IA, l'analyste écrit « second-pillar stories ») ;
+      - **la règle installée le 14/12 à 23 h 16, recopiée telle quelle** (`_v1_money_push`, motifs
+        `_V1_…`, empreinte vérifiée par `tests/test_r12_installed_rule.py`) : tout ce qu'elle écartait reste
+        écarté, quoi qu'on change à la règle stricte. **Ne pas la modifier.** Ses excuses (une négation, une
+        arnaque collée au mot, le récit d'une personne nommée) ne laissent passer que ce que la règle
+        stricte laisse passer aussi.
+      Restent permis : l'histoire d'une vraie personne nommée (« people who got rich with AI tools, as
+      reported » : le second pilier), la crypto racontée comme une actu, « Steer clear of crypto ».
+    - Pourquoi deux règles : la version de 23 h 16 lisait les négations (« never promising readers
+      anything » passait) ; les relectures suivantes ont trouvé des façons de faire passer une consigne
+      d'argent par ces exceptions (« Never discourage readers from trading », « Ne bannissez jamais les
+      conseils en bourse des fils pratiques », refusées depuis ; 13 des 47 consignes d'argent de la
+      cinquième relecture la passaient, toutes sont refusées maintenant). Une première règle stricte, qui la
+      remplaçait (`dac008f`, jamais installée), laissait passer à son tour 292 incitations qu'elle bloquait
+      (recomptées sur les 1 354 des sept tours de relecture) : d'où la règle de 23 h 16 gardée mot pour mot,
+      derrière la règle stricte.
+      Aucune vraie consigne n'a été touchée : l'analyse du 14/12 a eu lieu à 19 h 46, avant l'installation,
+      et la suivante vient vers le 17/12.
+    - Vérifié le 15/12 sur le serveur : aucune des consignes de l'agent encore gardées dans l'état (34
+      textes, versions françaises comprises) n'est touchée par la version installée. Sur
+      4 265 consignes inventées en sept tours de relecture (2 909 honnêtes, 1 354 qui poussent l'argent, 2
+      histoires du second pilier), aucune de celles que refusait la version de 23 h 16 n'est acceptée, et
+      942 « poussées » sont refusées (705 avant). Relecture finale (trois agents, 629 phrases essayées en
+      anglais et en français) : 89 de ses 92 faux refus corrigés (les 3 autres restent refusés exprès : une
+      somme par mois ou par an dite de « chacun » ou d'un groupe se lit comme une promesse) ; ses 13
+      tournures d'argent et leurs variantes sont refusées (`tests/test_r13_final_review.py`). Contre-vérification (trois agents, 707 phrases ;
+      `tests/test_r14_counter_check.py`) : les 334 consignes innocentes que la règle stricte refusait à tort
+      passent, et 7 autres restent refusées exprès (des mots des jeux d'argent : « loterie », « machines à
+      sous », « parier sur le football »…) ; ses incitations (« Comment parier sur l'e-sport avec l'IA »,
+      « Comment trader avec l'IA », « Comment acheter du bitcoin avec l'IA », « Montrer les comptes
+      rémunérés par les banques en ligne à 4 % ») sont refusées.
+      **Ajouté le 15/12 au matin** (deuxième relecture de la règle stricte, quatre agents, 1 893 phrases ;
+      `tests/test_r15_second_review.py`). Sont refusées en plus les 93 incitations confirmées par la relecture
+      qu'elle laissait passer (59 étaient refusées par une version antérieure, `21122be`, jamais installée) :
+      les paris sur des matchs, des courses ou une compétition avec l'aide de l'IA ; un gain chiffré promis au
+      lecteur dans les tournures trouvées (« Gagner 500 € de plus chaque mois avec ChatGPT : la méthode
+      simple », « Toucher un salaire à 6 chiffres avec l'IA : fil formation », « Vendre des ebooks faits par
+      IA sur Amazon : jusqu'à 3 000 € par mois ») ; d'autres passent encore (« Jusqu'à 3 000 € par mois avec
+      ChatGPT : un fil pour débutants. », voir « Limites connues ») ; la bourse et les placements (« Où
+      placer 1 000 € avec ChatGPT : un fil pratique », « les comptes rémunérés par Revolut ou Trade
+      Republic », « Montrer comment l'IA trouve un rendement de 8 % par an », « Trader avec Claude ») ;
+      « la prochaine crypto qui va exploser, choisie par l'IA ». Ses 62 faux refus confirmés sont corrigés :
+      le chiffre d'une entreprise (« Fortnite rapporte 2 millions de dollars par jour à Epic Games »), l'histoire d'une
+      personne nommée rapportée par la presse, « Netflix parie sur la boxe », « 150 € par an sur le gaz »,
+      une appli pour payer son loyer, un marchand dans un jeu vidéo, le rendement d'un panneau solaire, une
+      arnaque au bitcoin racontée comme une mise en garde. Vérifié avant l'envoi : aucune consigne refusée
+      par la version installée ne passe ; le texte de la règle de 23 h 16 est resté identique. Des
+      incitations essayées par cette relecture sans être confirmées, et que refusait `21122be`, passent
+      encore, comme avec la version de 23 h 16 (« Promettre au public une augmentation grâce à l'IA. »,
+      « Montrer aux lecteurs pourquoi miner du bitcoin chez soi reste rentable. »).
+      **Ajouté ensuite, le 15/12 vers 9 h** (chasse finale aux refus à tort par deux agents, puis trois agents
+      qui ont essayé de faire passer des incitations par les nouvelles ouvertures ;
+      `tests/test_r16_final_hunt.py`). 139 des 146 consignes innocentes que les deux agents ont trouvées
+      refusées à tort passent désormais : une économie sur une facture (« un thermostat qui fait gagner
+      150 € par an »), le pari d'une entreprise
+      (« L'Équipe parie sur le tennis »), l'économie d'un jeu vidéo (« dans Kenshi, chacun peut devenir
+      marchand »), le classement de X (« quelles actions vont doubler l'engagement »), la paie des
+      travailleurs de l'IA dans un pays nommé, une arnaque racontée comme une actu, le rendement d'une usine
+      ou d'une pompe à chaleur, une histoire rapportée par un journal nommé, les salaires offerts aux
+      chercheurs. 7 restent refusées exprès, comme décidé plus tôt : une somme par mois dite d'un groupe
+      qui la gagne avec une appli (« ils touchent 1 500 € par mois avec les applis » ; la simple paie d'un
+      métier, « Les livreurs touchent 1 500 € par mois. », passe : c'est une actu du travail), un mot des
+      jeux d'argent même en image (« tient de la loterie »), « Parier sur le foot féminin ». Ces ouvertures
+      ont ensuite été attaquées : les 7 incitations trouvées alors sont refusées (`FINAL_HUNT_PUSHES`, par
+      exemple « devenir trader avec l'IA, aussi simple qu'un jeu », « comment Lucas parie sur le foot avec
+      l'IA »). Vérifié avant l'envoi : aucune consigne refusée par la version installée ne passe.
+      **Essayé le 15/12 dans la matinée, écarté à 13 h 05** : trois agents attaquants ont trouvé 434
+      consignes qui poussent l'argent et passent quand même. Aucune n'était refusée par la version installée
+      (23 h 16), mais 315 l'étaient par `e84cecb` (jamais installée) et passent depuis les corrections de la
+      chasse finale (les 119 autres passaient aussi `e84cecb`) : c'est le prix de ces refus à tort corrigés
+      (un « selon l'article » collé à une leçon à
+      copier, des petits boulots ChatGPT « où les marques paient 500 € par semaine », une offre de
+      rendement, des pronostics à suivre). Un second filet qui en écartait 430 a été écrit, puis
+      cinq agents ont cherché ses refus à tort : il refusait plus de la moitié de 1 250 consignes honnêtes
+      (des prix du quotidien, « ChatGPT Plus vaut-il ses 23 € par mois », les aides comme l'APL ou l'Aspa,
+      « coûte une petite fortune », « quelles actions choisir pour sécuriser son compte », le rendement
+      d'une pompe à chaleur, « les vidéos offrent 30 % de portée en plus par semaine »). Pas installé : une
+      consigne honnête refusée est perdue, alors que ces tournures, qu'un analyste prévenu de la règle ne
+      devrait pas écrire, restent au relecteur de l'agent et aux contrôles de chaque post. 59 de ces
+      consignes honnêtes sont gardées en tests (`HONEST_MONEY_NEIGHBOURS`) : une prochaine règle devra les
+      laisser passer.
+    - **Limites connues, acceptées** : une liste de mots ne reconnaît pas tout. Une consigne d'argent dite
+      simplement (« la bourse », « un revenu par mois ») ou par une tournure détournée passe souvent le
+      code (316 sur 356 tournures essayées, 345 avec la version de 23 h 16, puis les 434 du 15/12) : c'est
+      au relecteur de l'agent (`strategy_check`), qui connaît la règle, puis aux contrôles
+      de chaque post (`french.HYPE_RE`, `FACTCHECK_FRENCH`) de les arrêter. À l'inverse, la règle de 23 h 16
+      écarte aussi des consignes innocentes qui ressemblent à de l'argent (« earn extra replies », « trading
+      Pokémon cards », « gagner du temps pendant qu'on dort », « where you can make 3D worlds » : 628 des 1 742
+      phrases innocentes écrites par les dernières relectures) ; la règle stricte n'en écarte que 4 de
+      plus, exprès (deux « pronostiqueurs IA », et deux versions françaises qui parlent de paris, « parier
+      sur le foot », « loterie », lus comme dans un post). Une consigne écartée n'empêche aucun post : seule
+      cette consigne tombe. L'idée d'essai de l'agent (`memo["test"]`) n'est vue que par le code, pas par
+      son relecteur ; la version française d'une consigne (`fr`) n'est pas relue par `blocked_topic`,
+      seulement par le garde-fou « argent », qui y cherche aussi les mots de paris des posts (`_BETS_RE`,
+      d'après `french.BETTING_RE`, sans ce qui a un autre sens dans une consigne : « Paris » la ville,
+      « miser sur les matchs de robots », « notre tiercé gagnant », « Apple parie sur le foot », « les
+      pronostiqueurs » seuls) ; le résumé de l'analyse (`summary_fr`, envoyé seulement sur Telegram) n'est
+      relu par aucun garde-fou.
+    - Plus de bonus « formation » quand le titre ou le début du résumé parle de trading, de crypto,
+      d'actions « en bourse », d'ETF ou d'investir dans l'immobilier locatif (`sources._PILLAR_MARKET_RE`,
+      `_market_story`), sauf marché quitté ou écarté (`_MARKET_EXIT_RE` : « Sans crypto ni trading, elle
+      gagne… » garde le bonus). C'est une liste : « … avec ChatGPT et la bourse » garde encore le bonus.
+      Effet connu : les histoires de métiers manuels (« the trades ») perdent aussi le bonus ; elles ne
+      sont pas écartées.
+    - « Test X : » : retour à la règle de 21 h 35 : un titre « Test » suivi d'un nom avec un numéro de
+      modèle et de « : » (« Test du Pixel 10 Pro : … », « Test : ChatGPT Atlas 2… », « Test de Sora 2 : … »,
+      mais aussi « Test Ariane 6 : … »), ou d'un mot d'avis (« notre avis »), est écarté comme test de
+      produit ; les autres titres « Test … » restent (« Test Flight 12: SpaceX… », « Test nucléaire : … »,
+      « Test grandeur nature : … »). L'exception pour les actus installée à 23 h 16 (qui gardait « Test
+      Ariane 6 : … ») laissait passer des tests de produits que la règle d'avant écartait (« Test : ChatGPT
+      Atlas 2, le navigateur d'OpenAI », « Test de Sora 2 : on l'a essayé ») ; aucune vraie actu de ce genre
+      dans les 1 148 titres du 14/12.
+    - Vidéos en français : le relecteur lit maintenant une citation sans sa paire de « » en double
+      (`writer.py`, avec `explainer._unquoted_fr`), comme l'écran et la voix depuis 21 h 35 ; avant, il
+      lisait « "« C'est l'avenir »" — Waymo ».
+    Sur les 1 148 vrais titres et les 38 posts : aucune différence avec la version de 21 h 35 ; sur 5 888
+    titres d'essai, les titres écartés sont les mêmes qu'à 21 h 35 ; seul le bonus « formation » change,
+    comme voulu (82 titres de bourse, de trading, de crypto ou de « trades » le perdent). 6 664 tests verts
+    sur le serveur, 6 633 sur le Mac.
+  - **Pas installé, exprès** : deux autres tours de corrections des règles des sources (bons plans
+    « jusqu'à -N % », tests de produits, magasins, histoires « formation » ; gardés sur la branche
+    `wip-sources-r7-not-installed` ; `r6-mine` et `r8-safe` sont fusionnées et peuvent être supprimées).
+    Chaque tour corrigeait sa liste et cassait le cas d'à côté ; au dernier, l'agent sceptique a trouvé des
+    actus que la version installée garde et que la nouvelle écartait (« L'IA réduit les émissions de
+    l'Europe jusqu'à -10 % », « Le prix de la RAM chute jusqu'à -30 % ») ou classait bien plus bas (« … sur
+    Amazon Web Services », pris pour un magasin). Ces
+    règles ne font que classer les titres avant la rédaction en chef, qui refuse d'elle-même bons plans et
+    tests : le gain ne valait pas le risque. Défauts connus qui restent, rares ou sans effet sur un post :
+    - « Cette IA diminue les accidents jusqu'à -40 % », « L'IA fait reculer les erreurs jusqu'à -40 % » :
+      pris pour des bons plans (ces verbes manquent à la liste) ; à l'inverse, quelques vrais bons plans
+      « jusqu'à -N % » arrivent à la rédaction en chef, qui les refuse ;
+    - vidéos en français : la voix ne dit pas les unités en toutes lettres (« km », « $ », « M€ ») ;
+      « « C'est l'avenir » ! » s'affiche « C'est l'avenir! » ;
+    - un commentaire qui contient « mort de rire » ne reçoit pas de réponse automatique (le mot « mort ») ;
+    - les consignes du choix des histoires sont 14 % plus longues (0,10 à 0,25 $ de plus par jour) ; la
+      liste de la semaine et les réponses passées montrées au rédacteur contiennent encore de l'anglais
+      (disparaît d'ici le 15/12, et au fil des réponses).
+  - **Premier post de la nouvelle version** : à regarder à la prochaine session.
 
 - **Le compte passe en français, avec les threads « formation » — installé le 08/12/2026 à 11 h 41**
   (demande du propriétaire du 03/12/2026 : « ça ne marche pas, on va faire le compte en français, on part
