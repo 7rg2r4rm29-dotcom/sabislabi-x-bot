@@ -893,19 +893,73 @@ class TestFactcheck:
         assert "a fact-checker found unsupported claims: no price in the story" in retry
         assert "Also: an everyday reader would stumble on: rollout" in retry
 
-    def test_still_a_bit_technical_on_second_try_is_accepted(self, settings, state, items):
-        """Faits justes, relecteur encore tatillon sur les mots au 2e essai : le post part."""
-        w, llm = make_writer(settings, state, flow("news", post_resp(NEWS_TEXT), post_resp(NEWS_TEXT_2),
-                                                   factcheck=fc_fail(ok=True, plain=False, hard_words="plan")))
+    UNCLEAR = fc_fail(ok=True, plain=False, hard_words="« Il s'est excusé » : who apologized?")
+
+    def test_unclear_second_try_gets_a_third_one(self, settings, state, items):
+        """15/12/2026 : faits justes, mais « Il s'est excusé » sans qu'on sache qui. Le 2e essai ne part
+        plus tel quel : un 3e le réécrit avec le reproche du relecteur, et c'est lui qui part."""
+        w, llm = make_writer(settings, state, flow(
+            "news", post_resp(NEWS_TEXT), post_resp(NEWS_TEXT_2), post_resp(NEWS_TEXT_4),
+            factcheck=[dict(self.UNCLEAR), dict(self.UNCLEAR), FC_OK]))
+        d = w.draft_post("news", items, [], "")
+        assert d is not None and d.texts == [NEWS_TEXT_4]
+        assert llm.labels() == ["pick-news", "post-news", "factcheck", "post-news", "factcheck",
+                                "post-news", "factcheck"]
+        third = llm.calls[5]["user"]
+        assert NEWS_TEXT_2 in third and "who apologized?" in third
+        assert w.last_problem == ""
+
+    def test_still_a_bit_unclear_on_the_third_try_is_accepted(self, settings, state, items):
+        """Faits justes, relecteur encore tatillon au dernier essai : le post part (mieux qu'un créneau
+        vide), comme avant, mais au 3e essai et non plus au 2e."""
+        w, llm = make_writer(settings, state, flow(
+            "news", post_resp(NEWS_TEXT), post_resp(NEWS_TEXT_2), post_resp(NEWS_TEXT_4),
+            factcheck=fc_fail(ok=True, plain=False, hard_words="plan")))
+        d = w.draft_post("news", items, [], "")
+        assert d is not None and d.texts == [NEWS_TEXT_4]
+        assert llm.labels().count("post-news") == 3 and llm.labels().count("factcheck") == 3
+
+    @pytest.mark.parametrize("third_post, third_check", [
+        (post_resp(NEWS_TEXT_4), fc_fail("no price in the story")),                    # un fait faux
+        (post_resp(NEWS_TEXT_4), fc_fail("no price in the story", plain=False, hard_words="plan")),
+        (post_resp(BAD_LINK), FC_OK),                                                     # refusé par le code
+        (None, FC_OK),                                                                    # Claude ne répond plus
+        (post_resp(NEWS_TEXT_4), None),                                                   # relecture indisponible
+    ])
+    def test_a_third_try_that_fails_keeps_the_second(self, settings, state, items, third_post, third_check):
+        """Le 3e essai ne fait jamais perdre le créneau : s'il échoue, pour quelque raison que ce
+        soit, le 2e essai (aux faits justes) part, comme avant le 15/12/2026."""
+        checks = [dict(self.UNCLEAR), dict(self.UNCLEAR)] + ([third_check] if third_check else [])
+        posts = [post_resp(NEWS_TEXT), post_resp(NEWS_TEXT_2)] + ([third_post] if third_post else [])
+        w, llm = make_writer(settings, state, flow("news", *posts, factcheck=checks))
         d = w.draft_post("news", items, [], "")
         assert d is not None and d.texts == [NEWS_TEXT_2]
-        assert llm.labels() == ["pick-news", "post-news", "factcheck", "post-news", "factcheck"]
+        assert llm.labels().count("post-news") == 3
+        assert w.last_problem == ""
 
     def test_wrong_facts_and_hard_words_on_second_try_mean_no_post(self, settings, state, items):
-        w, _ = make_writer(settings, state, flow(
-            "news", post_resp(NEWS_TEXT), post_resp(NEWS_TEXT_2),
+        w, llm = make_writer(settings, state, flow(
+            "news", post_resp(NEWS_TEXT), post_resp(NEWS_TEXT_2), post_resp(NEWS_TEXT_4),
             factcheck=fc_fail("no price in the story", plain=False, hard_words="plan")))
         assert w.draft_post("news", items, [], "") is None
+        assert llm.labels().count("post-news") == 2                    # pas de 3e essai : les faits sont faux
+        assert w.last_problem.startswith("vérification factuelle")
+
+    def test_unclear_first_try_is_never_tolerated(self, settings, state, items):
+        """Au 1er essai, « un peu technique » ne passe jamais : réécriture guidée."""
+        w, llm = make_writer(settings, state, flow(
+            "news", post_resp(NEWS_TEXT), post_resp(NEWS_TEXT_2), factcheck=[dict(self.UNCLEAR), FC_OK]))
+        d = w.draft_post("news", items, [], "")
+        assert d is not None and d.texts == [NEWS_TEXT_2]
+        assert llm.labels().count("post-news") == 2
+
+    def test_unclear_reactive_gets_a_third_try_too(self, settings, state, items):
+        w, llm = make_writer(settings, state, flow(
+            "reactive", post_resp(NEWS_TEXT), post_resp(NEWS_TEXT_2), post_resp(NEWS_TEXT_4),
+            factcheck=[dict(self.UNCLEAR), dict(self.UNCLEAR), FC_OK]))
+        d = w._write_post("reactive", items[:1], [], "")
+        assert d is not None and d.texts == [NEWS_TEXT_4]
+        assert llm.labels().count("post-reactive") == 3
 
 
 # ---------------------------------------------------------------------------

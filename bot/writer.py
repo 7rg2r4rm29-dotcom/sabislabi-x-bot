@@ -2177,10 +2177,16 @@ class Writer:
         return None
 
     @staticmethod
+    def _only_unclear(issues: str | None) -> bool:
+        """Le seul reproche du relecteur : un texte pas assez simple ou pas assez clair
+        (« trop technique »), les faits étant justes."""
+        return bool(issues) and issues.startswith("trop technique : ") and PROBLEM_SEP not in issues
+
+    @staticmethod
     def _after_review(issues: str, attempt: int, label: str) -> str | None:
-        """Second essai : des faits justes mais un texte que le relecteur trouve
+        """Dernier essai : des faits justes mais un texte que le relecteur trouve
         encore un peu technique part quand même (mieux qu'un créneau vide)."""
-        if attempt >= 2 and issues.startswith("trop technique : ") and PROBLEM_SEP not in issues:
+        if attempt >= 2 and Writer._only_unclear(issues):
             log.warning("%s : encore jugé un peu technique au dernier essai (%s), accepté", label, issues[:160])
             return None
         return issues
@@ -2494,7 +2500,13 @@ class Writer:
         """Rédige le post à partir des histoires retenues (lues en entier), puis le
         fait relire. `kind` : gm | tip | news | reactive. Avec POST_VERSIONS > 1, le
         premier essai écrit plusieurs versions et garde la meilleure (_best_version) ;
-        si aucune ne passe, le second essai est une réécriture guidée, comme avant."""
+        si aucune ne passe, le second essai est une réécriture guidée, comme avant.
+        Un second essai aux faits justes que le relecteur trouve encore peu clair (un « il »
+        qui peut désigner deux personnes, une dernière ligne qu'il faut deviner, un mot
+        technique) ne part plus tel quel : un troisième essai le réécrit avec ce reproche.
+        S'il ne fait pas mieux, le second part, comme avant : jamais un créneau perdu pour
+        ça (15/12/2026 : « Dont une étude cosignée par un prix Nobel. Il s'est excusé. »,
+        signalé par le relecteur et publié quand même)."""
         polls_left = self.polls_left() if kind in POLL_KINDS else 0
         system = GM_SYSTEM_PROMPT if kind == "gm" else self._p("SYSTEM_PROMPT")
         sch = self._post_schema(kind)
@@ -2506,7 +2518,10 @@ class Writer:
         versions = self._post_versions(kind)
         feedback = ""
         self.last_problem = ""
-        for attempt in (1, 2):
+        unclear: _Candidate | None = None     # 2e essai juste mais peu clair : il part si le 3e échoue
+        for attempt in (1, 2, 3):
+            if attempt == 3 and unclear is None:
+                break
             chosen = ""
             if attempt == 1 and versions > 1:
                 best = self._best_version(kind, label, system, base_user, sch, effort, versions, items, notes,
@@ -2517,33 +2532,52 @@ class Writer:
             else:
                 obj = self._ask(label, system, base_user + feedback, sch, effort=effort)
                 if obj is None:
-                    return None
+                    return self._keep_unclear(kind, unclear, "Claude indisponible") if unclear else None
                 cand, problem = self._parse_post(kind, obj, items, notes, polls_left, recent, source_texts)
                 # Toujours relu : un fait inventé ou exagéré, un futur annoncé comme certain,
                 # une « expérience perso » inventée, ou un texte trop technique.
                 if problem is None:
-                    checked, problem = self._review_post(kind, cand, attempt)
+                    checked, problem = self._review_post(kind, cand, attempt, last=attempt == 3)
                     if not checked:
-                        return None
+                        return self._keep_unclear(kind, unclear, "relecture indisponible") if unclear else None
             if problem is None:
-                log.info("Post %s rédigé (essai %d) : %r | sources=%d | notes=%d | photo=%s | sondage=%s",
-                         kind, attempt, cand.texts[0][:120], len(cand.sources), len(cand.used_notes),
-                         "oui" if cand.visual else "non", "oui" if cand.poll else "non")
-                reason = f"{cand.reason} · {chosen}"[:400] if chosen else cand.reason
-                return Draft(kind=kind, texts=cand.texts, visual=cand.visual, poll=cand.poll,
-                             sources=cand.sources, reason=reason, used_notes=cand.used_notes,
-                             hook=cand.hook)
+                return self._post_draft(kind, cand, attempt, chosen)
+            if unclear is not None:          # le 3e essai n'a pas fait mieux : le 2e part, comme avant
+                return self._keep_unclear(kind, unclear, problem)
             log.warning("Post %s refusé (essai %d/2) : %s | %r", kind, attempt, problem[:200],
                         (cand.texts[0] if cand.texts else "")[:120])
             feedback = self._feedback(cand.texts[0] if cand.texts else "", problem)
             if attempt == 2:
-                self.last_problem = problem      # les deux essais refusés : c'est l'histoire, pas Claude
+                if self._only_unclear(problem):
+                    unclear = cand
+                    log.info("Post %s : faits justes mais pas assez clair, un 3e essai pour l'éclaircir", kind)
+                else:
+                    self.last_problem = problem      # les deux essais refusés : c'est l'histoire, pas Claude
         return None
 
-    def _review_post(self, kind: str, cand: _Candidate, attempt: int) -> tuple[bool, str | None]:
+    @staticmethod
+    def _post_draft(kind: str, cand: _Candidate, attempt: int, chosen: str = "") -> Draft:
+        log.info("Post %s rédigé (essai %d) : %r | sources=%d | notes=%d | photo=%s | sondage=%s",
+                 kind, attempt, cand.texts[0][:120], len(cand.sources), len(cand.used_notes),
+                 "oui" if cand.visual else "non", "oui" if cand.poll else "non")
+        reason = f"{cand.reason} · {chosen}"[:400] if chosen else cand.reason
+        return Draft(kind=kind, texts=cand.texts, visual=cand.visual, poll=cand.poll,
+                     sources=cand.sources, reason=reason, used_notes=cand.used_notes,
+                     hook=cand.hook)
+
+    def _keep_unclear(self, kind: str, cand: _Candidate, why: str) -> Draft:
+        """Le 3e essai n'a pas abouti : le 2e, aux faits justes, part tel quel (comme avant le
+        15/12/2026), plutôt qu'un créneau vide."""
+        log.warning("Post %s : le 3e essai n'a pas fait mieux (%s) ; le 2e part, encore jugé un peu technique",
+                    kind, why[:200])
+        return self._post_draft(kind, cand, 2)
+
+    def _review_post(self, kind: str, cand: _Candidate, attempt: int,
+                     last: bool = False) -> tuple[bool, str | None]:
         """Relecture (faits, mots simples) d'un post déjà accepté par les contrôles du code.
         (False, None) : la relecture n'a pas pu se faire et rien ne doit être proposé ;
-        (True, None) : bon pour publication ; (True, problème) : refusé par le relecteur."""
+        (True, None) : bon pour publication ; (True, problème) : refusé par le relecteur.
+        Un texte encore un peu technique n'est toléré qu'au dernier essai (`last`)."""
         verdict, issues = self._factcheck(cand.texts, cand.sources, cand.used_notes)
         # Mode automatique : personne ne relit, donc jamais sans vérification.
         if verdict is None and (kind != "gm" or getattr(self.settings, "approval_mode", "") == "auto"):
@@ -2554,7 +2588,7 @@ class Writer:
             cand.reason = f"{cand.reason} (⚠️ vérification des faits indisponible : relis bien)"
             return True, None
         if not verdict:
-            return True, self._after_review(issues, attempt, f"Post {kind}")
+            return True, self._after_review(issues, attempt if last else 1, f"Post {kind}")
         return True, None
 
     # ---- Plusieurs versions d'un même post, la meilleure est gardée ----------
