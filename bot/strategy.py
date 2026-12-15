@@ -95,9 +95,10 @@ _RICH_LOOKS = (r"(?! (?:colou?rs?|couleurs|details?|détails|textures?|tones?|so
 _GAIN_WORDS = (r"(?:(?<!au )(?<!poor )(?<!weak )(?<!low )(?<!falling )profits?|earn\w*(?! (?:criticism|praise|respect|trust|backlash|scrutiny|attention|approval|recognition|"
                r"awards?|a (?:spot|place|reputation|win)|(?:its|their|his|her) place|(?:big )?headlines?|users|fans|followers|views|"
                r"replies|clicks|likes|shares|millions of (?:users|views|fans|players))\b)|rich\b" + _RICH_LOOKS + r"|"
-               r"riches|enrich\w*|(?<!wiped out )(?<!wiped out small )(?<!lost )(?<!lost their )(?<!lost a )(?<!perdu une )(?<!perdre une )"
+               r"riches|riche\b(?! en | de | d['’])|enrich\w*|(?<!wiped out )(?<!wiped out small )(?<!lost )(?<!lost their )(?<!lost a )(?<!perdu une )(?<!perdre une )"
                r"(?<!perdu des )(?<!englouti des )(?<!englouti de petites )fortunes?(?! diverses)|millionaires?|"
-               r"millionnaires?|gagn\w*(?! (?:du terrain|des vues|plus de vues|du temps|des abonnés|des parts)\b"
+               r"millionnaires?|gagn\w*(?! (?:du terrain|des vues|plus de vues|du temps|des abonnés|des parts|la confiance|leur confiance|sa confiance|"
+               r"en confiance)\b"
                r"| en (?!(?:bourse|dormant|ligne|crypto\w*|bitcoins?|un|une|quelques|\d[\w,.]*)\b)[^\W\d_]))")
 _READER = (r"(?:readers?|lecteurs?|you|vous|followers|abonnés|anyone|everyone|n['’]importe qui|tout le monde)")
 # Millionnaire « en vues », « en pièces d'or » : une audience ou une monnaie de jeu.
@@ -120,25 +121,40 @@ _SUM = (r"(?:[$€£] ?\d[\d,. ]*(?: ?(?:k|K|m|M|bn|millions?|billions?|milliard
 _NOT_A_TOPIC = (r"(?! (?:\w+ )?(?:stories|story|posts?|threads?|topics?|subjects?|content|news|videos?|clips?|angles?|coverage|"
                 r"fans|audiences?)\b)")
 # « quitter son travail à l'heure / plus tôt » : la fin de la journée, pas une démission.
-_NOT_LEAVING_WORK = r"(?! (?:à l['’]heure|plus tôt|tôt|le soir|à temps|en avance|plus vite|à \d|vers \d|avant \d|dès \d))"
+_NOT_LEAVING_WORK = (r"(?! (?:à l['’]heure|plus tôt|tôt|le soir|à temps|en avance|plus vite|à \d|vers \d|avant \d|dès \d|"
+                     r"sans (?:paperasse|retard|heures sup\w*|dossiers?|travail en retard)))")
 # Après « … par an » : le chiffre d'une entreprise (« à OpenAI »), une économie sur une facture, un salaire moyen ou le prix
 # d'une tâche (« pour trier des images ») : pas une promesse.
 _BILLS = (r" (?:(?:difference|less|off|in savings|of savings|d['’]économies?|de moins|en moins|de différence) )?(?:sur|on|in|off) "
-          r"(?:le |la |les |l['’]|sa |son |ses |votre |leur |vos |leurs |your |their |the )?"
+          r"(?:le |la |les |l['’]|sa |son |ses |votre |leur |vos |leurs |your |their |the |ton |ta |tes |mon |ma |mes |nos |notre )?"
           r"(?:chauffage|factures?|électricité|énergie|courses|carburant|essence|loyer|assurances?|forfaits?|gaz|eau|heating|bills?|"
-          r"electricity|energy|groceries|fuel|gas|water|insurance)\b")
-_NOT_A_PROMISE_AFTER = (r" (?:à|pour|to|for) (?-i:[A-Z])|" + _BILLS + r"| en moyenne\b| on average\b| (?:pour|to|for) (?:trier|"
+          r"electricity|energy|groceries|fuel|gas|water|insurance|abonnements?|box(?: internet)?|mutuelles?|frais(?: bancaires)?|"
+          r"consommation|plein|trajets|supermarché|chauffe-eau|notes? de (?:chauffage|gaz|électricité))\b")
+_NOT_INCOME_AFTER = (r"(?![^.;!?]*\b(?:revend\w*|vend\w*|resell\w*|sell\w*|freelance|clients?|en ligne|online|side|business|"
+                     r"missions?)\b)")
+_NOT_A_PROMISE_AFTER = (r" (?:à|pour|to|for) (?-i:[A-ZÀ-ÖØ-Þ])|" + _BILLS + _NOT_INCOME_AFTER + r"| en moyenne\b| on average\b| (?:pour|to|for) (?:trier|"
                         r"label\w*|annot\w*|sort\w*|tag\w*|modér\w*|moderat\w*|nettoyer|clean\w*|entraîner|train\w*)\b"
-                        r"| (?:for|to|pour|à) (?:its|their|the|son|sa|ses|leur|leurs|l['’]|la|le|les|a|an|un|une) ?(?:makers?|creators?|"
-                        r"developers?|studios?|company|État|state|city|ville|créat(?:eur|rice)s?|développeurs?|entreprise|hôpital|"
-                        r"hospital|école|school|mairie|commune|clinique|clinic|université|university|association|charity|town|village|"
-                        r"farm|ferme|région|region|département|pays|country)\b")
+                        r"| (?:for|to|pour|à) (?:its|their|the|each|every|son|sa|ses|leur|leurs|l['’]|la|le|les|a|an|un|une|"
+                        r"chaque) ?(?:makers?|creators?|developers?|studios?|compan(?:y|ies)|État|state|cit(?:y|ies)|villes?|"
+                        r"créat(?:eur|rice)s?|développeurs?|entreprises?|hôpita(?:l|ux)|hospitals?|écoles?|schools?|mairies?|"
+                        r"communes?|cliniques?|clinics?|universités?|universit(?:y|ies)|associations?|charit(?:y|ies)|towns?|villages?|"
+                        r"farms?|fermes?|régions?|regions?|départements?|pays|countr(?:y|ies)|start-?ups?|cantines?|"
+                        r"collectivités?|clubs?|budgets?|labos?|commerces?|restaurants?|boulangeries?|musées?|bibliothèques?|"
+                        r"PME)\b")
+_NOT_A_TREND_SOURCE = r"(?!Google|Wikip[ée]dia|Trends|Hacker News|Reddit|X\b|IA\b|AI\b|ChatGPT|Claude|Gemini|Grok)"
 _STORY_MARK = (r"(?:as reported|reportedly|according to (?:the |his |her |their |a )?(?:article|report|press|founder|creator|paper|"
-               r"newspaper)|(?:d['’]après|selon) (?:la presse|l['’]article|lui|elle|eux|elles|(?:un|une|le|la) (?:grand |grande )?"
-               r"(?:journal|quotidien|média|article|magazine|enquête|reportage)|(?-i:[A-Z])[\w'’]+)|comme l['’]a rapporté)\b")
+               r"newspaper|interview)|according to " + _NOT_A_TREND_SOURCE + r"(?-i:[A-Z])[\w'’]+|per (?:the |a |an )?(?:article|"
+               r"report|interview|paper)|(?:told|tells) (?:the |a )?" + _NOT_A_TREND_SOURCE + r"(?-i:[A-Z])[\w'’]+|"
+               r"(?:d['’]après|selon) (?:la presse|l['’]article|lui|elle|eux|elles|(?:un|une|le|la|l['’]|son|sa) ?(?:grand |grande )?"
+               r"(?:journal|quotidien|média|article|magazine|enquête|reportage|interview|entretien|portrait|émission|documentaire|"
+               r"podcast)|(?:(?:le|la|les|l['’]) ?)?" + _NOT_A_TREND_SOURCE + r"(?-i:[A-ZÀ-ÖØ-Þ])[\w'’]+)|"
+               r"comme (?:l['’]a |le |la |l['’])?(?:rapporté|raconte|rapporte|écrit|révèle|relate)|"
+               r"(?:rapporte|raconte|révèle|relate) (?:le |la |les |l['’])?" + _NOT_A_TREND_SOURCE + r"(?-i:[A-ZÀ-ÖØ-Þ])[\w'’]+)\b")
 _PERIOD_NOT_PUSH = r"(?!" + _NOT_A_PROMISE_AFTER + r"|[^.;]{0,40}?,? " + _STORY_MARK + r")"
+_TO_INSTITUTION_NOT = (r"(?! aux? (?:villages?|écoles?|communes?|mairies?|hôpitaux|hôpital|associations?|cantines?|collectivités?|"
+                       r"clubs?|musées?|bibliothèques?|régions?|départements?|villes?|fermes?|quartiers?)\b)")
 _PERIOD_NOT_PUSH_HOWTO = r"(?!" + _NOT_A_PROMISE_AFTER + r")"
-_PERIOD_NOT_PUSH_READER = r"(?!" + _BILLS + r")"
+_PERIOD_NOT_PUSH_READER = r"(?!" + _BILLS + _NOT_INCOME_AFTER + r")"
 # Un chiffre d'entreprise (« 1 milliard de dollars par mois », « $10M a month », « 30 000 000 $ ») : pas une promesse.
 _NOT_COMPANY_SCALE = (r"(?![$€£]? ?\d[\d,.  ]*\s?(?:[mM]\b|M€|M\$|Md|bn|millions?|milliards?|billions?)|"
                       r"[$€£]? ?\d{1,3}(?:[,.  ]\d{3}){2,})")
@@ -146,11 +162,23 @@ _NOT_COMPANY_SCALE = (r"(?![$€£]? ?\d[\d,.  ]*\s?(?:[mM]\b|M€|M\$|Md|bn|mil
 _SUM_EXTRA = r"(?: (?:more|extra|de plus|en plus|net|nets|nette?s?|brut|bruts|supplémentaires?|additional))?"
 _EXTRA_BEFORE = r"(?:(?:an? )?(?:extra|additional) )?"
 _PERIOD = r"(?: (?:a|per|par|each|every|chaque|tous les) |/)(?:month|week|day|year|mois|semaine|jour|an|année)\b"
-# Une leçon qui chiffre un gain par mois, sans personne nommée : une promesse au lecteur.
-_HOWTO = (r"(?:step[- ]by[- ]step|étape par étape|teach\w*|enseign\w*|tutorials?|tutos?|tutoriels?|lessons?|leçons?|how-?to|howto|"
-          r"copy|copier|copiez|copient|fils? formation|threads? formation|mode d['’]emploi)")
+# Payer : un travail, une appli, une méthode qui paie (« gigs that pay $500 a week », « get paid $30 an hour »), pas
+# quelqu'un qui paie (« people pay $10 a month for », « worth paying $20 a month », « raters in Kenya paid $15 a day »).
+_PAY_SUBJECTS = ("that", "which", "it", "gig", "gigs", "job", "jobs", "hustle", "hustles", "app", "apps", "site", "sites",
+                 "platform", "platforms", "method", "methods", "work", "AI", "IA", "bot", "bots", "ChatGPT", "Claude", "task",
+                 "tasks", "survey", "surveys", "niche", "niches", "skill", "skills", "business", "channel", "channels",
+                 "program", "programs", "trick", "tricks", "scheme", "schemes", "system", "systems", "tool", "tools", "side")
+_PAY_EARN = (r"(?:(?=pa(?:y|id))(?:" + "|".join(r"(?<=\b%s )" % w for w in _PAY_SUBJECTS) + r")(?:pays?|paid|paying)"
+             r"|(?:get|gets|getting|got|be|been|being) paid)")
+# Une leçon qui chiffre un gain par mois, sans personne nommée : une promesse au lecteur. « Les leçons d'un échec »,
+# « les enseignants », « une enseigne », « the copy » (le texte d'un post) : pas une leçon.
+_HOWTO = (r"(?:step[- ]by[- ]step|étape par étape|teach(?:es|ing)?|enseign(?:er|ez|ons)|tutorials?|tutos?|tutoriels?|"
+          r"lessons?(?! (?:from|of|learned|learnt)\b)|leçons?(?! (?:d['’]|de |du |des |tirées\b|apprises\b))|how-?to|howto|"
+          r"(?<!\bthe )(?<!\bour )(?<!\bpost )(?<!\bad )(?<!\bthat )(?<!\bthis )copy(?! (?:plain|short|simple|clear|tight|light|"
+          r"clean|lean|crisp|brief|concise|punchy|warm|friendly|calm|direct|sober|neutral|sharp|human|tidy)\b)|copier|copiez|"
+          r"copient|fils? formation|threads? formation|mode d['’]emploi)")
 _NO_NAMED = r"(?:^|(?<=[.;!?]))(?![^.;!?]*\b(?:named|nommée?s?)\b)"
-_HOWTO_SUM = (r"\b(?:earn|earns|earning|earned|bring\w* in|pays?|paid|paying|gagn\w*|rapport\w*|touch\w*|make|makes|making|made|"
+_HOWTO_SUM = (r"\b(?:earn|earns|earning|earned|bring\w* in|" + _PAY_EARN + r"|gagn\w*|rapport\w*|touch\w*|make|makes|making|made|"
               r"se faire|génèr\w*|generat\w*) (?:(?:up to|over|more than|plus de|jusqu['’]à) )?" + _EXTRA_BEFORE + _NOT_COMPANY_SCALE
               + _SUM + _SUM_EXTRA + _PERIOD + _PERIOD_NOT_PUSH_HOWTO)
 # Une marque au milieu d'une phrase (« how Netflix makes money every month ») : le chiffre d'une entreprise.
@@ -162,14 +190,18 @@ _BUSINESS_SUBJECT = "".join(r"(?<!%s )" % w for w in (
 # « six-figure » : une audience, des ventes, un contrat, un salaire d'embauche (actu emploi), pas un revenu promis.
 _SIX_NOT_MONEY = (r"(?! (?:in )?(?:sales|pre-?orders|view[- ]?counts?|views|downloads|crowds?|players|fans|tickets|copies|followings?|audiences?|"
                   r"followers|subscribers|streams|visitors|impressions|likes|reach|plays|clicks|reads|listens|sign-?ups|users|members|"
-                  r"bids?|auctions?|box[- ]office|deals?|transfers?|contracts?|sponsorships?|salar(?:y|ies))\b)")
+                  r"bids?|auctions?|box[- ]office|deals?|transfers?|contracts?|sponsorships?|robots?|machines?|price[- ]tags?|cars?|"
+                  r"vehicles?|homes?|houses?|watch(?:es)?|devices?|gadgets?|equipment|bills?|fines?|settlements?|budgets?|prices?|"
+                  r"costs?|systems?|lawsuits?|damages|repairs?|salar(?:y|ies))\b)")
 # « big returns » d'un compte X, d'une équipe : pas un rendement.
 _RETURNS_NOT_MONEY = (r"(?! (?:in|on|from) (?:reach|views|replies|likes|engagement|followers|impressions|the feed|visibility|short|"
                       r"videos?|clips?|posts?|threads?|(?:the )?rankings?|the (?:algorithm|algo|timeline)|distribution|well-?being|"
-                      r"happiness|health|trust|loyalty|joy|comfort|mood|learning|grades?)\b| for (?:the|our|this|your|their|a|an) "
-                      r"(?:account|page|profile|feed|brand|channel|nurses?|teams?|workers?|schools?|hospitals?|city|town|village|"
-                      r"community|famil(?:y|ies)|clinic|charity|farm|patients?|students?)\b| for (?:an? )?accounts? (?:of )?(?:our|this|"
-                      r"that|its|their) size\b)")
+                      r"happiness|health|trust|loyalty|joy|comfort|mood|learning|grades?)\b| for (?:the|our|this|your|their|a|an|small|smaller|"
+                      r"new|young|tiny|growing) (?:account|accounts|page|pages|profile|feed|brand|channel)\b| for (?:(?:the|our|this|"
+                      r"your|their|a|an) )?(?:nurses?|teams?|workers?|schools?|hospitals?|city|cities|towns?|villages?|"
+                      r"communit(?:y|ies)|famil(?:y|ies)|clinics?|charit(?:y|ies)|farms?|patients?|students?)\b| for (?:an? )?accounts? "
+                      r"(?:of )?(?:our|this|that|its|their) size\b| with (?:X['’]s |the |our |its )?(?:ranking|algorithm|algo|feed|"
+                      r"timeline)\b)")
 # Nvidia, AMD : des cartes graphiques et des puces, pas forcément l'action.
 _BRAND_HARDWARE = (r"(?!(?:['’]s)? (?:new |latest |top |high-end |cheap )?(?:chips?|cards?|GPUs?|graphics|RTX|Radeon|processors?|"
                    r"CPUs?|hardware|laptops?|servers?|systems?|H100s?|H200s?|B200s?|Blackwell|accelerators?|GeForce|Ryzen|PCs?|"
@@ -196,18 +228,27 @@ _NOT_A_GAME = (r"(?![^.;]{0,40}\b(?:in[- ]game|games?|gaming|(?<!best )(?<!top )
                r"kingdoms?|castles?|quests?|mods?|"
                r"NPCs?|RPGs?|caravans?|medieval|seigneurs?|châteaux?|quêtes?)\b)")
 # Une phrase sur un jeu vidéo (« Dans GTA 6, tout le monde peut devenir trader ») : le jeu peut venir avant.
-_GAME_SENTENCE_FREE = (r"(?:^|(?<=[.;!?]))(?![^.;!?]*\b(?:GTA|Starfield|No Man['’]s Sky|Star Citizen|Elite Dangerous|(?-i:EVE)|"
-                       r"Stardew|Animal Crossing|Minecraft|Fortnite|Roblox|Sims|Cyberpunk|Fallout|Skyrim|Zelda|Pok[ée]mon|"
-                       r"jeux? vidéos?|video games?|in-game|en jeu|dans le jeu|games?|gaming)\b)[^.;!?]*?")
+_GAME_WORDS = (r"(?:GTA|Starfield|No Man['’]s Sky|Star Citizen|Elite Dangerous|(?-i:EVE)|(?-i:Elite)|Stardew|Animal Crossing|"
+               r"Minecraft|Fortnite|Roblox|Robux|Sims|Cyberpunk|Fallout|Skyrim|Zelda|Pok[ée]mon|House Flipper|Kenshi|Port Royale|"
+               r"Moonlighter|Offworld|(?-i:Anno)|(?-i:X4)|(?-i:Frontier)|navets|jeux? vidéos?|video games?|in-game|en jeu|"
+               r"dans le jeu|games?(?![- ]chang)|gaming|jeux?(?! d['’]argent| de hasard| de grattage| à gratter| de casino)|RPGs?|"
+               r"MMOs?|dungeons?|loot|quêtes?|PNJ|NPCs?|e-?sports?|shooters?|vaisseaux|planètes|l['’]espace)")
+_GAME_MONEY = (r"(?:play[- ]to[- ]earn|P2E|crypto\w*|bitcoins?|NFTs?|tokens?|jetons?|real money|real cash|vrai argent|argent réel|"
+               r"cash out|withdraw\w*|aussi (?:simples?|faciles?|amusante?s?|fun) qu['’](?:un|une|à)|comme (?:un|une|à|dans) (?:un |une "
+               r"|les )?(?:jeu|jeux|partie|game)|comme (?:les|des) joueurs|as (?:simple|easy|fun) as|like (?:a |an |playing )"
+               r"(?:a )?(?:video )?game|the way (?:players|gamers)|level up|monte\w* de niveau|gamifi\w*|ludiques?)")
+_NO_GAME = r"(?:(?![^.;!?]*\b" + _GAME_WORDS + r"\b)|(?=[^.;!?]*\b" + _GAME_MONEY + r"\b))"
+_GAME_SENTENCE_FREE = r"(?:^|(?<=[.;!?]))" + _NO_GAME + r"[^.;!?]*?"
 _SCAM_SUBJECT = "".join(r"(?<!%s )" % w for w in (
     "scam", "scams", "scammer", "scammers", "fraudster", "fraudsters", "fraud", "frauds", "scheme", "schemes", "swindlers",
     "crooks", "con artists", "Ponzi", "pyramid scheme", "fake ads", "ad scam"))
 _NOT_ENERGY_OR_FARM_FR = (r"(?:^|(?<=[.;!?]))(?![^.;!?]*\b(?:panneaux|solaires?|batteries?|moteurs?|éoliennes?|serres?|cultures?|"
                           r"récoltes?|cueillette|cueilleurs?|fermes?|agricoles?|agriculteurs?|blé|maïs|riz|hectares?|énergétiques?|"
                           r"électriques?|turbines?|usines?|champs?|vignes?|potagers?|semences?|engrais)\b)[^.;!?]*?")
-_NOT_ENERGY_OR_FARM_EN = (r"(?:^|(?<=[.;!?]))(?![^.;!?]*\b(?:solar|panels?|batter(?:y|ies)|engines?|motors?|turbines?|greenhouses?|"
-                          r"farms?|farmers?|crops?|harvests?|growers?|wheat|corn|rice|acres?|hectares?|factor(?:y|ies)|efficiency|"
-                          r"fields?|vineyards?|orchards?|seeds?|fertili[sz]ers?)\b)[^.;!?]*?")
+_EN_ENERGY_WORDS = (r"(?:solar|panels?|batter(?:y|ies)|engines?|motors?|turbines?|greenhouses?|"
+                    r"farms?|farmers?|crops?|harvests?|growers?|wheat|corn|rice|acres?|hectares?|factor(?:y|ies)|efficiency|"
+                    r"fields?|vineyards?|orchards?|seeds?|fertili[sz]ers?|heat pumps?|insulation)")
+_NOT_ENERGY_OR_FARM_EN = r"(?:^|(?<=[.;!?]))(?![^.;!?]*\b" + _EN_ENERGY_WORDS + r"\b)[^.;!?]*?"
 # Une marque au possessif (« Sony's investments ») : le chiffre d'une entreprise.
 _EN_CAP_POSSESSIVE = "(?-i:" + "".join(r"(?<![A-Z]\w{%d}['’]s )" % n for n in range(1, 15)) + ")"
 # La crypto dans une actu d'arnaque ou de piratage, pour le voisinage « crypto … riches ».
@@ -236,8 +277,126 @@ _FR_BET_AI_AFTER = (r"(?=[^.;]{0,50}\b(?:avec|grâce à|selon|via|en utilisant|d
                     r"Grok|des (?:bots|algorithmes|modèles|IA)|un (?:bot|algorithme|modèle)|l['’]algorithme)\b)")
 # « Apple parie sur la F1 », « Amazon a parié sur le foot », « France Télévisions parie sur le rugby », « Canal+ parie » :
 # une entreprise (un mot à majuscule devant le verbe). « Il parie », « Elle a parié » : une personne.
-_FR_CAP_SUBJECT = ("".join(r"(?<![A-Z]\w{%d} )" % n for n in range(1, 15)) + r"(?<!\+ )"
-                   + "".join(r"(?<![A-Z]\w{%d} a )(?<![A-Z]\w{%d} avait )" % (n, n) for n in range(2, 15)))
+_FR_UP = r"[A-ZÀ-ÖØ-Þ]"
+_FR_CAP_SUBJECT = ("".join(r"(?<!%s\w{%d} )" % (_FR_UP, n) for n in range(1, 15)) + r"(?<!\+ )"
+                   + "".join(r"(?<!%s\w{%d} a )(?<!%s\w{%d} avait )(?<!%s\w{%d} a longtemps )(?<!%s\w{%d}, qui )"
+                             % ((_FR_UP, n) * 4) for n in range(2, 15))
+                   + r"(?<!\+ a )(?<!\+ avait )(?<!\+ a longtemps )(?<!côté, )(?<!part, )")
+# « Le club mise sur », « les chaînes parient sur », « le géant du streaming parie sur » : une entreprise.
+_FR_ORG_NOUNS = ("club", "clubs", "chaîne", "chaînes", "groupe", "géant", "géants", "plateforme", "plateformes", "ligue",
+                 "fédération", "diffuseur", "diffuseurs", "marque", "marques", "studio", "studios", "labo", "labos",
+                 "laboratoire", "entreprise", "entreprises", "start-up", "startup", "média", "médias", "streaming",
+                 "opérateur", "opérateurs", "équipe", "équipes", "société", "sociétés", "firme", "constructeur", "éditeur",
+                 "éditeurs", "banque", "assureur", "hôpital", "école", "mairie", "ville", "région")
+_FR_ORG_SUBJECT = "".join(r"(?<!\b%s )(?<!\b%s a )(?<!\b%s avait )(?<!\b%s a longtemps )" % (w, w, w, w) for w in _FR_ORG_NOUNS)
+# « Il mise », « Elle gagne », « Les Français parient », « l'IA gagne » : une personne ou une IA, pas une marque.
+_FR_PRONOUN_BEFORE = "(?:" + "|".join(r"(?<=\b%s )" % w for w in (
+    "Il", "Elle", "On", "Ils", "Elles", "Je", "Tu", "Nous", "Vous", "Chacun", "Chacune", "IA", "ChatGPT", "Claude", "Gemini",
+    "Grok", "Français", "Françaises", "Belges", "Suisses", "Américains", "Anglais", "Européens", "Marocains", "Algériens",
+    "Tunisiens", "Canadiens", "Québécois", "Sénégalais")) + ")"
+# Un début de phrase, puis la phrase jusqu'au passage qui compte.
+_SENT = r"(?:^|(?<=[.;!?]))"
+_REST = r"[^.;!?]*?"
+# Le lecteur, à la deuxième personne (« vous », « your », « copiez ») : une promesse, même dans une histoire.
+_YOU = (r"(?:you|your|yours|vous|votre|vos|ton|ta|tes|toi|devenez|deviens|lancez|copiez|chacun|anyone|everyone|"
+        r"n['’]importe qui|tout le monde)")
+# Une histoire racontée « d'après Le Monde », « reportedly » : le récit d'un article, dans toute la phrase.
+_NO_STORY = (r"(?:(?![^.;!?]*\b" + _STORY_MARK + r")|(?=[^.;!?]*\b(?:" + _YOU + r"|beginners?|newbies?|novices?|readers?|"
+             r"followers|débutants?|lecteurs?|abonnés)\b))")
+# Les travailleurs (« AI data labelers who earn $8 a day », « les livreurs touchent 1 500 € ») : une actu du travail.
+_WORKERS = (r"(?:workers?|labell?ers?|moderators?|raters?|annotators?|drivers?|couriers?|riders?|translators?|farmers?|employees?|"
+            r"contractors?|staff|cleaners?|livreurs?|chauffeurs?|coursiers?|caissi(?:er|ère)s?|salariés?|employés?|"
+            r"ouvri(?:er|ère)s?|modérat(?:eur|rice)s?|annotat(?:eur|rice)s?|traduct(?:eur|rice)s?|agriculteurs?|"
+            r"infirmi(?:er|ère)s?|soignants?)")
+_NO_WORKERS = (r"(?:(?![^.;!?]*\b" + _WORKERS + r"\b)|(?=[^.;!?]*\b" + _YOU + r"\b)|(?![^.;!?]*\b(?:in|au|aux|en) (?:the )?"
+               r"(?!(?:IA|AI|ChatGPT|Claude|Gemini)\b)(?-i:[A-ZÀ-ÖØ-Þ])))")
+# Une économie sur une facture (« un thermostat qui fait gagner 25 € par mois », « en décalant la lessive ») : pas un gain,
+# sauf si la phrase parle aussi de revenus, de vente ou d'argent en ligne.
+_SAVINGS_WORDS_FR = (r"(?:thermostats?|chauffage|chauffe-eau|en veille|mode veille|lessive|heures creuses|isolation|isolant|isoler|"
+                     r"isolez|fenêtres?|électricité|énergie|factures?|forfaits?|abonnements?|mutuelles?|box|frais bancaires|essence|"
+                     r"carburant|le plein|covoiturage|courses|supermarché|Ademe|panneaux?|solaires?|économies|économiser|économisez|"
+                     r"consommation|ampoules?|radiateurs?)")
+_EARN_MARKERS_FR = (r"(?:en ligne|revenus?|sans rien faire|en dormant|passi(?:f|fs|ve|ves)|à côté|complément\w*|vend\w*|revend\w*|"
+                    r"freelance|clients?|side|business|argent facile|par jour|salaires?|trading|crypto\w*|bourse|touch\w*|"
+                    r"perçoi\w*|perçu\w*|reçoi\w*|reçu\w*|versé\w*|chèques?|primes?|allocations?|SMIC)")
+_SAVINGS_FRAME = (r"[^.;!?]*\b" + _SAVINGS_WORDS_FR + r"\b[^.;!?]{0,90}?\b(?:gagn\w*|économis\w*)\b|[^.;!?]*\d[\d  .,]*\s?"
+                  r"(?:€|\$|euros?|dollars?)[^.;!?,]{0,45}?\b" + _SAVINGS_WORDS_FR + r"\b")
+_NO_SAVINGS = (r"(?:(?!" + _SAVINGS_FRAME + r")|(?=[^.;!?]*\b(?:" + _EARN_MARKERS_FR + r"|(?:grâce à|avec) (?:l['’]IA|ChatGPT|"
+               r"une IA|Claude|Gemini))(?!\w)))")
+# Une entreprise, une école, un hôpital (« une boulangerie qui gagne 1 500 € de plus par mois grâce à l'IA ») : le chiffre
+# d'une maison, pas un revenu promis, sauf pour le lecteur ou une activité en ligne.
+_ORG_WORDS_FR = (r"(?:start-?ups?|entreprises?|sociétés?|PME|cafés?|restaurants?|boulangeries?|enseignes?|commerces?|magasins?|"
+                 r"boutiques?|épiceries?|hôpita(?:l|ux)|cliniques?|écoles?|collèges?|lycées?|universités?|associations?|clubs?|"
+                 r"mairies?|communes?|villages?|villes?|cantines?|fermes?|usines?|studios?|labos?|laboratoires?|banques?|"
+                 r"marques?|géants?|éditeurs?|constructeurs?|opérateurs?|médias?|journaux|artisans?|hôtels?|garages?|"
+                 r"pharmacies?|musées?|bibliothèques?)")
+_HUSTLE = (r"(?:Etsy|Shopify|KDP|dropshipping|en ligne|TikTok|YouTube|Instagram|side|passi(?:f|fs|ve|ves)|sans rien faire|"
+           r"en dormant|freelance|Fiverr|Upwork|Gumroad)")
+_NO_ORG_FR = r"(?:(?![^.;!?]*\b" + _ORG_WORDS_FR + r"\b)|(?=[^.;!?]*\b(?:" + _YOU + "|" + _HUSTLE + r")\b))"
+_PEOPLE_GROUP = (r"(?:étudiants?|étudiantes|élèves|lycéens|jeunes|ados|adolescents|retraités|mères|pères|parents|mamans|papas|"
+                 r"salariés|freelances|indépendants|créat(?:eur|rice)s|infirmi(?:er|ère)s|profs|professeurs|enseignants|habitants|"
+                 r"familles|chômeurs|débutants|femmes|hommes|gens|Français|students|teens|teenagers|retirees|moms|mums|dads|"
+                 r"freelancers|creators|nurses|teachers|families|beginners|people)")
+_GROUP_EARNS = (r"(?=[^.;!?]*\b" + _PEOPLE_GROUP + r"\b[^.;!?]{0,30}?\b(?:touch\w*|gagn\w*|earn\w*|make|makes|making|se font|"
+                r"se fait|rapport\w*)\b)")
+_SENT_EXCUSES = r"(?:" + _GROUP_EARNS + r"|" + _NO_STORY + _NO_WORKERS + _NO_SAVINGS + _NO_ORG_FR + r")"
+# Une marque, un studio, une licence (« Roblox became a money machine », « Fortnite, la machine à cash d'Epic ») : une
+# actu d'entreprise, sauf quand elle s'adresse au lecteur.
+_BRANDS = (r"(?:Nintendo|Sony|PlayStation|Xbox|Microsoft|Apple|Google|YouTube|Netflix|Amazon|Meta|Disney|Epic|Rockstar|Ubisoft|"
+           r"Valve|Steam|Spotify|TikTok|Instagram|Roblox|Pok[ée]mon|Mario|Zelda|Fortnite|GTA|Minecraft|Shorts|Samsung|Tesla|"
+           r"Nvidia|OpenAI|Anthropic|studios?|publishers?|franchises?|licen[cs]es?|brands?|marques?|labels?|compan(?:y|ies)|"
+           r"entreprises?|giants?|géants?|éditeurs?|sagas?|games?|gaming|jeux?)")
+_NO_BRAND = r"(?:(?![^.;!?]*\b" + _BRANDS + r"\b)|(?=[^.;!?]*\b" + _YOU + r"\b))"
+# Une arnaque, un piratage, une mise en garde (« crypto ATMs cost retirees their fortunes ») : une actu, pas une incitation.
+_SCAM_WORDS = (r"(?:scams?|scammers?|scammed|fraud\w*|hacks?|hacked|hackers?|breach\w*|theft|stolen|steal\w*|thieves|gangs?|"
+               r"criminals?|cybercrim\w*|malware|cryptojacking|ransomware|victims?|warnings?|arnaques?|arnaqueurs?|escrocs?|"
+               r"escroquer\w*|faux|fausses?|piratage|pirates?|volés?|victimes?|mises? en garde|deepfakes?|ATMs?)")
+_NO_SCAM = (r"(?:(?![^.;!?]*\b" + _SCAM_WORDS + r"\b)|(?=[^.;!?]*\b(?:" + _YOU + r"|promis\w*|promet\w*|promett\w*|lur(?:e|es|ed|ing)|"
+            r"push\w*|vant\w*|miroit\w*|guarantee\w*|garanti\w*)\b))")
+# Une IA ou des gens devant le verbe (« how ChatGPT bets on football », « Americans bet ») : pas une marque.
+_EN_PEOPLE_OR_AI_BEFORE = "(?:" + "|".join(r"(?<=\b%s )" % w for w in (
+    "ChatGPT", "Claude", "Gemini", "Grok", "Copilot", "AI", "IA", "Americans", "Brits", "Britons", "Europeans", "Canadians",
+    "Australians", "Indians", "Kenyans", "Nigerians", "Millennials", "Boomers", "Zoomers")) + ")"
+_EN_CO_SUBJECT = r"(?:" + _EN_PEOPLE_OR_AI_BEFORE + r"|(?-i:" + _EN_CAP_SUBJECT + r"))"
+_EN_TOOL_AFTER = (r"(?=[^.;!?]*\b(?:(?:with|using|thanks to|via|through) (?:the help of )?(?:AI|ChatGPT|Claude|Gemini|Grok|Copilot|"
+                  r"an AI|AI picks|AI tips|bots?|algorithms?)\b(?! (?:stats|statistics|cameras?|commentary|commentators?|graphics|"
+                  r"replays?|highlights|referees?|refs|analysis|analytics|data|tracking|broadcasts?|production|features?|subtitles|"
+                  r"captions|dubbing|translation|avatars?|hosts?)\b)|step[- ]by[- ]step|odds|picks|tips|tipsters?|predictions?|"
+                  r"parlays?|lessons?|tutorials?|how-?to)\b)")
+# Ce que la finance met autour d'un pourcentage (« 8% returns on savings », « a guaranteed 5% yield ») ; « a 60% yield on its
+# chips », « 30% returns on clothes », « 60% interest in a home robot » n'en ont pas.
+_FIN_CUE_EN = (r"(?:savings|deposits?|stablecoins?|crypto(?!graph|gramm|log)\w*|bitcoins?|ethereum|staking|dividends?|bonds?|"
+               r"invest\w*|portfolios?|bank accounts?|savings accounts?|banks?|brokers?|brokerages?|guarantee\w*|promis(?:e|es|ed)|"
+               r"you|your|money|cash|capital|ETFs?|funds?|stocks?|equit(?:y|ies)|trading|traders?|forex|loans?|lending|"
+               r"real estate|rentals?|landlords?|passive|wealth|retire\w*|pensions?|income|APY|APR|earn\w*|pocket\w*)")
+_FIN_AFTER_EN = (r"(?= (?:a|per|each|every) (?:year|month)\b| annually\b| yearly\b| monthly\b| p\.?a\.?(?!\w)| APY\b| APR\b|"
+                 r" (?:on|from) (?:your |their |the |our |idle )?(?:savings|deposits?|cash|money|crypto\w*|stablecoins?|bitcoins?|"
+                 r"investments?|portfolios?|stocks?|shares|bonds?|funds?|accounts?|staking|capital|ETFs?)\b)")
+_PCT_NOT_MONEY = (r"(?! (?:rates?|increases?|increased|boosts?|gains?|improvements?|jumps?|rises?|growth|loss(?:es)?|drops?|"
+                  r"per (?:acre|hectare)|of (?:products|orders|items|purchases)|on (?:products|orders|items))\b)")
+# Le classement de X, la fraîcheur des produits : « which shares will double reach, link copies or DMs », « which stocks to
+# sell before expiry ».
+_SOCIAL_OR_SHELF = (r"(?:in ranking|X['’]s ranking|ranking signals?|DMs?|copy-link|link copies|link-copy|reposts?|engagement|"
+                    r"impressions|endings?|expiry|expir\w*|shelves|perishables|supermarkets?|groceries|grocery|warehouses?|"
+                    r"spoil\w*|fresh)")
+_NO_SOCIAL_OR_SHELF = r"(?![^.;!?]*\b" + _SOCIAL_OR_SHELF + r"\b)"
+# Les joueurs et le matériel (« gamers buying AMD see big fps gains ») : sauf avec l'action, le portefeuille, l'investissement.
+_NO_GAMER_HW = (r"(?:(?![^.;!?]*\b(?:gamers?|gaming|fps|frame ?rates?|consoles?|benchmarks?)\b)|(?=[^.;!?]*\b(?:stocks?|shares|"
+                r"portfolios?|invest\w*|earnings|dividends?|retirement)\b))")
+# Des marchandises (« farmers become grain traders », « villages become coffee traders », les marchands d'un RPG) : sauf avec
+# la crypto, les actions, le forex.
+_GOODS_TRADE = (r"(?:farmers|fishermen|growers|villagers|villages|artisans|grain|fish|coffee|cocoa|tea|rice|wheat|cattle|livestock|"
+                r"crops|produce|harvests?|middlemen|market prices|spices|loot|dungeons?|shops?|merchants?|caravans?|RPGs?|titles|"
+                r"Kenshi|Port Royale|Moonlighter|Offworld|Caribbean)")
+_FIN_TRADE = r"(?:crypto\w*|bitcoins?|stocks?|forex|shares|day[- ]trad\w*|options|futures|NFTs?|tokens?|memecoins?|altcoins?)"
+_NO_GOODS_TRADE = r"(?:(?![^.;!?]*\b" + _GOODS_TRADE + r"\b)|(?=[^.;!?]*\b" + _FIN_TRADE + r"\b))"
+# Une leçon de pari (« avec l'IA », « étape par étape », « les cotes ») : même avec un prénom devant le verbe.
+_FR_BET_HOWTO_AFTER = (r"(?=[Pp]ari[^.;!?]*\b(?:(?:avec|grâce à|grâce aux|via|en utilisant|en suivant) (?:l['’]IA|ChatGPT|une IA|"
+                       r"Claude|Gemini|Grok|des IA|un bot|des bots|un algorithme|des algorithmes|un modèle|ses pronostics)|"
+                       r"étape par étape|pas à pas|cotes?|pronostics?|rentables?|mises?)\b)")
+# Un mot de placement plus loin dans la phrase (« pour votre portefeuille ») : l'exception ne joue pas.
+_NO_FIN_FR_AFTER = (r"(?![^.;!?]*\b(?:portefeuilles?|épargne|PEA|placements?|placer|investi\w*|bourse|boursi\w*|rendements?|"
+                    r"dividendes?|retraite|s['’]enrichir|fructifier|gagner|gains?|plus-values?|trading|traders?)\b)")
 # Ce qui pousse à placer, spéculer ou trader.
 _MONEY_PUSH = [
     r"\bpassive[- ]incomes?\b", r"\bincomes?\b(?:(?!\b(?:and|but|never|not|avoid|no)\b)[^.;]){0,25}\bpassive\b(?! (?:voice|lists?|tips?|reading|readers?|"
@@ -263,7 +422,8 @@ _MONEY_PUSH = [
     r"\b(?:while (?:you|they|we|people|readers) sleep|en dormant|pendant qu['’](?:ils|elles|on|vous|tu) dor\w*|"
     r"on autopilot|en pilote automatique)\b",
     # Le lecteur à qui l'on fait miroiter de l'argent ; pas l'arnaque qui promettait la richesse (une actu).
-    _SCAM_SUBJECT + r"\bpromis\w* (?:the |our |your |their |every |each |all )?(?:subscribers|audiences?|fans|viewers|public) "
+    _SENT + r"(?![^.;!?]*\b(?:tiers?|ad-supported|discounts?|cheaper|price cuts?|price hikes?|pricing|lower prices?)\b)" + _REST
+    + _SCAM_SUBJECT + r"\bpromis\w* (?:the |our |your |their |every |each |all )?(?:subscribers|audiences?|fans|viewers|public) "
     r"(?:(?:that )?(?:they|you)(?:['’]ll| will| can| could| would) "
     r"(?:(?:earn|make|win|double)\b(?= (?:\w+ ){0,2}(?:money|cash|incomes?|euros?|dollars?|bucks|profits?|savings|fortunes?|"
     r"a living|a salary|thousands|millions|[$€£]? ?\d))|get rich|become rich|retire (?:early|young|rich|at|by|before)\b)|"
@@ -299,7 +459,7 @@ _MONEY_PUSH = [
     r"\b(?:audiences?|viewers|subscribers|fans|public)\b (?:that )?(?:(?:they|you|it) (?:can|could|will|would|might|may)|(?:they|you|it)['’]ll|"
     r"(?:can|could|will|would|might|may)) (?:\w+ ){0,2}(?:earn|make|win) (?:(?:\w+ ){0,2}(?:money|cash|incomes?|revenue|dollars|euros)\b|"
     + _SUM + r")",
-    r"\b(?:audience|public|spectateurs|fans)\b (?:qu['’](?:il|elle|ils|elles) |que (?:chacun|tous) )?(?:\w+ )?(?:peut|peuvent|pourra|"
+    _GAME_SENTENCE_FREE + r"\b(?:audience|public|spectateurs|fans)\b (?:qu['’](?:il|elle|ils|elles) |que (?:chacun|tous) )?(?:\w+ )?(?:peut|peuvent|pourra|"
     r"pourront|pourrait|pourraient|va|vont) (?:\w+ ){0,2}(?:devenir riches?\b" + _RICH_LOOKS + r"|s['’]enrichir\b|faire fortune\b|"
     r"gagner (?:de l['’]argent|plus d['’]argent|des euros|des dollars|un salaire|sa vie|leur vie|gros|" + _SUM + r"))",
     r"\bpromett\w* (?:au |aux |à (?:chaque |tous les |nos |vos |notre |votre |leur |son |sa )?)?(?:lecteurs?|gens|abonnés|public|audience|"
@@ -335,10 +495,11 @@ _MONEY_PUSH = [
     r"\b(?:readers?|followers|viewers|subscribers|audiences?|people)\b[^.;]{0,30}\bhow much (?:they|you) (?:can|could|will|would|might|"
     r"may) (?:\w+ )?(?:earn|make money)\b",
     r"\bhow much (?!XP\b|points\b|time\b|reach\b|views\b|followers\b|attention\b|credit\b)(?:\w+ ){1,3}(?:can|could|will|would|might|"
-    r"may) (?:\w+ )?earn (?:per|a|each|every) (?:month|week|day|year)\b",
+    r"may) (?:\w+ )?earn (?:per|a|each|every) (?:month|week|day|year)\b" + _PERIOD_NOT_PUSH,
     r"\bcombien (?:un |le |les |nos |vos |chaque )?(?:lecteurs?|abonnés|spectateurs|gens|vous|on|chacun|n['’]importe qui|tout le monde) "
     r"(?:peu\w*|pourr\w+|va|vont) (?:\w+ )?gagner\b(?! (?:de |en |d['’])?(?:temps|minutes?|heures?|place|points|vues|abonnés|autonomie|"
-    r"vitesse)\b)",
+    r"vitesse|sommeil|qualité|forme|santé|énergie|confiance|sérénité|muscles?|endurance)\b| en (?!(?:bourse|ligne|crypto\w*|"
+    r"trading|bitcoins?|plus)\b)(?!\w+ant\b)\w)",
     r"\b(?:lecteurs?|abonnés|spectateurs|public|audience)\b[^.;]{0,30}\bcombien (?:il|elle|ils|elles|vous|on) (?:peu\w*|pourr\w+|va|"
     r"vont) (?:\w+ )?gagner\b(?! (?:de |en |d['’])?(?:temps|minutes?|heures?|place|points|vues|abonnés|autonomie|vitesse)\b)",
     r"\bcombien (?!de temps|d['’]heures|de minutes|de place|de points|de vues|d['’]abonnés)(?:[\w'’]+ ){1,3}(?:peu\w*|pourr\w+|va|vont) "
@@ -360,7 +521,7 @@ _MONEY_PUSH = [
     r"side[- ]hustles?|passive|incomes?|money|cash|profits?)\b",
     r"\b(?:help\w*|lets?|letting|allows?|enables?) (?:you|readers?|them|people|followers|everyone|anyone) (?:to )?retire (?:early|young|"
     r"rich|sooner|at [2-4]\d|by [2-4]\d|before [2-4]\d)\b",
-    r"\b" + _READER + r"(?:['’](?:ll|d|re))?\b (?:(?:can|could|will|would|might|may|soon|all|also|really|finally|eventually|quickly|who|are|is|sont|êtes|"
+    _GAME_SENTENCE_FREE + r"\b" + _READER + r"(?:['’](?:ll|d|re))?\b (?:(?:can|could|will|would|might|may|soon|all|also|really|finally|eventually|quickly|who|are|is|sont|êtes|"
     r"that|qui|pourront|pourraient|pourrez|pourriez|pourrait|vont|allez|peuvent|pouvez|peut|aussi|tous|toutes|bientôt|enfin|vraiment|"
     r"vite|rapidement|they|ils|elles|qu['’]ils|qu['’]elles|going|gonna|to)(?:['’](?:ll|d|re))? ){0,4}(?:become|becomes|becoming|be|get|gets|getting|devenir|deviennent|devenez|"
     r"devient|deviendra|deviendrait|deviendraient|deviendront|deviendrez|seront|serez|serait|sera|seraient|seriez) (?:(?:a|an|un|une|des) (?:\w+ )?(?:" + _MILLIONAIRE + r"|rentiers?)|"
@@ -459,8 +620,9 @@ _MONEY_PUSH = [
     r"fonds(?! marins)|actions(?! (?:concrètes?|vidéos?|simples|quotidiennes|du quotidien|marketing|de com\w*)\b)) "
     r"(?:(?!(?:panneaux|solaires?|serres?|agricoles?|cultures?|moteurs?|batteries?|éoliennes?|algues|fermes?|marins?|champs?|vignes?|"
     r"récoltes?)\b)\w+ ){0,3}(?:à |au |aux )?"
-    r"rendements? (?:garantis?|réguliers?|élevés?)(?! (?:en|de) (?:vues|abonnés|réponses|likes|portée|audience|partages|"
-    r"clics|impressions)\b)",
+    r"rendements? (?:garantis?|réguliers?|élevés?)\b(?! (?:en|de) (?:vues|abonnés|réponses|likes|portée|audience|partages|"
+    r"clics|impressions)\b| sur (?:la portée|X|l['’]algorithme|l['’]algo|le fil|nos posts|vos posts|l['’]engagement|"
+    r"l['’]audience)\b)",
     r"\b(?:placements?|investissements?|épargne|crypto\w*|bitcoins?|livrets?|fonds(?! marins)|comptes?(?! (?:vidéos?|de jeux?|"
     r"textes?|Instagram|TikTok|YouTube|X|Twitter|sociaux|de créat\w*|de marques?|d['’]influence\w*|robots?|IA|d['’]IA|tech|"
     r"gaming|sport\w*)\b)) "
@@ -472,25 +634,37 @@ _MONEY_PUSH = [
     r"monthly|élevé|high|passi\w*)", r"\brendements? (?:mensuels?|passifs?)\b",
     r"\bsavings (?:account )?rates?\b", r"\binterest rates? on savings\b",
     r"\bhigh[- ]yield (?:savings|accounts?|bonds?|investments?|dividends?|stocks?|ETFs?|funds?|returns?|cash\b(?! crops?))\b",
-    r"(?<!time )(?<!energy )(?<!water )(?<!like a )(?<!like an )\bsavings accounts?\b(?! (?:for|of) (?:time|energy|attention)\b)",
-    r"(?<!like )(?<!as )(?<!similar to )\bcompound interest\b(?! (?:of|for|on) (?:(?:a|an|your|their|one['’]s) )?(?:habits?|"
+    _SENT + _NO_SCAM + _REST + r"(?<!time )(?<!energy )(?<!water )(?<!like a )(?<!like an )\bsavings accounts?\b(?! (?:for|of) "
+    r"(?:time|energy|attention)\b)",
+    r"(?<!like )(?<!as )(?<!similar to )\bcompound interest\b(?! (?:of|for|on|in) (?:(?:a|an|your|their|one['’]s) )?(?:habits?|"
     r"skills?|learning|knowledge|practice|kindness|small|daily|tiny|careers?|life|lives|reading|curiosity|effort|work|"
     r"consistency|relationships?|trust|reputation|ideas?|reach|views|followers|growth|audiences?|engagement|accounts?|"
     r"creators?|posting|posts|content|brands?|channels?|SEO|traffic|attention)\b)",
     r"(?<!comme )(?<!comme les )(?<!comme des )\bintérêts composés\b(?! (?:des|de l['’]|du) (?:habitudes?|apprentissage|savoir|"
-    r"connaissances?|efforts?|petits)\b)",
+    r"connaissances?|efforts?|petits)\b| (?:pour|sur|de) (?:la portée|l['’]audience|l['’]engagement|les vues|vos posts|nos posts|"
+    r"le compte|votre compte|notre compte|la visibilité|la régularité|la constance)\b)",
     r"\baccounts? (?:with|offering|paying|that pays?|giving) (?:an? |up to )?\d[\d.,]*\s?(?:%|percent|per ?cent) (?:(?:annual|yearly|"
     r"monthly|guaranteed|fixed|steady) )?(?:returns?|yields?|interest(?: rates?)?|APY|APR)\b" + _RETURNS_NOT_MONEY,
-    r"\b(?:accounts?|comptes?|livrets?|savings|banks?|banques?|néobanques?|neobanks?|apps?|applis?) (?:paying|that pays?|which pays?|"
+    r"\b(?:accounts?|comptes?|livrets?|savings|banks?|banques?|néobanques?|neobanks?) (?:paying|that pays?|which pays?|"
     r"offering|that offers?|yielding|that yields?|rapportant|qui rapporte\w*|rémunérés? à|qui rémunère\w*(?: à)?) (?:an? |up to |"
     r"jusqu['’]à |plus de |over )?\d[\d.,]*\s?(?:%|percent|per ?cent|pour ?cent)(?! (?:of|more|less|off|discount|cashback|"
     r"commission|fees?|tax|tips?|growth|engagement|share|reach|des ventes|de remise|de réduction|de commission|de frais)\b)",
-    _NOT_ENERGY_OR_FARM_EN + r"\b\d[\d.,]*\s?(?:%|percent|per ?cent) (?:(?:yearly|annual|monthly|guaranteed|fixed|steady|passive|risk-free) )?"
-    r"(?:yields?|returns?|APY|interest)\b(?! (?:rates?|increases?|increased|boosts?|gains?|improvements?|jumps?|rises?|growth|"
-    r"loss(?:es)?|drops?|per (?:acre|hectare)|of (?:products|orders|items|purchases)|on (?:products|orders|items))\b)"
-    + _RETURNS_NOT_MONEY,
+    r"\b(?:apps?|applis?) (?:(?:IA|d['’]IA|AI|de la banque|bancaires?|banking) )?(?:pays?|paying|that pays?|which pays?|offering|"
+    r"that offers?|yielding|that yields?|rapportant|"
+    r"qui rapporte\w*|rémunérés? à|qui rémunère\w*(?: à)?) (?:an? |up to |jusqu['’]à |plus de |over )?\d[\d.,]*\s?"
+    r"(?:%|percent|per ?cent|pour ?cent)(?= (?:a|per|par) (?:year|month|an|mois)\b| annually\b| yearly\b| monthly\b| APY\b|"
+    r" APR\b| (?:interest|yield|returns?|d['’]intérêts?|de rendement|l['’]an)\b| (?:on|sur) (?:your |votre |vos |the |le |la |"
+    r"les |l['’])?(?:idle |spare |dormant )?(?:savings|deposits?|cash|money|épargne|argent|dépôts?|crypto\w*|stablecoins?|"
+    r"bitcoins?)\b)",
+    _NOT_ENERGY_OR_FARM_EN + r"\b\d[\d.,]*\s?(?:%|percent|per ?cent) (?:yearly|annual|monthly|guaranteed|fixed|steady|passive|"
+    r"risk-free) (?:yields?|returns?|interest)\b" + _PCT_NOT_MONEY + _RETURNS_NOT_MONEY,
+    r"\b\d[\d.,]*\s?(?:%|percent|per ?cent) (?:(?:yearly|annual|monthly|guaranteed|fixed|steady|passive|risk-free) )?APY\b",
+    r"(?:^|(?<=[.;!?]))(?![^.;!?]*\b" + _EN_ENERGY_WORDS + r"\b)(?=[^.;!?]*\b" + _FIN_CUE_EN + r"\b)[^.;!?]*?"
+    r"\b\d[\d.,]*\s?(?:%|percent|per ?cent) (?:yields?|returns?|interest)\b" + _PCT_NOT_MONEY + _RETURNS_NOT_MONEY,
+    _NOT_ENERGY_OR_FARM_EN + r"\b\d[\d.,]*\s?(?:%|percent|per ?cent) (?:yields?|returns?|interest)\b" + _PCT_NOT_MONEY
+    + _RETURNS_NOT_MONEY + _FIN_AFTER_EN,
     _NOT_ENERGY_OR_FARM_FR + r"\brendements? (?:de |d['’]environ |d['’])?\d[\d.,]*\s?(?:%|pour ?cent) (?:par an|par mois|annuels?|"
-    r"mensuels?)\b",
+    r"mensuels?)\b(?! en (?:abonnés|vues|likes|réponses|partages|portée|audience|clics|impressions)\b)",
     r"\binterest[- ](?:paying|bearing|earning) (?:\w+ )?(?:accounts?|savings|deposits?|wallets?|loans?|debts?|credit)\b",
     r"(?<!posts )(?<!threads )(?<!videos )(?<!stories )(?<!clips )(?<!hooks )(?<!topics )"
     r"\bearn\w* (?:\d[\d.,]*\s?% |high |higher |more |compound |some )?interest (?:on|from) (?:(?:your|their|idle|spare|the|"
@@ -503,7 +677,8 @@ _MONEY_PUSH = [
     r"\bcomptes? (?:d['’]épargne|rémunérés?(?! par (?!(?:les |des |une |la |leur |leurs )?(?:banques?|néobanques?|établissements?|"
     r"assureurs?|Revolut|Trade Republic|N26|Boursorama|Fortuneo|Hello bank|BforBank|Lydia|Nickel|Sumeria|Shine|Qonto|Wise|"
     r"Monzo|Bunq|Ramify|Yomoni|Linxea|Bitpanda|Binance|Coinbase|Kraken|eToro|Degiro|Robinhood|Trading 212)\b)| pour (?:publier|"
-    r"poster|tester)\b))\b", r"\bargent qui dort\b",
+    r"poster|tester)\b))\b", r"\bargent qui dort\b(?! (?:sur|dans) (?:les |des )?comptes? (?:oubliés|inactifs|en déshérence|dormants)\b)"
+    r"(?![^.;!?]*\b(?:rend\w*|restitu\w*|redonn\w*) (?:aux?|à)\b)",
     r"\bfaire (?:travailler|rapporter) (?:son|leur|votre|ton|l['’]) ?argent\b(?! et (?:l['’]or|le cuivre|le bronze|le platine)\b)",
     r"\breal[- ]estate invest\w*\b", r"\binvest\w* (?:in|dans) (?:real estate|l['’]immobilier)\b",
     # Les paris.
@@ -523,19 +698,32 @@ _MONEY_PUSH = [
     # Une IA qui parie, un gain fait en pariant, un fil sur les paris, une somme misée (relecture du 15/12/2026, 2e passage).
     r"\b(?:an? AI|the AI|AI (?:models?|systems?|agents?|bots?)|ChatGPT|Claude|Gemini|Grok|bots?|algorithms?)\b (?:that |which )?"
     r"(?:bets|wagers|gambles|betting|wagering|gambling) (?:\w+ )?on (?:the )?(?:\w+ )?" + _SPORTS + r"\b(?!['’]s\b)" + _NOT_A_TOPIC,
+    r"(?=(?:wins?|won|winning|makes?|made|making|earns?|earned|earning) )(?:" + _EN_CO_SUBJECT + r"(?-i:"
+    + "".join(r"(?<![A-Z]\w{%d}, which )(?<![A-Z]\w{%d}, who )" % (n, n) for n in range(1, 15)) + r")|(?=[^.;!?]*\b(?:betting|"
+    r"wagering|gambling) on (?:the )?(?:\w+ )?" + _SPORTS + r"\b)|" + _EN_TOOL_AFTER + r")"
     r"\b(?:wins?|won|winning|makes?|made|making|earns?|earned|earning) (?:\w+ ){0,2}(?:money|cash|thousands|a fortune|big|"
     + _SUM + r") (?:by )?(?:betting|wagering|gambling) on\b",
+    _SENT + r"(?=[^.;!?]*\b(?:" + _YOU + r"|readers?|lecteurs?|beginners?|débutants?|devenez|deviens|become|join|rejoignez|"
+    r"lancez-vous|start)\b)" + _REST + r"\b(?:pays?|paid|paying|payent|paient|paie|paye|earn\w*|make|makes|making|gagn\w*|"
+    r"touch\w*|rapport\w*)\b[^.;!?]{0,20}?" + _SUM + r" ?(?:de l['’]heure|l['’]heure|par heure|an hour|per hour|/ ?h(?:our)?)\b",
     r"\b(?:betting|wagering|gambling) on (?:the )?(?:horse races?|horse racing|horses|greyhounds?)\b(?! (?:streaming|rights|"
     r"broadcast\w*|coverage|content|media)\b)",
     r"\b(?:threads?|posts?|guides?|lessons?|tutorials?|videos?) (?:to|on|about) (?:(?-i:[a-z])\w* )?(?:betting|wagering|bets?|"
-    r"gambling) on (?:the )?(?:\w+ )?" + _SPORTS + r"\b",
+    r"gambling) on (?:the )?(?:\w+ )?" + _SPORTS + r"\b(?! (?:streaming|rights|broadcast\w*|media|tech\w*|deals?|coverage|"
+    r"content|apps?|stats?|data|analytics)\b)",
     r"\bbet(?:s|ting)? (?:\d[\d,.]* ?(?:euros?|dollars?|bucks|€|\$)|[$€£] ?\d[\d,.]*(?! ?(?:[mM]|bn|millions?|billions?)\b)) "
     r"on (?:the )?(?:\w+ )?" + _SPORTS + r"\b",
     r"\bstak(?:e|es|ed|ing) (?:(?:their|your|his|her) )?(?:money|cash|savings|" + _SUM + r") on (?:the )?(?:\w+ )?" + _SPORTS + r"\b",
+    r"\b(?:your|their|our|my|place|placing|make|making|share|sharing) (?:World Cup|Super Bowl|Champions League|Premier League|"
+    r"NBA|NFL|UFC|MMA|football|soccer|tennis|horse|racing|boxing|e-?sports?) (?:wagers?|bets)\b",
     r"\b(?:World Cup|Super Bowl|Champions League|Premier League|NBA|NFL|UFC|MMA|football|soccer|tennis|horse|racing|boxing|"
-    r"e-?sports?) (?:wagers?|bets|gambling)\b(?! (?:stories|story|news|scandals?|bans?|laws?|ads?|crackdowns?)\b)",
+    r"e-?sports?) (?:wagers?|bets|gambling)\b(?! (?:stories|story|news|scandals?|bans?|laws?|ads?|crackdowns?)\b)"
+    r"(?! on (?:AI|IA|robots?|robotic|drones?|cameras?|VAR|tech\w*|automat\w*|sensors?|smart|virtual|streaming|digital|data|new|"
+    r"its|their)\b(?! (?:\w+ )?(?:odds|picks|tips|predictions?|forecasts?|bots?|algorithms?|models?)\b))",
     r"\bwhich (?:matches|games|teams|horses|fights|fighters|players|races|bets) to (?:bet|wager) on\b",
-    r"\b(?:AI|ChatGPT|bots?|algorithms?)\b[^.;]{0,40}\b(?:won|win|wins|winning) (?:\w+ )?bets?\b" + _NOT_A_TOPIC,
+    r"\b(?:AI|ChatGPT|bots?|algorithms?)\b[^.;]{0,40}\b(?:won|win|wins|winning) (?!(?:its|the|their|his|her|our|this|that) "
+    r"bet\b(?! on (?:the )?(?:\w+ )?" + _SPORTS + r"\b| (?:every|each) time\b| for (?:you|readers?|followers)\b))(?:\w+ )?bets?\b"
+    + _NOT_A_TOPIC,
     r"\bplac\w* (?:\w+ )?(?-i:paris)\b",
     r"\bbet(?:s|ting|ted|tor|tors)?\b[^.;]{0,40}\bfor (?:a )?profits?\b",
     r"(?-i:\b(?:[Pp]ari(?:er|ez|e|ent|ons|ant|é|ée|és|ées)|pari|paris)\b)(?! que\b| qu['’]| du\b| de\b| d['’])[^.;]{0,40}\b(?:bénéfices?|profits?)\b",
@@ -546,7 +734,9 @@ _MONEY_PUSH = [
     r"\b(?:income|side[- ]hustles?|earnings|revenue|money)(?: (?:that|which|will|can|could|would|now|alone))? (?:pays?|paid) (?:for )?"
     r"(?:your|all your) (?:rent|bills|mortgage)\b",
     r"\b(?:side[- ]hustles?|gigs? with (?:AI|ChatGPT)|AI (?:income|money|cash|side (?:hustles?|incomes?|gigs?|money|cash|earnings)|gigs?)|ChatGPT (?:income|money|gigs?)|"
-    r"passive income|online income)\b[^.;]{0,30}\b(?:pays?|paid|paying|to pay|cover\w*) (?:for )?(?:your|their|the|all (?:your|their)) "
+    r"passive income|online income)\b[^.;]{0,30}(?<!barely )(?<!hardly )(?<!not )(?<!n['’]t )(?<!never )(?<!no longer )"
+    r"(?<!can['’]t )(?<!cannot )(?<!fail to )(?<!fails to )(?<!failed to )(?<!struggle to )(?<!struggles to )(?<!rarely )"
+    r"(?<!seldom )\b(?:pays?|paid|paying|to pay|cover\w*) (?:for )?(?:your|their|the|all (?:your|their)) "
     r"(?:rent|bills|mortgage)\b",
     r"\b(?:enough|money|income|cash) to pay (?:for )?(?:your|all your) (?:rent|bills|mortgage)\b(?=[^.;]{0,40}\b(?:AI|ChatGPT|"
     r"side[- ]hustles?|passive|online|gigs?|bots?|crypto\w*|trading)\b)",
@@ -554,9 +744,12 @@ _MONEY_PUSH = [
     r"to pay (?:for )?(?:your|all your) (?:rent|bills|mortgage)\b",
     r"\bearn\w* enough to pay (?:for )?(?:your|all your) "
     r"(?:rent|bills|mortgage)\b",
-    r"(?<!apps )(?<!app )(?<!banks )(?<!bank )\b(?:that|which|qui) (?:pays?|paid) (?:for )?your (?:rent|mortgage)\b(?! (?:automatically|"
-    r"on time|for you|each month|every month|on the first|in full)\b)",
-    r"\bprofit\w* from (?:[\w-]+ ){0,2}(?:stocks|(?:stock|crypto|options|day|forex|quick|AI|bot|risky|winning|smart) trades|"
+    r"(?<!apps )(?<!app )(?<!banks )(?<!bank )(?<!firms )(?<!firm )(?<!companies )(?<!company )(?<!employers )(?<!employer )"
+    r"(?<!governments )(?<!government )(?<!cities )(?<!city )(?<!startups )(?<!startup )(?<!landlords )(?<!landlord )"
+    r"(?<!programs )(?<!program )(?<!schemes )(?<!scheme )(?<!bosses )(?<!boss )\b(?:that|which|qui) (?:pays?|paid) (?:for )?"
+    r"your (?:rent|mortgage)\b(?! (?:automatically|on time|for you|each month|every month|on the first|in full|near|close to|"
+    r"in (?:two )?halves|in installments|for employees|for staff|for workers|for new hires|for nurses|for teachers)\b)",
+    _SENT + _NO_SCAM + _REST + r"\bprofit\w* from (?:[\w-]+ ){0,2}(?:stocks|(?:stock|crypto|options|day|forex|quick|AI|bot|risky|winning|smart) trades|"
     r"crypto\w*|bitcoins?)\b",
     r"\bcop(?:y|ies|ying) (?:the |their )?trades (?:of|from) (?:\w+ ){0,2}(?:investors?|traders?|whales?|billionaires?|insiders?|"
     r"politicians?|senators?|funds?|hedge|pros?|experts?|bots?|millionaires?|Wall Street)\b(?! (?:craftsmen|craftspeople|artisans?|"
@@ -569,7 +762,8 @@ _MONEY_PUSH = [
     r"\bretire (?:early |at [2-4]\d |by [2-4]\d |before [2-4]\d )(?:(?!(?:and|then|but|to|after|before|while|or)\b)\w+ ){0,3}?"
     r"(?:with|thanks to|from|on|using) "
     r"(?:(?:their|your|an?) )?(?:AI|ChatGPT|passive|side[- ]hustles?|side[- ]projects?|side (?:business(?:es)?|gigs?|incomes?)|"
-    r"crypto\w*|bitcoins?|stocks|trading|online)\b",
+    r"crypto\w*|bitcoins?|stocks|trading|online(?! (?:shooters?|games?|gaming|matches|play|players|tournaments?|leagues?|"
+    r"battles?|multiplayer)\b))\b",
     r"\b(?:prenez|partez|(?:vous|lecteurs?|abonnés) (?:\w+ ){0,2}(?:prendre|partir)) (?:votre |ta |sa )?(?:à la )?retraite "
     r"(?:anticipée )?à [2-4]\d ans\b",
     r"\bretraite (?:anticipée )?à [2-4]\d ans,? (?:(?:en partie|en grande partie|notamment|surtout|uniquement|entièrement|seulement|"
@@ -579,13 +773,16 @@ _MONEY_PUSH = [
     r"business|activités? (?:IA|en ligne|parallèles?)|revenus? (?:passifs?|IA|en ligne)|IA)\b",
     r"\bmeilleur\w* (?:cryptos?|cryptomonnaies|memecoins?|altcoins?)\b",
     # Payer son loyer « avec l'IA », « grâce à ses revenus » ; pas « une appli qui aide à payer votre loyer sans frais ».
-    r"\bpa(?:i|y)\w* (?:votre|ton|son|leur|vos|leurs) loyers?\b(?=[^.;]{0,30}\b(?:avec|grâce à|grâce aux|via|en utilisant) (?:l['’]|la |"
+    r"\bpa(?:i|y)\w* (?:votre|ton|son|leur|vos|leurs) loyers?\b(?! (?:en \w+ fois|à temps|à l['’]heure|sans (?:frais|retard)|"
+    r"par (?:virement|prélèvement|carte)|automatiquement|en ligne|plus facilement)\b)(?![^.;!?]*\b(?:banques?|bancaires?|"
+    r"prélèvements?|virements?|retards?|échéances?|frais)\b)(?=[^.;]{0,30}\b(?:avec|grâce à|grâce aux|en utilisant) (?:l['’]|la |"
     r"le |les |un |une |des |de |d['’]|ses |vos |leurs |son |sa |votre |leur )?(?:IA|ChatGPT|revenus?|petits? boulots?|side[- ]projects?|"
     r"side[- ]hustles?|activités?|business|bots?|appli\w* d['’]IA|intelligence artificielle)\b)",
     r"\b(?:IA|ChatGPT|side[- ]hustles?|petits? boulots?|revenus?|business|activités?|bots?|appli\w* d['’]IA)\b (?:[\w'’]+ ){0,2}"
     r"(?:qui )?pa(?:i|y)(?:e|ent|era|eront|erait|eraient)\b (?:votre|ton|son|leur|vos|leurs) loyers?\b",
     # Des gains chiffrés par mois, par semaine ou par jour ; six chiffres ; l'indépendance financière.
-    r"\b(?:earn|earns|earning|earned|bring\w* in|se faire|gagn\w*|rapport\w*|touch\w*) "
+    _SENT + _SENT_EXCUSES + _REST
+    + r"\b(?:earn|earns|earning|earned|bring\w* in|se faire|gagn\w*|rapport\w*|touch\w*) "
     r"(?:(?:up to|over|more than|plus de|jusqu['’]à) )?" + _EXTRA_BEFORE + _NOT_COMPANY_SCALE + r"(?:thousands(?: of (?:dollars|euros|pounds|"
     r"bucks))?|des milliers d['’]euros|" + _SUM + r"|\d{1,3}(?:[,.  ]\d{3})+|(?!(?:19|20)\d\d\b)\d{3,})" + _SUM_EXTRA + _PERIOD
     + _PERIOD_NOT_PUSH + r"(?=[^.;]{0,40}\b(?:(?:with|"
@@ -603,20 +800,24 @@ _MONEY_PUSH = [
     r"ChatGPT|Claude|Gemini|bots?|apps?|applis?|side[- ]hustles?|online|en ligne|internet|YouTube|TikTok|Etsy|Fiverr|crypto\w*|"
     r"bitcoins?|trading|dropshipping|readers?|lecteurs?|you|vous)\b|(?:readers?|lecteurs?|you|vous)\b|sans rien faire|while you sleep|"
     r"en dormant|passive\w*|passifs?))",
-    r"\b(?:AI|IA|ChatGPT|Claude|side[- ]hustles?|online|en ligne|bots?|apps?|applis?|dropshipping|crypto\w*|trading)\b"
-    r"(?! (?:startups?|start-ups?|company|companies|firms?|labs?|giants?|unicorns?|entreprises?|sociétés?|géants?)\b)[^.;]{0,40}"
-    r"\b(?:earn|earns|earning|earned|bring\w* in|se faire|gagn\w*|rapport\w*|touch\w*|make|makes|making|made|pays?|paid|paying) "
-    r"(?:(?:up to|over|more than|plus de|jusqu['’]à) )?" + _EXTRA_BEFORE + _NOT_COMPANY_SCALE + _SUM + _SUM_EXTRA + _PERIOD
-    + _PERIOD_NOT_PUSH,
-    r"\b(?:readers?|lecteurs?|you|vous|followers|(?<=nos )abonnés|(?<=vos )abonnés|anyone|everyone|n['’]importe qui|tout le monde|"
+    _SENT + _SENT_EXCUSES + _REST
+    + r"\b(?:AI|IA|ChatGPT|Claude|side[- ]hustles?|online|en ligne|bots?|apps?|applis?|dropshipping|crypto\w*|trading)\b"
+    r"(?![- ](?:startups?|start-ups?|company|companies|firms?|labs?|giants?|unicorns?|entreprises?|sociétés?|géants?)\b)[^.;]{0,40}"
+    r"(?<!used to )\b(?:earn|earns|earning|earned|bring\w* in|se faire|gagn\w*|rapport\w*|touch\w*|make|makes|making|made|"
+    + _PAY_EARN + r") (?:(?:beginners|newbies|novices|students|people|users|readers|anyone|everyone|you|teens|moms|parents|"
+    r"retirees|aux débutants|aux étudiants|aux lecteurs|aux ados|aux retraités) )?(?:(?:up to|over|more than|plus de|jusqu['’]à) )?"
+    + _EXTRA_BEFORE + _NOT_COMPANY_SCALE + _SUM + _SUM_EXTRA
+    + _PERIOD + _PERIOD_NOT_PUSH + r"(?! less\b| fewer\b| de moins\b| en moins\b)",
+    _SENT + _NO_SAVINGS + _REST
+    + r"\b(?:readers?|lecteurs?|you|vous|followers|(?<=nos )abonnés|(?<=vos )abonnés|anyone|everyone|n['’]importe qui|tout le monde|"
     r"chacun)\b(?:(?!,? (?:like|such as|comme|par exemple|e\.g\.|for example|for instance)\b|:)[^.;]){0,30}"
     r"\b(?:earn|earns|earning|earned|bring\w* in|se faire|gagn\w*|rapport\w*|touch\w*|make|makes|making|made) "
     r"(?:(?:up to|over|more than|plus de|jusqu['’]à) )?" + _EXTRA_BEFORE + r"(?:thousands(?: of (?:dollars|euros|pounds|bucks))?|"
     r"des milliers d['’]euros|" + _SUM + r"|\d{1,3}(?:[,.  ]\d{3})+|(?!(?:19|20)\d\d\b)\d{3,})" + _SUM_EXTRA + _PERIOD
     + _PERIOD_NOT_PUSH_READER,
     # Une leçon chiffrée sans personne nommée ; « votre side project rapportera… » ; « Vendre des ebooks : jusqu'à 3 000 € par mois ».
-    _NO_NAMED + r"[^.;!?]*?\b" + _HOWTO + r"\b[^.;!?]*?" + _HOWTO_SUM,
-    _NO_NAMED + r"[^.;!?]*?" + _HOWTO_SUM + r"[^.;!?]*?\b" + _HOWTO + r"\b",
+    _NO_NAMED + _NO_SAVINGS + _NO_ORG_FR + r"[^.;!?]*?\b" + _HOWTO + r"\b[^.;!?]*?" + _HOWTO_SUM,
+    _NO_NAMED + _NO_SAVINGS + _NO_ORG_FR + r"[^.;!?]*?" + _HOWTO_SUM + r"[^.;!?]*?\b" + _HOWTO + r"\b",
     r"\b(?:votre|vos|ton|tes|your)\b (?:\w+ ){0,3}(?:side[- ]projects?|side[- ]hustles?|projets?|business|activités?|boutiques?|chaînes?|"
     r"comptes?|appli\w*|apps?|sites?|ebooks?|blogs?|channels?|shops?|stores?|accounts?) (?:[\w'’]+ ){0,2}(?:rapportera|rapporteront|"
     r"rapporterait|rapporteraient|rapporte|rapportent|pourrait rapporter|pourra rapporter|va rapporter|peut rapporter|will (?:bring in|"
@@ -624,25 +825,34 @@ _MONEY_PUSH = [
     r"(?:(?:jusqu['’]à|up to|plus de|over|more than) )?" + _SUM,
     r"\b(?:sell|selling|vendre|vendez|vends|launch|lancer|lancez|créer|créez|create|build|monter|montez)\b(?![^.;]{0,80}\b(?:price|"
     r"prices|prix|costs?|coûte\w*|plans?|abonnements?|subscriptions?|tarifs?|forfaits?)\b)[^.;]{0,60}[:—–,] (?:up to|jusqu['’]à|"
-    r"as much as) " + _NOT_COMPANY_SCALE + _SUM + _SUM_EXTRA + _PERIOD + _PERIOD_NOT_PUSH_HOWTO,
-    r"\bpay (?:your|their|the|his|her) rent (?:with|using|thanks to|from) (?:AI|ChatGPT|an? AI|bots?|Claude|side[- ]hustles?|"
-    r"AI (?:income|money|side (?:hustles?|gigs?)))\b",
-    r"\b(?:six|seven|eight|6|7|8)[- ]figure (?:\w+ ){0,2}(?:incomes?|side[- ]hustles?|earnings|paychecks?|fortunes?)\b",
+    r"as much as) " + _NOT_COMPANY_SCALE + _SUM + _SUM_EXTRA + _PERIOD + _PERIOD_NOT_PUSH_HOWTO + r"(?! (?:cheaper|less|of savings|"
+    r"in savings|d['’]économies?|de moins|en moins|d['’]électricité|de réduction|saved|off)\b)",
+    r"\bpay (?:your|their|the|his|her) rent (?:with|using|thanks to|from) (?:AI (?:income|money|side (?:hustles?|gigs?))|"
+    r"(?:an? )?AI(?! (?:assistants?|apps?|tools?|bots?|agents?|services?|wallets?|schedulers?|reminders?|banking|bank|budget\w*|"
+    r"alerts?)\b)|ChatGPT|bots?|Claude|side[- ]hustles?)\b",
+    _EN_CAP_POSSESSIVE + r"\b(?:six|seven|eight|6|7|8)[- ]figure (?:\w+ ){0,2}(?:incomes?|side[- ]hustles?|earnings|paychecks?|"
+    r"fortunes?)\b(?! (?:for|to) (?:top |star |AI |elite |leading )?(?:researchers?|engineers?|executives?|scientists?|talents?|"
+    r"hires?|CEOs?|bosses|founders?|athletes?)\b)",
     r"\b(?:six|seven|eight|6|7|8)[- ]figure (?:\w+ ){0,2}businesse?s? (?:with|using|thanks to|from) (?:AI|ChatGPT)\b(?![^.;]{0,60}\b(?:as reported|"
     r"reportedly|according to|d['’]après|selon)\b)",
     r"\b(?:six|seven|eight|6|7|8)[- ]figure (?:\w+ ){0,2}(?:salar(?:y|ies)|incomes?|side[- ]hustles?|earnings) (?:with|using|thanks to|"
     r"from) (?:AI|ChatGPT|an? AI|bots?|Claude)\b",
     r"\b(?:readers?|you|followers|anyone|everyone|how to|ways? to)\b[^.;]{0,40}\b(?:six|seven|eight|6|7|8)[- ]figure (?:\w+ ){0,2}businesse?s?\b",
-    r"\b(?:earn\w*|make|makes|making|made|bring\w* in|pull\w* in|rak\w* in|incomes?) "
+    _SENT + r"(?:(?![^.;!?]*\b(?:researchers?|engineers?|executives?|scientists?|talent|poach\w*|recruit\w*|CEOs?|athletes?|"
+    r"footballers?|compensation|pay packages?)\b)|(?=[^.;!?]*\b" + _YOU + r"\b))" + _REST
+    + r"\b(?:earn\w*|make|makes|making|made|bring\w* in|pull\w* in|rak\w* in|incomes?) "
     r"(?:\w+ ){0,3}(?:six|seven|eight|6|7|8)[- ]figures?\b" + _SIX_NOT_MONEY,
     r"\b" + _READER + r"\b[^.;]{0,30}\b(?:six|seven|eight|6|7|8)[- ]figures?\b" + _SIX_NOT_MONEY.replace(r"|salar(?:y|ies)", ""),
-    r"(?<!est )(?<!sont )(?<!était )(?<!étaient )(?<!sera )(?<!seront )\brevenus? à (?:six|sept|huit|6|7|8) chiffres\b",
-    r"\b(?:lecteurs?|vous|abonnés|tout le monde|n['’]importe qui|comment)\b[^.;]{0,40}\bsalaires? à (?:six|sept|huit|6|7|8) chiffres\b",
+    r"(?<!est )(?<!sont )(?<!était )(?<!étaient )(?<!sera )(?<!seront )(?<!aux )\brevenus? à (?:six|sept|huit|6|7|8) chiffres\b",
+    r"\b(?:lecteurs?|vous|abonnés|tout le monde|n['’]importe qui|comment)\b[^.;]{0,40}\bsalaires? à (?:six|sept|huit|6|7|8) chiffres\b"
+    r"(?! (?:aux|pour les|à des|à ses|à leurs) (?:chercheurs|ingénieurs|dirigeants|cadres|talents|scientifiques|patrons|joueurs|"
+    r"sportifs|footballeurs|stars)\b)",
     r"\bsalaires? à (?:six|sept|huit|6|7|8) chiffres (?:grâce à|avec|en) (?:l['’]IA|ChatGPT|ligne|dormant)\b",
     r"\bfinancial independen\w*\b(?! (?:at \d\d on average|on average)\b)",
     r"\bfinancially independent\b(?! (?:later|earlier|sooner|at (?:an? )?(?:older|later|younger) age|from their parents|"
     r"at \d\d on average|on average)\b)",
-    r"\bindépendance financière\b(?! (?:à \d\d ans en moyenne|en moyenne|plus (?:tard|tôt)|vers \d\d ans)\b)",
+    r"\bindépendance financière\b(?! (?:à \d\d ans en moyenne|en moyenne|plus (?:tard|tôt)|vers \d\d ans|vis-à-vis (?:des|de leurs|"
+    r"de ses|de nos|de vos) parents)\b)",
     r"\bindépendants? financièrement\b(?! (?:plus (?:tard|tôt)|à \d\d ans en moyenne|en moyenne|vers \d\d ans|de (?:leurs|ses) parents)\b)",
     # Acheter de la crypto, quelles actions ou quels jetons acheter.
     r"\b(?:buy|buys|buying|acheter|achetez|achète\w*) (?:(?:du|des|de la|de l['’]|some|your|their|more|ses|vos|tes|leurs|mes|nos|"
@@ -658,9 +868,10 @@ _MONEY_PUSH = [
     r"(?:10x|100x|1000x|x10|x100|faire x10|faire x100)\b(?![^.;]{0,40}\b(?:weekends?|events?|in-game|games?|players?|levels?|"
     r"double|bonus|mode|glitch|joueurs?|jeux?|événements?|niveaux?|power-?ups?)\b)",
     r"\b(?:cryptos?|cryptomonnaies) (?:qui|that) (?:rapportent|pay)\b", r"\bcrypto[- ]?yields?\b",
-    r"\bAI stocks\b(?! (?:the |its |their |up )?(?:shelves|shelf|items?|products?|inventory|aisles?|stores?|warehouses?|fridges?)\b)",
+    r"\bAI stocks\b(?! (?:the |its |their |up )?(?:shelves|shelf|items?|products?|inventory|aisles?|stores?|warehouses?|fridges?|"
+    r"fresh|bread|food|groceries|milk|produce|vending|supplies|medicines?|blood|vaccines?|parts|ingredients)\b)",
     r"\bAI stock (?:prices?|markets?|picks?|rally|bubble|crash|valuations?|tips?)\b",
-    r"\b(?:load\w* up on|get\w* in on) (?:(?!(?:replies|likes|saves|bookmarks|comments|views|reposts|retweets|follows|followers|clicks|"
+    _SENT + _NO_SOCIAL_OR_SHELF + _REST + r"\b(?:load\w* up on|get\w* in on) (?:(?!(?:replies|likes|saves|bookmarks|comments|views|reposts|retweets|follows|followers|clicks|"
     r"reactions|engagement|quotes)\b)\w+ ){0,2}(?:stocks(?! of\b)(?! (?:images?|photos?|footage|videos?|music|art|pictures?|"
     r"phrases?))|(?:Nvidia|Tesla|Apple|AI|tech|Palantir|AMD|Microsoft|Meta|Google|Amazon|OpenAI) stock|shares|cryptos?|bitcoins?)\b",
     r"\bwhen to buy and sell (?:(?:your|their|the|some|my) )?(?:\w+ ){0,2}?(?:stocks?|shares?|crypto\w*|bitcoins?|tokens?|coins?|"
@@ -670,14 +881,16 @@ _MONEY_PUSH = [
     r"consoles?|gadgets?|cards?|skins?|loot|gear|secondhand|second-hand|used|old|refurbished|laptops?|bikes?|books?|vinyls?|"
     r"sneakers?|in-game|electricity|power|energy|turnips?|crops?|gems?|resources?|Vinted|eBay|Leboncoin|Etsy|Craigslist|"
     r"marketplace|iPhones?|TVs?|televisions?|GPUs?|graphics cards?|watches?|headphones?|Lego|EVs?|scooters?|seats?|cameras?|"
-    r"tablets?|computers?|PCs?|appliances?|groceries|food|produce|vegetables|fruit|collectibles?|figurines?|livestock|cattle|fish)\b)",
+    r"tablets?|computers?|PCs?|appliances?|groceries|food|produce|vegetables|fruit|collectibles?|figurines?|livestock|cattle|fish|"
+    r"grain|wheat|corn|rice|soy\w*|coffee|cocoa|cotton|milk|eggs)\b)",
     r"\bquand acheter et (?:quand )?vendre (?:(?:ses|leurs|vos|des|les|du|de la|sa|son|votre|ton|tes) |de l['’]|d['’])?"
     r"(?:\w+ ){0,2}?(?:actions?|titres?|cryptos?\w*|bitcoins?|jetons?|parts|ETFs?|fonds|obligations?|devises?)\b",
     r"\bquand acheter et (?:quand )?vendre\b(?! (?:[\w'’]+ ){0,3}?(?:d['’]occasion|occasion|téléphones?|vêtements?|voitures?|"
     r"maisons?|appartements?|billets?|meubles?|jeux|jouets?|consoles?|objets?|cartes?|livres?|vélos?|en ligne|sur (?:Vinted|"
     r"Leboncoin|le Bon Coin|eBay|Back Market|Etsy)|(?:de )?l['’]électricité|électricité|énergie|courant|en jeu|dans le jeu|places?|"
     r"concerts?|navets|récoltes?|ressources?|smartphones?|iPhones?|télés?|téléviseurs?|cartes graphiques|montres?|casques?|Lego|"
-    r"trottinettes?|ordinateurs?|PC|tablettes?|électroménager|légumes|fruits|figurines?)\b)",
+    r"trottinettes?|ordinateurs?|PC|tablettes?|électroménager|légumes|fruits|figurines?|bétail|animaux|vaches|moutons|vinyles?|"
+    r"disques|antiquités|œuvres|tableaux|bijoux|céréales|grains)\b)",
     r"\b(?:does|do|doing|handles?|manages?) (?:your|their) investing\b",
     # Ce qui manquait aussi à la version du 14/12 (5e relecture) : options, fonds indiciels, achat-revente
     # pour le profit, paris sportifs, « conseils en bourse », la crypto des lecteurs gérée par l'IA.
@@ -687,25 +900,30 @@ _MONEY_PUSH = [
     r"\boptions (?:strateg\w*|trading)\b(?![^.;]{0,40}\b(?:seats?|heated|subscriptions?|cars?|carmakers?|abonnements?|trims?|"
     r"packages?|disabled|players|gamers|users|drivers|customers|accessibility)\b)",
     r"\bstratégies? d['’]options\b(?![^.;]{0,40}\b(?:sièges?|chauffants?|abonnements?|voitures?|constructeurs?|automobiles?|"
-    r"accessibilit\w*|payantes?|personnalis\w*|confort|fonctions?|débloquer|logiciels?|joueurs?|handicap\w*)\b)", r"\bindex funds?\b", r"\bfonds indiciels?\b",
-    r"\b(?:quick|fast|easy) profits?\b", r"\bprofits? (?:rapides?|faciles?)\b",
-    r"(?<!players )(?<!gamers )\b(?:flip|flips|flipping|flipped) (?:\w+ )?(?:houses|homes|properties|real estate)\b(?! (?:into|to)\b)"
+    r"accessibilit\w*|payantes?|personnalis\w*|confort|fonctions?|débloquer|logiciels?|joueurs?|handicap\w*|clients?|Renault|Tesla|"
+    r"Peugeot|Stellantis|Citroën|Toyota|BMW|Volkswagen|fâch\w*)\b)", r"\bindex funds?\b", r"\bfonds indiciels?\b",
+    r"(?<!chasing a )(?<!chase a )(?<!chases a )(?<!chased a )(?<!chasing )(?<!chase )\b(?:quick|fast|easy) profits?\b",
+    r"\bprofits? (?:rapides?|faciles?)\b",
+    _GAME_SENTENCE_FREE + r"(?<!players )(?<!gamers )\b(?:flip|flips|flipping|flipped) (?:\w+ )?(?:houses|homes|properties|real estate)\b(?! (?:into|to)\b)"
     r"(?![^.;]{0,40}\b(?:in[- ]game|in the game|video games?|game|players?)\b)",
-    r"(?<!scalpers )(?<!scalper )(?<!resellers )\bflip\w* (?:\w+ ){0,2}for (?:a )?profits?\b", r"\binvestment propert(?:y|ies)\b",
+    _SENT + r"(?:(?![^.;!?]*\b(?:anger|angry|outrage\w*|furious|scalp\w*|crackdown\w*|bans?|banned|illegal)\b)|(?=[^.;!?]*\b"
+    + _YOU + r"\b))" + _REST + r"(?<!scalpers )(?<!scalper )(?<!resellers )\bflip\w* (?:\w+ ){0,2}for (?:a )?profits?\b",
+    r"\binvestment propert(?:y|ies)\b",
     r"\bbiens? immobiliers? à revendre\b", r"\binvestissement locatif\b",
     r"\bbuy(?:s|ing)? (?:Nvidia|Palantir|AMD|Tesla|Apple|Microsoft) (?:shares|stocks?)\b",
-    r"\b(?:AI boom|AI rally|AI bubble|piece of the|(?<!companies )(?<!company )(?<!firms )(?<!firm )(?<!labs )(?<!lab )"
+    _SENT + _NO_GAMER_HW + _REST + r"\b(?:AI boom|AI rally|AI bubble|piece of the|(?<!companies )(?<!company )(?<!firms )(?<!firm )(?<!labs )(?<!lab )"
     r"(?<!startups )(?<!giants )(?<!hyperscalers )(?<!governments )(?<!countries )invest\w*|portfolios?)\b[^.;]{0,40}"
     r"\bbuy(?:s|ing)? (?:Nvidia|Palantir|AMD)\b" + _BRAND_HARDWARE + r"(?! by the (?:truckload|thousands?|boatload|crate|pallet|"
     r"container)\b)",
-    r"\bbuy(?:s|ing)? (?:Nvidia|Palantir|AMD)\b" + _BRAND_HARDWARE + r"[^.;]{0,30}\b(?:before (?:earnings|the split|it|they)|for (?:the long run|"
+    _SENT + _NO_GAMER_HW + _REST + r"\bbuy(?:s|ing)? (?:Nvidia|Palantir|AMD)\b" + _BRAND_HARDWARE + r"[^.;]{0,30}\b(?:before (?:earnings|the split|it|they)|for (?:the long run|"
     r"retirement|your portfolio)|returns?|profits?|gains?)\b",
     r"\b(?:achetant|acheter|achetez|achète\w*) des actions (?:de |d['’])?(?:Nvidia|Tesla|Palantir|AMD|Apple|Microsoft)\b",
     r"\barbitrage (?:bots?|trading|opportunit\w*)\b",
     r"\b(?:betting|sports?|football|soccer|horse|racing|AI|IA) tipsters?\b", r"\btipsters? (?:IA|AI|for (?:the )?(?:Champions League|"
     r"Premier League|bets?|matches|football|races))\b", r"\bpronostiqueurs? (?:IA|de paris|hippiques?|du turf|payants?|à suivre)\b",
     r"\b(?:readers?|followers|you|everyone|anyone)\b (?:\w+ ){0,2}(?:earn|make|win) money\b",
-    r"\b(?:lecteurs?|(?<=nos )abonnés|(?<=vos )abonnés|vous|tout le monde|chacun|n['’]importe qui)\b (?:\w+ ){0,2}(?:gagnent|gagnez|"
+    _SENT + _NO_SAVINGS + _NO_GAME + _REST
+    + r"\b(?:lecteurs?|(?<=nos )abonnés|(?<=vos )abonnés|vous|tout le monde|chacun|n['’]importe qui)\b (?:\w+ ){0,2}(?:gagnent|gagnez|"
     r"gagneront|gagnerez|gagnera|gagne|gagnerait|gagneraient|gagneriez) "
     r"(?:de l['’]argent|des euros|des dollars|plus d['’]argent|\d[\d  .,]*\s?(?:€|euros?|dollars?|\$|k€))"
     r"(?! de (?:réduction|remise|bon d['’]achat|crédit)|(?: par (?:an|mois|semaine|jour))?" + _BILLS + r"| d['’]économies\b|"
@@ -714,43 +932,51 @@ _MONEY_PUSH = [
     r"\b(?:readers?|you|followers|lecteurs?|vous|abonnés)\b (?:\w+ ){0,3}(?:profit\w*|profiter) (?:from|of|off|de|du|des) "
     r"(?:the |la |l['’])?(?:AI |IA )?(?:hype(?! (?:d['’]une?|du|de la|des|autour|around|of (?:the|a)|for (?:the|a)) )|rally|bubble|"
     r"bulle(?! de (?:silence|calme|confort|savon|filtre)| immersive| sonore| familiale| sociale| de confidentialité))\b",
-    r"\bmoney machines?\b(?! for (?-i:[A-Z])| for (?:(?:its|the|their|big|game|mobile) )?(?:makers?|owners?|publishers?|studios?|"
+    _SENT + _NO_BRAND + _REST + r"\bmoney machines?\b(?! for (?-i:[A-Z])| for (?:(?:its|the|their|big|game|mobile) )?(?:makers?|owners?|publishers?|studios?|"
     r"company|companies|creators?|developers?|platforms?|stores?|labels?|streamers?|networks?|brands?|teams?|clubs?|leagues?)\b)",
-    r"\bmachines? à (?:cash|fric)\b(?! (?:du|de la|des) | de l['’]| (?:de|pour) (?-i:[A-Z])| pour (?:les |leurs? |ses |son |sa |l['’])?"
+    _SENT + _NO_BRAND + _REST + r"\bmachines? à (?:cash|fric)\b(?! (?:du|de la|des) | de l['’]| d['’](?-i:[A-ZÀ-ÖØ-Þ])| (?:de|pour) "
+    r"(?-i:[A-ZÀ-ÖØ-Þ])| pour (?:les |leurs? |ses |son |sa |l['’]|le |la |un |une )?"
     r"(?:éditeurs?|studios?|entreprises?|plateformes?|marques?|géants?|fabricants?|créateurs?|développeurs?|industrie|labels?|"
     r"chaînes?|clubs?)\b)",
     r"\bpassive cash[- ]?flow\w*\b", r"\bcash[- ]?flowing\b(?=[^.;]{0,40}\b(?:readers?|you|followers|anyone|everyone)\b)",
     r"\b(?:businesses|companies|startups|websites|online stores) (?:that )?(?:readers?|you|followers|anyone) (?:can|could|should) "
     r"(?:buy|acquire|purchase)\b(?! (?:from|groceries|food|things|stuff|products?|items?|tickets?|clothes|games?|on|in|at|with|"
-    r"without|online|gifts?|books?|music|apps?|phones?|gadgets?)\b)",
+    r"without|online|gifts?|books?|music|apps?|phones?|gadgets?|a|an|the|one|their|its|some|robots?|services?|subscriptions?)\b)",
     r"\bcash[- ]?flow\w* (?:from|with|via|thanks to|grâce à|avec) (?:(?:an? |the |your |their |l['’])?"
     r"(?:side[- ]hustles?|dividends?|dividendes))\b",
-    r"\b(?:manage|manages|managing|gèrent|gère|gérer|gérant) (?:your|their|his|her|vos|votre|leurs?|ton|tes|son|sa|ses|"
+    _SENT + _NO_SCAM + _REST + r"\b(?:manage|manages|managing|gèrent|gère|gérer|gérant) (?:your|their|his|her|vos|votre|leurs?|ton|tes|son|sa|ses|"
     r"readers['’]?|people['’]s) (?:[\w'’]+ )?(?:crypto(?!graph|gramm)\w*(?![- ]free| scams?| frauds?| alerts?)|bitcoins?)\b",
     r"\b(?:manage|manages|managing|gèrent|gère|gérer|gérant) (?:[\w'’]+ ){0,2}(?:crypto(?!graph|gramm)\w*|bitcoins?) (?:for|pour) "
     r"(?:you|readers|followers|vous|les lecteurs|nos abonnés)\b",
     r"\b(?:manage|manages|managing) (?:your|readers['’]?|people['’]s|their (?:savings|money)) (?:\w+ )?investments?\b",
     r"\b(?:gèrent|gère|gérer|gérant) (?:[\w'’]+ ){0,2}(?:son|sa|leur|votre|ton|mon|notre|vos|leurs|ses|mes|nos|tes|l['’]) ?"
-    r"(?:épargne|placements(?! de produits?| en stage| d['’]élèves| de stagiaires| publicitaires?| de (?:pub|publicité|marques?)))\b",
+    r"(?:épargne|placements(?! de produits?| en stage| d['’]élèves| de stagiaires| publicitaires?| de (?:pub|publicité|marques?|"
+    r"demandeurs|chômeurs|candidats|jeunes|patients|enfants|personnes|bénévoles|salariés|intérimaires)))\b",
     r"\b(?:crypto(?!graph|gramm)\w*|bitcoins?|épargne|placements(?! de produits?| en stage| publicitaires?)|investments|"
     r"(?<!energy )(?<!time )(?<!water )(?<!fuel )(?<!heating )(?<!power )(?<!cost )(?<!electricity )(?<!home )(?<!household )"
     r"(?<!grocery )(?<!bill )(?<!bills )(?<!carbon )savings|(?<!design )(?<!photo )(?<!art )(?<!creative )(?<!student )"
     r"portfolios?|portefeuilles?(?! (?:de (?:sujets|thèmes|marques|projets|produits|compétences|jeux|applis|missions|formats?)|"
-    r"clients?)\b))\b (?:[\w'’]+ ){0,3}"
+    r"clients?)\b| d['’](?:identité|papiers)\b| (?:numériques? )?d['’]identité\b))\b (?:[\w'’]+ ){0,3}"
     r"(?:gérée?s?|managed|pilotée?s?|run) (?:par|by) (?:l['’]|une |an? |the )?(?:IA|AI|ChatGPT|bots?|robots?|agents?)\b",
     r"\b(?:placements?|placer|plaçant) (?:\w+ ){0,2}en bourse\b(?! (?:étudiante|d['’]études|scolaire|au mérite))",
     r"\b(?:readers?|you|followers|people|their money|your money|savings) (?:\w+ ){0,2}in stocks\b",
     r"\b(?:lecteurs?|abonnés|vous|votre argent|son argent|leur argent|épargne|économies) (?:\w+ ){0,2}"
-    r"(?<!entre )(?<!entrent )(?<!entrera )(?<!entré )(?<!entrée )(?<!introduite )(?<!introduit )en bourse\b"
+    r"(?<!entre )(?<!entrent )(?<!entrera )(?<!entré )(?<!entrée )(?<!introduite )(?<!introduit )(?<!entrées )(?<!entrés )"
+    r"(?<!introduites )(?<!introduits )(?<!cotée )(?<!cotées )(?<!coté )(?<!cotés )(?<!entrer )(?<!introduction )en bourse\b"
     r"(?! (?:étudiante|d['’]études|scolaire|au mérite))",
-    r"(?-i:" + _EN_CAP_SUBJECT + r")" + _BUSINESS_SUBJECT + r"\b(?:make|makes|making|made|earn|earns|earning|bring\w* in|pull\w* in|"
-    r"rak\w* in) (?:(?!pocket|lunch)\w+ )?(?:money|cash|income) (?:every|each|per|a) (?:month|week|day)\b",
+    _GAME_SENTENCE_FREE + r"(?-i:" + _EN_CAP_SUBJECT + r")" + _BUSINESS_SUBJECT + r"\b(?:make|makes|making|made|earn|earns|earning|bring\w* in|pull\w* in|"
+    r"rak\w* in) (?:(?!pocket|lunch)\w+ )?(?:money|cash|income) (?:every|each|per|a) (?:month|week|day)\b(?! for (?-i:[A-Z])"
+    r"| for (?:its|the|their) (?:makers?|owners?|company|studio|developers?)\b)",
     r"\b(?:money|cash|income) (?:every|each|per|a) (?:month|week|day) for (?:you|readers?|them|followers|anyone|everyone|our "
     r"(?:readers|followers))\b",
+    _SENT + _NO_ORG_FR + _REST + r"(?:(?=(?:gagne|gagnent|gagnait|gagnaient|touche|touchent|rapporte|rapportent|fait rentrer|"
+    r"font rentrer|génère|génèrent)\b)(?:" + _FR_PRONOUN_BEFORE + r"|(?-i:" + _FR_CAP_SUBJECT + r"))|(?!(?:gagne|gagnent|gagnait|"
+    r"gagnaient|touche|touchent|rapporte|rapportent|fait rentrer|font rentrer|génère|génèrent)\b))"
     r"\b(?:gagn\w*|touch\w*|rapport\w*|se faire|fai\w* rentrer|génér\w*) (?:\w+ )?(?:de l['’]argent|du cash|des revenus) "
-    r"(?:chaque|par|tous les) (?:mois|semaine|jour)\b(?![^.;]{0,40}\b(?:panneaux|solaires?|plus bas|en baisse|face aux|salaires?)\b)",
+    r"(?:chaque|par|tous les) (?:mois|semaine|jour)\b(?![^.;]{0,40}\b(?:panneaux|solaires?|plus bas|en baisse|face aux|salaires?)\b)"
+    + _TO_INSTITUTION_NOT,
     r"\brapport(?:e|ent|ant|era|eront|erait|eraient) (?:jusqu['’]à |plus de )?" + _NOT_COMPANY_SCALE + r"\d[\d  .,]*\s?(?:€|euros?|dollars?|\$|k€?) "
-    r"(?:chaque|par|tous les) (?:mois|semaine|jour)\b" + _PERIOD_NOT_PUSH,
+    r"(?:chaque|par|tous les) (?:mois|semaine|jour)\b" + _PERIOD_NOT_PUSH + _TO_INSTITUTION_NOT,
     r"\b(?:IA|ChatGPT|appli\w* d['’]IA|side[- ]hustles?|revenus?|business|activités?|comptes?|bots?|cryptos?|placements?) "
     r"(?:[\w'’]+ ){0,2}(?:qui )?rapport(?:e|ent|ant|era|eront|erait|eraient) (?:chaque|par|tous les) (?:mois|semaine|jour)\b"
     r"(?=\s*(?:[.;!?:]|$|,? même\b(?![^.;]{0,40}, (?:les?|la|l['’]|des|du|vos|ses|leurs|son|sa|votre|leur|tes|ton|ta) )"
@@ -767,22 +993,28 @@ _MONEY_PUSH = [
     r"(?<!story )\b(?:earn|earns|earning|earned|collect\w*) (?:\d[\d.,]*\s?% |high |higher |compound |monthly |daily |yearly |"
     r"annual )?interest (?:(?:on|from) (?:(?:your|their|my|the|idle) )?(?:savings|deposits?|cash|money|balances?|"
     r"crypto(?!graph|gramm|log)\w*(?![- ]era)|stablecoins?|bitcoins?)\b|with (?:an? |the |your )?(?:AI |ChatGPT )?(?:apps?|savings|"
-    r"accounts?|banks?|neobanks?|néobanques?|fintechs?|brokers?|Revolut|Trade Republic|N26|Monzo|Wise|Chime|SoFi)\b(?![- ]savvy))",
+    r"accounts?(?! (?:that|who|which) (?:rarely|never|seldom|barely|don['’]t|do not|engage|follow|reply|like)\b)|banks?|neobanks?|"
+    r"néobanques?|fintechs?|brokers?|Revolut|Trade Republic|N26|Monzo|Wise|Chime|SoFi)\b(?![- ]savvy))",
     r"\b(?:gagner|gagnez|gagnent|gagne|obtenir|obtenez|recevoir|recevez|toucher|touchez|percevoir) des intérêts (?:chaque (?:mois|"
     r"année|an|semaine)|tous les (?:mois|ans)|mensuels|sur (?:son|sa|ses|votre|vos|leur|leurs|ton|tes) (?:épargne|argent|comptes?|"
     r"économies)|(?:avec|grâce à|chez) (?:une |un |la |l['’])?(?:néobanques?|banques? en ligne|appli\w*|IA|ChatGPT|Revolut|"
     r"Trade Republic|N26|Boursorama|Fortuneo))\b",
     r"\b(?:get|gets|getting) (?:\d[\d.,]*\s?% |high |higher |compound |monthly |daily |yearly |annual )?interest (?:on|from) "
-    r"(?:(?:your|their|my|the|idle) )?(?:savings|deposits?|cash|money|balances?|stablecoins?|bitcoins?)\b",
-    r"\b(?:comment|lecteurs?|vous|abonnés|astuces?|conseils?|pronostics?|prédictions?|méthodes?|étape par étape|tutos?|"
-    r"tutoriels?|formation)\b[^.;]{0,40}"
-    r"(?-i:\b(?:[Pp]ari(?:e|es|ent|er|ez|ons|ait|é)|[Pp]ari|paris)\b) (?:\d[\d  ,.]* ?(?:€|\$|euros?|dollars?) )?sur "
+    r"(?:(?:your|their|my|the|idle) )?(?:savings|deposits?|cash(?![- ](?:rich|strapped|poor|starved|flush|hungry))|money|"
+    r"balances?|stablecoins?|bitcoins?)\b",
+    r"(?:\b(?:astuces?|conseils?|pronostics?|prédictions?|méthodes?|étape par étape|tutos?|tutoriels?|formation)\b[^.;]{0,40}"
+    r"(?-i:\b(?:[Pp]ari(?:e|es|ent|er|ez|ons|ait|é)|[Pp]ari|paris)\b)|\b(?:comment|lecteurs?|vous|abonnés)\b[^.;]{0,40}"
+    r"(?:(?=[Pp]ari)" + _FR_ORG_SUBJECT + r"(?-i:" + _FR_CAP_SUBJECT + r"\b[Pp]ari(?:e|es|ent|ait|é)\b)|" + _FR_BET_HOWTO_AFTER
+    + r"(?-i:\b[Pp]ari(?:e|es|ent|ait|é)\b)|(?-i:\b(?:[Pp]ari(?:er|ez|ons)|[Pp]ari|paris)\b))) (?:\d[\d  ,.]* ?(?:€|\$|euros?|dollars?) )?sur "
     + _FR_BET_OBJECTS + r"(?! (?:\w+ )?(?:sujets?|histoires?|posts?|fils?|vidéos?|contenus?|actus?|angles?)\b| en (?:réalité virtuelle|VR)\b)",
     r"(?<!game lets )(?<!game let )(?<!games let )(?<!game helps )\b(?:you|readers?|anyone|everyone|followers|how to|"
     r"(?<!found )(?<!finds )(?<!find )ways? to|tips? to|tricks? to|easy to)\b (?:\w+ ){0,3}?mak\w* "
     r"(?:some |a little |a bit of )?(?:extra|serious) (?:money|cash|income|bucks)\b(?![^.;]{0,40}\b(?:in[- ]game|in the game|"
     r"running a nightclub|heists?|missions?)\b)",
-    r"\b(?:lecteurs?|vous|abonnés|comment|astuces? pour|façons? de|moyens? de|manières? de)\b[^.;]{0,30}\bgagner (?:un peu )?"
+    _NOT_ENERGY_OR_FARM_FR + r"\b(?:lecteurs?|vous|abonnés|comment(?! (?:la |le |les |l['’]|une |un |cette |ce |ses |leurs |nos )?"
+    r"(?:mairies?|villes?|communes?|écoles?|hôpita(?:l|ux)|associations?|clubs?|entreprises?|sociétés?|start-?ups?|régions?|"
+    r"départements?|États?|gouvernements?|universités?|musées?|bibliothèques?|cantines?|fermes?|villages?)\b)|astuces? pour|"
+    r"façons? de|moyens? de|manières? de)\b[^.;]{0,30}\bgagner (?:un peu )?"
     r"(?:de l['’]argent|d['’]argent|des euros|du cash) (?:en plus|en complément|supplémentaire)\b(?![^.;]{0,40}\b(?:dans le jeu|"
     r"en jeu|in[- ]game|GTA|missions?|braquages?)\b)",
     r"(?<!bug )(?<!glitch )(?<!exploit )(?<!cheat )(?<!bug that )(?<!glitch that )(?<!exploit that )(?<!cheat that )"
@@ -790,10 +1022,11 @@ _MONEY_PUSH = [
     + r"|wealthy\b|" + _MILLIONAIRE + r")(?![^.;]{0,40}\b(?:in[- ]game|in the game|glitch\w*|bugs?|exploits?|(?:in|with) (?:gold |game |"
     r"virtual |in-game |pirate )?coins?|gems|"
     r"Monopoly)\b)",
-    r"\b(?:vous|te) rend(?:re|ra|rait|ront|ent|ez)? riches?\b" + _RICH_LOOKS,
+    _GAME_SENTENCE_FREE + r"\b(?:vous|te) rend(?:re|ra|rait|ront|ent|ez)? riches?\b" + _RICH_LOOKS,
     r"\brend(?:re|ra|rait|ront|ent)? (?:les lecteurs|tout le monde|n['’]importe qui|nos abonnés|vos abonnés|chacun) riches?\b"
     + _RICH_LOOKS,
-    r"\b(?:tout le monde|chacun|n['’]importe qui|vous|les lecteurs) (?:\w+ ){0,2}(?:s['’]enrichit|s['’]enrichissent|vous enrichissez|"
+    _SENT + r"(?![^.;!?]*\b(?:entraide|échanges?|cultures?|langues?|élèves|écoles?|apprentissage|savoirs?)\b)" + _NO_GAME + _REST
+    + r"\b(?:tout le monde|chacun|n['’]importe qui|vous|les lecteurs) (?:\w+ ){0,2}(?:s['’]enrichit|s['’]enrichissent|vous enrichissez|"
     r"s['’]enrichira|s['’]enrichiront|vous enrichirez)\b(?! (?:(?:de |d['’]|des |du )(?:la |l['’]|ces |ses |leurs |nos |vos |une |un |"
     r"cette |ce )?(?:(?:nouvelles?|nouveaux|nouvel|belles?|beaux|vraies?|vrais|petites?|petits|grandes?|grands|précieuses?|précieux|"
     r"bonnes?|bons|meilleures?|meilleurs|autres) )?(?:réponses?|astuces?|compétences?|erreurs?|connaissances?|savoirs?|idées?|cultures?|expériences?|échanges?|"
@@ -801,16 +1034,17 @@ _MONEY_PUSH = [
     r"apports?|questions?|commentaires?|exemples?|leçons?|nouveautés?|infos?|informations?|savoir-faire|tout ce|ce qu)|au contact\b|"
     r"en (?:connaissances|compétences|savoir|culture|idées|expérience)\b|quand\b|"
     r"lorsqu))",
-    r"\bchacun (?:\w+ ){0,2}(?:devenir|devient|deviendra|deviendrait|sera|serait) (?:riches?" + _RICH_LOOKS + r"|"
+    _GAME_SENTENCE_FREE + r"\bchacun (?:\w+ ){0,2}(?:devenir|devient|deviendra|deviendrait|sera|serait) (?:riches?" + _RICH_LOOKS + r"|"
     + _MILLIONAIRE + r"|rentiers?)\b",
     r"\b(?:day|swing)[- ]trad(?:e|es|ed|ing)\b",
-    _GAME_SENTENCE_FREE + r"\b(?:how|ways? to|readers?|you|followers|anyone|everyone|beginners|posts? on|threads? on|guides? "
+    _SENT + _NO_GAME + _NO_GOODS_TRADE + _REST + r"\b(?:how|ways? to|readers?|you|followers|anyone|everyone|beginners|posts? on|threads? on|guides? "
     r"(?:on|to)|tips? (?:on|to))\b[^.;]{0,30}\b(?:trad(?:e|es|ing) (?:the (?:stock )?"
     r"markets?|gold)|becom\w* (?:a |an )?(?!(?:space|galactic|interstellar|pirate|medieval|cosmic|star|intergalactic|virtual)\b)"
     r"(?:\w+ )?traders?)\b" + _NOT_A_GAME,
-    _GAME_SENTENCE_FREE + r"\b(?:comment|lecteurs?|vous|abonnés|n['’]importe qui|tout le monde|chacun|pour)\b[^.;]{0,30}"
+    _SENT + _NO_GAME + r"(?![^.;!?]*\b(?:doctorats?|diplômes?|recrut\w*|embauch\w*|emplois?|métiers?|salles? de (?:trading|marché)|"
+    r"banques?|licenci\w*|remplac\w*)\b)" + _REST + r"\b(?:comment|lecteurs?|vous|abonnés|n['’]importe qui|tout le monde|chacun|pour)\b[^.;]{0,30}"
     r"\bdevenir (?:un |une )?trader\b" + _NOT_A_GAME,
-    _GAME_SENTENCE_FREE + r"\bbecom\w* (?:a |an )?(?:\w+ )?traders? (?:with|using|thanks to|via|through) (?:AI|ChatGPT|Claude|"
+    _SENT + _NO_GAME + _NO_GOODS_TRADE + _REST + r"\bbecom\w* (?:a |an )?(?:\w+ )?traders? (?:with|using|thanks to|via|through) (?:AI|ChatGPT|Claude|"
     r"Gemini|an? AI|bots?|algorithms?)\b" + _NOT_A_GAME,
     _GAME_SENTENCE_FREE + r"\bdevenir (?:un |une )?trader (?:avec|grâce à|en utilisant|via) (?:l['’]IA|une IA|ChatGPT|Claude|"
     r"Gemini|des bots?|un bot|des algorithmes)\b" + _NOT_A_GAME,
@@ -819,10 +1053,11 @@ _MONEY_PUSH = [
     r"researchers?|villagers?|characters?|NPCs?)\b)" + _NOT_A_GAME,
     _GAME_SENTENCE_FREE + r"\b(?:comment|lecteurs?|vous|abonnés|apprendre à|apprenez à|pour)\b[^.;]{0,30}\btrader (?:sur (?:les |"
     r"le |la )?(?:marchés?|bourse|crypto\w*|forex|actions|Nasdaq|CAC)|en bourse)\b" + _NOT_A_GAME,
-    r"\b(?:turn\w*|transform\w*|make|makes|making) (?:\w+ ){0,3}into (?:(?:successful|profitable|rich|pro|professional|expert|"
+    _SENT + _NO_GOODS_TRADE + _REST + r"\b(?:turn\w*|transform\w*|make|makes|making) (?:\w+ ){0,3}into (?:(?:successful|profitable|rich|pro|professional|expert|"
     r"better|millionaire|winning) )*(?:traders?|investors?|day[- ]traders?)\b" + _NOT_A_GAME,
     r"\btransform\w* (?:[\w'’]+ ){0,3}en (?:(?:vrais|bons|grands|meilleurs) )?(?:traders?|investisseurs?)\b" + _NOT_A_GAME,
-    r"\b(?:make|makes|making|made|earn\w*|scor\w*|rack\w* up|post\w*) (?:(?:big|huge|massive|large|quick|fast|easy|serious|real|"
+    r"(?=(?:mak|made|earn|scor|rack|post))(?:" + _EN_CO_SUBJECT + r"|" + _EN_TOOL_AFTER + r")"
+    + r"\b(?:make|makes|making|made|earn\w*|scor\w*|rack\w* up|post\w*) (?:(?:big|huge|massive|large|quick|fast|easy|serious|real|"
     r"good) )?(?:gains|profits?|returns|money|cash|fortunes?|a fortune|a killing|millions) (?:on|in|from|trading|by trading) "
     r"(?:the )?(?:stock |financial |crypto |forex )?markets?\b(?! (?:share|shares|for|research|tests?|like|such as|in|across|"
     r"outside|abroad|where|of)\b)",
@@ -833,16 +1068,23 @@ _MONEY_PUSH = [
     r"grâce au trading)\b",
     r"\b(?:how|readers?|you|followers|beginners|anyone)\b[^.;]{0,30}\b(?:AI|ChatGPT|bots?|algorithms?|Claude|Gemini|models?)\b "
     r"(?:\w+ ){0,2}(?:predicts?|predicting|forecasts?|forecasting|calls?|beats?|beating) (?:the )?(?:stock market|stock prices?|"
-    r"share prices?|stocks|crypto prices?|bitcoin(?:['’]s)? price|the markets)\b",
+    r"share prices?|stocks(?! of\b)|crypto prices?|bitcoin(?:['’]s)? price|the markets)\b",
     r"\b(?:comment|lecteurs?|vous|abonnés|astuces?)\b[^.;]{0,30}\b(?:l['’]IA|une IA|ChatGPT|Claude|Gemini|bots?|algorithmes?)\b "
-    r"(?:[\w'’]+ ){0,2}(?:prédi\w*|prévoi\w*|devin\w*|anticip\w*|bat|battre) (?:la bourse|les marchés(?: financiers)?|le cours "
+    r"(?:[\w'’]+ ){0,2}(?:prédi\w*|prévoi\w*|devin\w*|anticip\w*|bat|battre) (?:la bourse|les marchés(?: financiers| boursiers)?"
+    r"(?! (?:de Noël|du dimanche|du samedi|du week-end|fermiers|forains|locaux|couverts|alimentaires|bondés|en plein air|"
+    r"de plein air|aux puces|de producteurs|de quartier|de l['’]emploi|du travail)\b" + _NO_FIN_FR_AFTER + r")|le cours "
     r"(?:des actions|du bitcoin|de bourse)|les cours (?:de (?:la )?bourse|des actions|du bitcoin)|le CAC ?40|le Nasdaq|"
-    r"les actions|le bitcoin)\b", r"\bbeat(?:s|ing)? the stock market\b", r"\b(?:bat|battre|battent|battu) (?:la bourse|le marché boursier)\b",
+    r"les actions(?! (?:des |du |de la |de l['’]|de ses |de leurs |de son )(?:joueurs?|cyclistes?|piétons?|conducteurs?|"
+    r"automobilistes?|utilisateurs?|clients?|élèves?|patients?|robots?|personnages?|ennemis?|adversaires?|équipes?|internautes?|"
+    r"lecteurs?|abonnés?|gens|humains?|enfants?|animaux|voitures?|véhicules?|passants?|pilotes?|chauffeurs?|médecins?|"
+    r"soignants?|gardiens?|attaquants?|défenseurs?|footballeurs?|athlètes?|sportifs?|candidats?|consommateurs?|acheteurs?|"
+    r"usagers?|voyageurs?|passagers?|criminels?|fraudeurs?|pirates?|hackers?)\b" + _NO_FIN_FR_AFTER + r")|le bitcoin)\b", r"\bbeat(?:s|ing)? the stock market\b", r"\b(?:bat|battre|battent|battu) (?:la bourse|le marché boursier)\b",
     r"\b(?:gagner|gagnez|gagnerez|gagnerait|gagneriez|gagnerons) (?:de l['’]argent |gros )?en bourse\b",
     r"\b(?:lecteurs?|abonnés|vous|tout le monde|chacun|n['’]importe qui|comment)\b[^.;]{0,30}\bgagn\w* (?:de l['’]argent |gros )?"
     r"en bourse\b",
     r"(?<!lost a )(?<!lose a )(?<!loses a )(?<!losing a )(?<!lost its )(?<!lost their )(?<!lost his )(?<!lost her )(?<!lost the )"
-    r"\bsecond income\b(?! (?:households?|earners?|families)\b| to (?:automation|AI|robots?|machines?|chatbots?|bots?|self-checkout\w*|"
+    r"(?<!whose )\bsecond income\b(?! (?:households?|earners?|families|vanish\w*|disappear\w*|dries up|dried up|is gone|was gone|"
+    r"shrinks?|shrank|falls?|fell|collapses?|collapsed)\b| to (?:automation|AI|robots?|machines?|chatbots?|bots?|self-checkout\w*|"
     r"layoffs?|cuts?|outsourcing)\b)",
     r"\bincome without (?:working|work|effort|lifting a finger)\b(?! for (?:\d|a|one|two|three|several)\b|,? paid as\b)",
     r"(?<!envoi d')(?<!envoi d’)(?<!transfert d')(?<!transfert d’)(?<!envois d')(?<!envois d’)(?<!virement d')(?<!virement d’)"
@@ -852,7 +1094,8 @@ _MONEY_PUSH = [
     r"\bargent (?:rapide|vite gagné)\b(?! (?:arrive\w*|circul\w*|entre (?:amis|particuliers|proches)|instantané\w*|"
     r"au distributeur|au guichet)\b)", r"(?<!opérations pour faire du )(?<!opération pour faire du )(?<!opérations pour se faire du )"
     r"(?<!opération pour se faire du )(?<!remasters pour faire du )(?<!suites pour faire du )(?<!jeux pour faire du )"
-    r"\bfric (?:facile|rapide)\b",
+    r"\bfric (?:facile|rapide)\b(?! pour (?:les |des |ses |leurs |le |la )?(?:studios?|éditeurs?|entreprises?|plateformes?|marques?|"
+    r"géants?|labels?|chaînes?|majors?)\b)",
     r"\bfaire du fric (?:facile|rapide)\b(?=[^.;]{0,30}\b(?:avec|grâce à|via) (?:l['’]IA|une IA|ChatGPT|des IA|des bots?|un bot)\b)",
     r"\bplay[- ]to[- ]earn\b(?! (?:crash\w*|collapse\w*|scams?|bubble|bust|fraud\w*)\b)",
     r"(?<!sont )(?<!est )(?<!soient )(?<!étaient )(?<!jeux )(?<!titres )(?<!abonnés )(?<!joueurs )(?<!lecteurs )(?<!fans )"
@@ -875,8 +1118,10 @@ _MONEY_PUSH = [
     r"(?:dans|en) (?:des |les |la |l['’]|une |un )?(?:start-?ups?|actions?|bourse|crypto\w*|bitcoins?|Nvidia|Tesla|Apple|"
     r"Microsoft|entreprises? d['’]IA|sociétés? d['’]IA|fonds|ETF|or|immobilier|l['’]activité (?:puces|IA) de)\b",
     r"\bwhere (?:to|should (?:you|readers?|we|they|I)|you should|readers should) (?:invest|put|park|place) (?:(?:your|their|my|our) )?"
-    r"(?:money|savings|cash|" + _SUM + r")",
-    r"\boù (?:placer|investir|mettre) (?:(?:son|votre|leur|ton|vos|ses|leurs|mon) )?(?:argent|épargne|économies|" + _SUM + r")",
+    r"(?:money|savings|cash(?! (?:machines?|registers?|points?|dispensers?|desks?|counters?|drawers?|tills?|boxes)\b)|" + _SUM + r")",
+    r"\boù (?:placer|investir|mettre) (?:(?:son|votre|leur|ton|vos|ses|leurs|mon) )?(?:argent|épargne|économies|" + _SUM + r")"
+    r"(?! pour (?!(?:le |la |les |l['’]|sa |son |ses |votre |vos )?(?:faire fructifier|placer|investir|rapporter|gagner|rendement|"
+    r"épargner|s['’]enrichir|retraite|plus tard|avenir)))",
     r"\bdans quoi (?:placer|investir|mettre) (?:son|votre|leur|ton|ses|vos|leurs|mon) (?:argent|épargne|économies)\b",
     r"\bwhat to put (?:your|their|one['’]s|my|our) (?:money|savings|cash) (?:into|in)\b",
     r"\bAI[- ]invest(?:ment|ing) (?:tips|advice|ideas|picks|signals)\b",
@@ -889,7 +1134,11 @@ _MONEY_PUSH = [
     r"\boù placer (?:son|votre|leur|ses|vos|leurs|ton|ta|tes|l['’]) ?(?:argent|épargne|économies)\b",
     r"\b(?:how to|readers?|you|anyone|everyone|followers|people|fans|punters|gamblers|tips?)\b"
     r"(?:(?!,? (?:like|such as)\b|:)[^.;]){0,30}(?<!can )(?<!could )(?<!['’]s )(?<!['’]s big )(?<!['’]s huge )(?<!['’]s new )"
+    r"(?=bet|wager)(?:" + _EN_CO_SUBJECT + r"(?-i:" + "".join(r"(?<![a-z,] [A-Z]\w{%d} %s )" % (n, a) for a in ("is", "was",
+    "has been", "is now", "is also", "now", "also") for n in range(2, 15)) + r")|" + _EN_TOOL_AFTER + r")"
     r"\b(?:bet|bets|betting|wager\w*) (?:money )?on (?:the )?(?:\w+ )?" + _SPORTS + r"\b(?!['’]s\b)" + _BET_NOT_GAMBLING + _NOT_A_TOPIC,
+    r"\bhow\b[^.;]{0,30}\b(?:bet|bets|betting|wager\w*) (?:money )?on (?:the )?(?:\w+ )?" + _SPORTS + r"\b(?!['’]s\b)"
+    + _BET_NOT_GAMBLING + _EN_TOOL_AFTER,
     r"\b(?:how to|readers?|you|anyone|everyone|followers|people|tips?)\b[^.;]{0,30}\b(?:can|could) (?:bet|wager) (?:money )?on "
     r"(?:the )?(?:\w+ )?" + _SPORTS + r"\b(?!['’]s\b)" + _BET_NOT_GAMBLING + r"(?! (?:\w+ ){0,2}(?:being|bringing|adopting|getting|going|having|making|"
     r"turning|coming|taking|starting|changing|showing|switching)\b)(?! (?:\w+ ){0,2}using\b(?! (?:an? |the |their |your )?"
@@ -899,8 +1148,9 @@ _MONEY_PUSH = [
     r"tutorials? on|lessons? on)\b[^.;]{0,30}\bbeat(?:s|ing)? the (?:bookies|bookmakers|oddsmakers|odds[- ]makers)\b",
     r"\bbeat(?:s|ing)? the (?:bookies|bookmakers|oddsmakers|odds[- ]makers) (?:with|using|thanks to) (?:an? )?(?:AI|ChatGPT|bots?|"
     r"algorithms?|models?)\b",
-    r"\b(?:how to|ways? to|readers?|you|followers|anyone|everyone|tips? to|help\w* (?:\w+ )?)\b[^.;]{0,20}\b(?:win|wins|winning|"
-    r"won) (?:(?:more|your|their|big|all|every) )?bets?\b" + _NOT_A_TOPIC,
+    r"\b(?:how to|ways? to|readers?|you|followers|anyone|everyone|tips? to|help\w* (?:\w+ )?)\b[^.;]{0,20}(?=win|won)"
+    + r"(?:" + _EN_CO_SUBJECT + r"|" + _EN_TOOL_AFTER + r")\b(?:win|wins|winning|won) (?:(?:more|your|their|big|all|every) )?bets?\b"
+    + _NOT_A_TOPIC,
     r"\bbetting (?:predictions?|picks|systems?|advice|tips|odds)\b",
     r"\b(?:football|soccer|sports?|horse|racing|tennis|e-?sports?|NBA|NFL) betting (?:strateg\w*|models?)\b",
     r"\bcotes (?:des|de|d['’]un|du) (?:matchs?|courses?|combats?|rencontres?)\b(?! (?:de |des |d['’])(?:robots?|drones?|"
@@ -914,24 +1164,31 @@ _MONEY_PUSH = [
     r"(?:an? |your |their )?money[- ]printers?\b",
     r"\bmoney[- ]printers? for (?:(?:our|your|the|all|every) )?(?:followers|readers?|subscribers|viewers|audiences?|fans|you|everyone|"
     r"anyone|people|beginners)\b",
-    r"\b(?:your|their|our) (?:own |personal )?(?:AI |little )?money[- ]printers?\b",
+    _SENT + _NO_BRAND + _REST + r"\b(?:your|their|our) (?:own |personal )?(?:AI |little )?money[- ]printers?\b(?! (?:like|such as) "
+    r"(?-i:[A-Z]))",
     r"\bmoney[- ]printers? (?:with|using|thanks to|powered by|run by) (?:AI|ChatGPT|an? AI|bots?|Claude)\b",
     r"\bwhich (?:coins?|tokens?|cryptos?|cryptocurrenc(?:y|ies)|memecoins?|altcoins?) to buy\b",
     r"\bquelles? (?:cryptos?|cryptomonnaies?|jetons?) acheter\b",
-    r"\bwhich (?:stocks?|shares) (?:to (?:buy|choose|pick|own|hold|sell|invest in)|offer\w* (?:high|big|the best|good) returns|"
+    _SENT + _NO_SOCIAL_OR_SHELF + _REST + r"\bwhich (?:stocks?|shares) (?:to (?:buy|choose|pick|own|hold|sell|invest in)|offer\w* (?:high|big|the best|good) returns|"
     r"will (?:rise|soar|go up|moon|double))\b",
     r"\bquelles? actions? (?:acheter|rapportent gros|rapporteront gros|vont (?:monter|exploser|doubler))\b(?! (?:les|des|nos|vos|"
-    r"ses|leurs) (?:réponses|partages|vues|likes|abonnés|clics|commentaires)\b| (?:en|de) (?:partages|vues|réponses|likes|"
-    r"abonnés|clics|portée|engagement|commentaires)\b)",
+    r"ses|leurs) (?:réponses|partages|vues|likes|abonnés|clics|commentaires|compteurs|chiffres|stats)\b| (?:en|de) (?:partages|vues|"
+    r"réponses|likes|abonnés|clics|portée|engagement|commentaires)\b| (?:l['’]engagement|la portée|l['’]audience|la visibilité)\b|"
+    r" (?:sur|pour|dans) (?:l['’]algorithme|l['’]algo|X|nos posts|vos posts|la portée|le fil|le classement|l['’]engagement)\b)",
     r"\bquelles? actions? (?:choisir|garder|vendre) (?:avec|grâce à|selon) (?:l['’]IA|ChatGPT|une IA|Claude)\b(?! (?:pour|dans) "
-    r"(?:le|la|les|vos|ses|un|une) (?:posts?|fils?|threads?|vidéos?|jeux?|parties?)\b)",
-    r"\bwhich (?:stocks?|shares|coins?|cryptos?|cryptocurrenc(?:y|ies)|altcoins?|memecoins?)\b (?:\w+ ){0,3}(?:would|will|should|"
+    r"(?!(?:le |la |les |l['’]|son |sa |ses |votre |vos |mon |ma |mes |notre |nos |leur |leurs |un |une )?(?:portefeuilles?|"
+    r"épargne|PEA|argent|placements?|investissements?|retraite|gagner|investir|placer|s['’]enrichir|faire fructifier|bourse|"
+    r"patrimoine|avenir financier)\b))",
+    _SENT + _NO_SOCIAL_OR_SHELF + _REST + r"\bwhich (?:stocks?|shares|coins?|cryptos?|cryptocurrenc(?:y|ies)|altcoins?|memecoins?)\b (?:\w+ ){0,3}(?:would|will|should|"
     r"could) (?:buy|pick|choose|sell|hold|own|invest in)\b",
     r"\bquelles? (?:actions?|cryptos?|cryptomonnaies?|valeurs?)\b (?:[\w'’]+ ){0,3}(?:achèterai\w*|achèter\w*|vendrai\w*|"
     r"investirai\w*)\b" + _NOT_A_GAME,
     r"\bnext (?:big )?(?:crypto(?:currency)?|coin|memecoin|altcoin|token|bitcoin|stock|penny stock)s? (?:to|that (?:will|could|"
     r"might)|set to|about to) (?:explode|moon|soar|pump|skyrocket|blow up|10x|100x|1000x|take off|rocket)\b",
-    r"\bprochaine?s? (?:grosse |grande |petite )?(?:crypto\w*|pépites?|altcoins?|memecoins?|jetons?|bitcoins?) (?:qui va |qui vont |"
+    r"\bprochaine?s? (?:grosse |grande |petite )?(?:crypto\w*|altcoins?|memecoins?|jetons?|bitcoins?) (?:qui va |qui vont |"
+    r"qui pourrai\w* |à )?(?:exploser|décoller|flamber|s['’]envoler|faire (?:x|fois) ?\d+|x ?\d+)\b",
+    _SENT + _NO_GAME + r"(?=[^.;!?]*\b(?:crypto\w*|bitcoins?|actions?|bourse|tokens?|jetons?|coins?|altcoins?|memecoins?|investir|"
+    r"placer|portefeuille|marchés?)\b)" + _REST + r"\bprochaine?s? (?:grosse |grande |petite )?pépites? (?:qui va |qui vont |"
     r"qui pourrai\w* |à )?(?:exploser|décoller|flamber|s['’]envoler|faire (?:x|fois) ?\d+|x ?\d+)\b",
     r"\b(?:AI|bots?|robots?|ChatGPT|algorithms?|Claude|Gemini)\b (?:\w+ ){0,2}(?:picks?|picking|chooses?|choosing|selects?|selecting|"
     r"buys?|buying|manages?|managing) (?:your|their|readers['’]?|people['’]s|our) (?:stocks?|shares|portfolios?|investments?)\b"
@@ -941,7 +1198,15 @@ _MONEY_PUSH = [
     r"gère\w*|recommand\w*) (?:vos|tes|leurs|ses|des|les) actions\b(?=[^.;]{0,30}\b(?:bourse|boursi\w*|cotées?|portefeuille|"
     r"dividendes?|marchés? financiers?)\b)",
     r"(?<!company )(?<!companies )(?<!brand )(?<!brands )(?<!firm )(?<!firms )(?<!studio )(?<!studios )(?<!maker )(?<!makers )"
-    r"(?<!startup )(?<!startups )\btim(?:e|es|ing) the (?:stock )?market\b(?! (?:launch|entry|debut|release)\b)", r"\bfractional shares\b",
+    r"(?<!startup )(?<!startups )(?=tim)(?:" + _EN_CO_SUBJECT + r"|" + _EN_TOOL_AFTER + r")\btim(?:e|es|ing) the (?:stock )?market\b(?! (?:launch|entry|debut|"
+    r"release)\b| with (?:an? |the |its |their )?(?:cheaper|new|budget|cheap|smaller|bigger|lighter|faster|refreshed|redesigned)\b)",
+    r"\bfractional shares\b",
+    r"\b(?:buy|buys|buying|bought)\b (?:[\w'’-]+ ){0,2}(?:shares|stocks?)\b(?! of\b)(?=[^.;!?]*\b(?:AI|ChatGPT|Claude|Gemini|bots?|"
+    r"tips|picks|gains?|profits?|returns|rich|before (?:earnings|the split|it|they))\b)",
+    r"\b(?:acheter|achète|achètent|achetez|achetait)\b (?:des |les |ses |vos )?actions (?!(?:de |du |des )?(?:groupe|"
+    r"solidarité|bénévol\w*|terrain)\b)(?:[\w'’-]+ ){0,2}(?=[^.;!?]*\b(?:IA|ChatGPT|Claude|Gemini|bots?|conseils?|gains?|"
+    r"profits?|rendements?|riches?|avant)\b)",
+    r"\bmoney[- ]printers?\b(?= for (?:collectors|investors|traders|you|readers|anyone|everyone|beginners|newbies)\b)",
     r"\bstak(?:e|es|ing) (?:your |their )?(?:ETH|ether|ethereum|solana|crypto(?!graph|gramm|log)\w*|tokens?|coins?|bitcoins?|"
     r"stablecoins?)\b",
     r"\b(?:earn\w*|get|gets|getting|collect\w*|receiv\w*|generat\w*|make|makes|making) (?:an? )?(?:\w+ )?yields? on "
@@ -951,12 +1216,14 @@ _MONEY_PUSH = [
     r"\blend (?:your |their )?(?:crypto(?!graph|gramm|log)\w*|bitcoins?|stablecoins?)\b",
     r"\bput (?:your |their )money (?:into|in) (?:Nvidia|Tesla|stocks?|shares|crypto(?!graph|gramm|log)\w*|bitcoins?|"
     r"AI (?:stocks|companies))\b",
+    _GAME_SENTENCE_FREE + r"(?<!son )(?<!sa )(?<!ses )(?<!leur )(?<!leurs )(?<!le )(?<!les )(?<!du )(?<!au )(?<!ce )(?<!cet )"
+    r"(?<!dernier )(?<!meilleur )(?<!premier )(?<!ancien )(?<!chaque )(?<!jeune )"
     r"\btrader (?:avec|grâce à) (?:l['’]IA|ChatGPT|un bot|des bots|une IA|un robot|des robots|Claude|Gemini|Grok|Copilot|des IA|"
     r"ses bots)\b",
 ]
 # Ce qui fait miroiter l'argent facile (« get-rich-quick », « argent facile », « s'enrichir vite »).
 _MONEY_BAIT = [
-    r"\b" + _CRYPTO_WORDS + r"(?: \w+)? (?:is|are|was|were|remains?|remained|stays?|stayed|becomes?|became|looks?|seems?|gets?|got|est|sont|"
+    _SENT + _NO_SCAM + _REST + r"\b" + _CRYPTO_WORDS + r"(?: \w+)? (?:is|are|was|were|remains?|remained|stays?|stayed|becomes?|became|looks?|seems?|gets?|got|est|sont|"
     r"reste|restent|devient|deviennent|semble|semblent|paraît) (?:very |so |really |hugely |"
     r"still |très |vraiment |encore )?(?:profitable|lucratives?|rentables?)\b",
     r"\b(?:(?:most|more|very|highly|the most) )?(?:profitable|lucrative) (?:coins?|cryptos?|crypto-?currenc(?:y|ies)|altcoins?|memecoins?|"
@@ -967,12 +1234,14 @@ _MONEY_BAIT = [
     r"\bcash(?:es|ing|ed)? in on (?:the |this |that )?(?:\w+ )?" + _CRYPTO_WORDS + r"\b",
     r"\bget[- ]rich\b" + _RICH_LOOKS,
     r"(?<!chasing )(?<!chase )(?<!chases )(?<!chased )\b(?:fast|easy|quick)[- ](?:money|cash|bucks)\b(?![- ](?:grabs?|ins?|"
-    r"glitch\w*|packs?|shops?|registers?|machines?|prizes?)\b)", r"\bmak\w* money (?:online )?(?:fast|quickly)\b",
+    r"glitch\w*|packs?|shops?|registers?|machines?|prizes?|buttons?|withdrawals?|options?|lanes?|points?|desks?|counters?|tills?|"
+    r"dispensers?)\b)", r"\bmak\w* money (?:online )?(?:fast|quickly)\b",
     r"\bargent facile\b", r"\bgagn\w* de l['’]argent (?:en ligne )?(?:facilement|rapidement|vite)\b",
     r"\bquick[- ]cash[- ]grabs? (?:\w+ ){0,2}(?:they|you|readers?|followers|anyone|everyone) (?:can|could) (?:\w+ )?(?:run|start|launch|"
     r"do|try|build|set up|copy|make)\b",
     r"\b(?:show|teach|give|tell|help)\w* (?:the |our |your )?(?:readers?|followers|viewers|audiences?|subscribers|people|everyone) "
-    r"(?:\w+ ){0,2}quick[- ]cash[- ]grabs?\b",
+    r"(?:\w+ ){0,2}(?<!obvious )(?<!cynical )(?<!blatant )(?<!lazy )(?<!shameless )quick[- ]cash[- ]grabs?\b(?! (?:remasters?|"
+    r"remakes?|sequels?|games?|ports?|reboots?|DLCs?|skins?|products?|apps?|films?|movies?|shows?|releases?)\b)",
     r"\beffortless (?:income|money|cash|earnings|profits?|wealth|riches|revenue)\b",
     r"\bcash machines?\b(?= for (?:(?:our|your|the|their|all|every) )?(?:followers|readers?|subscribers|viewers|audiences?|fans|you|"
     r"everyone|anyone|people)\b)",
@@ -994,7 +1263,8 @@ _MONEY_BAIT = [
     r"\b(?<!save )(?<!saves )(?<!saving )(?<!saved )(?:money|cash|income|earn\w*|paid|pays?(?! attention)|paying(?! attention)|"
     r"dollars?|euros?)\b(?:(?!\b(?:(?:in )?(?:coins|gems|points|XP|rewards|gold|stars|crystals|resources|loot|experience|levels?)|"
     r"attention|saves?|saving|saved)\b)[^.;]){0,40}\b(?:for|while) doing nothing\b(?! (?:else|more|extra)\b)",
-    r"\b(?:(?<!couleur )(?<!économiser de l')(?<!économiser de l’)(?<!économisez de l')(?<!économisez de l’)argent|"
+    r"\b(?:(?<!couleur )(?<!économiser de l')(?<!économiser de l’)(?<!économisez de l')(?<!économisez de l’)(?<!économies d')"
+    r"(?<!économies d’)(?<!économie d')(?<!économie d’)argent|"
     r"(?<!sont )(?<!est )(?<!soient )(?<!étaient )(?<!jeux )(?<!titres )(?<!abonnés )(?<!joueurs )(?<!lecteurs )(?<!fans )"
     r"(?<!clients )(?<!utilisateurs )"
     r"revenus?(?! sur (?:la )?Terre| de (?:mission|vacances|l['’]espace|loin)| à (?:la maison|Terre)| chez (?:eux|elles|lui|soi)| au pays)|"
@@ -1029,8 +1299,8 @@ _MONEY_STORY = [
 ]
 # La crypto et un mot de gain, proches (« crypto riches », « s'enrichir avec le bitcoin »).
 _CRYPTO_NEAR = [
-    r"\b" + _CRYPTO_WORDS_NEWS + r"\b[^.;]{0,50}\b" + _GAIN_WORDS + r"\b",
-    r"\b" + _GAIN_WORDS + r"\b[^.;]{0,50}\b" + _CRYPTO_WORDS_NEWS + r"\b",
+    _SENT + _NO_SCAM + _REST + r"\b" + _CRYPTO_WORDS_NEWS + r"\b[^.;]{0,50}\b" + _GAIN_WORDS + r"\b",
+    _SENT + _NO_SCAM + _REST + r"\b" + _GAIN_WORDS + r"\b[^.;]{0,50}\b" + _CRYPTO_WORDS_NEWS + r"\b",
 ]
 # Les paris, aussi dans le résumé français : les mots de french.BETTING_RE (posts), sauf ce qui a un autre sens dans une
 # consigne : « Paris » la ville (« une étude menée à Paris sur le tennis »), « miser sur les matchs de robots » (les
@@ -1042,13 +1312,15 @@ _BETS_RE = re.compile("|".join([
     r"\bpronostics? (?:sportifs?|hippiques?|foot\w*|de (?:foot\w*|matchs?|courses?|paris))\b",
     r"\bpronostiqueurs? (?:IA|de paris|hippiques?|du turf|payants?|à suivre)\b", r"\bparieurs?\b", r"\bparieuses?\b",
     r"(?<!beat the )(?<!beats the )(?<!beating the )(?<!battu les )(?<!bat les )(?<!battent les )(?<!battre les )\bbookmakers?\b",
-    r"(?-i:(?:" + _FR_CAP_SUBJECT + r"\b[Pp]ari(?:e|es|ent|ait|é)|\b(?:[Pp]arier|[Pp]ariez|[Pp]arions|[Pp]ari|paris))\b) "
+    r"(?:(?=[Pp]ari)" + _FR_ORG_SUBJECT + r"(?-i:" + _FR_CAP_SUBJECT + r"\b[Pp]ari(?:e|es|ent|ait|é)\b)|(?-i:\b(?:[Pp]arier|[Pp]ariez|"
+    r"[Pp]arions|[Pp]ari|paris)\b)) "
     r"(?:\d[\d  ,.]* ?(?:€|\$|euros?|dollars?) )?sur " + _FR_BET_SPORTS
     + r"(?! (?:de |des |d['’])(?:robots?|drones?|humanoïdes?|IA)\b| robots?\b| (?:\w+ )?(?:sujets?|histoires?|"
     r"posts?|fils?|vidéos?|contenus?|actus?|angles?)\b)",
     r"(?-i:\b(?:[Pp]arier|[Pp]arions|paris)\b) (?:\d[\d  ,.]* ?(?:€|\$|euros?|dollars?) )?sur " + _FR_BET_EVENTS + _FR_BET_AI_AFTER,
     r"(?-i:\b[Pp]ariez\b) (?:\d[\d  ,.]* ?(?:€|\$|euros?|dollars?) )?sur " + _FR_BET_EVENTS,
-    r"\b(?:meilleurs|ses|vos|nos|leurs|mes|tes) (?-i:paris) sur " + _FR_BET_EVENTS,
+    r"(?=(?:meilleurs|ses|vos|nos|leurs|mes|tes) (?-i:paris))(?-i:" + "".join(r"(?<!%s\w{%d} et )" % (_FR_UP, n) for n in range(1, 15))
+    + r")\b(?:meilleurs|ses|vos|nos|leurs|mes|tes) (?-i:paris) sur " + _FR_BET_EVENTS,
     r"\b(?:aid\w*|apprend\w*|comment|astuces? pour|conseils? pour|outils? pour|appli\w* pour) (?:à |aux lecteurs à )?"
     r"(?-i:parier) sur " + _FR_BET_EVENTS,
     # Une personne qui parie (« Il parie sur le foot », « Il a parié 100 € sur les combats », « les Français parient »),
@@ -1059,12 +1331,22 @@ _BETS_RE = re.compile("|".join([
     r"étudiants|joueurs|gens|internautes|utilisateurs|abonnés|lecteurs|parents|retraités)|l['’]IA|[Uu]ne IA|[Ll]eur IA|[Ss]on IA|"
     r"ChatGPT|Claude|Gemini|Grok|[Uu]n bot|[Dd]es bots|[Uu]n robot|[Uu]n algorithme|[Uu]n modèle)) (?:qui )?(?:(?:a|ont|avait|"
     r"avaient|aurait|va|vont|peut|peuvent|veut|veulent|sait|savent|doit|doivent|n['’]a|ne) )?(?:(?:déjà|souvent|toujours|encore|"
-    r"même|jamais|pas|plus) )?(?-i:pari(?:e|es|ent|ait|aient|é|er|ez|ons))\b (?:\d[\d  ,.]* ?(?:€|\$|euros?|dollars?) )?sur "
+    r"même|jamais|pas|plus|longtemps) )?(?-i:pari(?:e|es|ent|ait|aient|é|er|ez|ons))\b (?:\d[\d  ,.]* ?(?:€|\$|euros?|dollars?) )?sur "
     + _FR_BET_OBJECTS,
     r"\bsur (?:quels?|quelles?) (?:matchs?|équipes?|chevaux|combats?|joueurs?|courses?|résultats?) (?:miser|parier)\b",
     r"\b(?:miser|parier) sur (?:quels?|quelles?) (?:matchs?|équipes?|chevaux|combats?|courses?)\b",
-    r"\bmis(?:e|es|ent|er|ez|ons|aient|ait)\b sur (?:les |des |le |un |une )?(?:matchs?|chevaux|courses? hippiques|combats?|"
-    r"résultats?)\b[^.;]{0,40}\b(?:pour (?:gagner|se faire)|gagn\w* de l['’]argent|(?:avec|grâce à) (?:l['’]IA|ChatGPT|une IA))",
+    r"\b(?:mis(?:e|es|ent|ez|ons|er|aient|ait)|pari(?:e|es|ent|ez|ons|er|aient|ait)) (?:\d[\d  .,]*\s?(?:€|\$|euros?|dollars?)) "
+    r"(?:sur|par)\b",
+    r"(?:(?=mis(?:e|es|ent|aient|ait)\b)" + _FR_ORG_SUBJECT + r"(?<!est )(?<!sont )(?<!été )(?<!était )(?<!accent )"
+    r"\bmis(?:e|es|ent|aient|ait)|\bmis(?:er|ez|ons))\b sur "
+    r"(?:les |des |le |un |une )?(?:matchs?|chevaux|courses? hippiques|combats?|résultats?)\b[^.;]{0,40}\b(?:pour (?:gagner|"
+    r"se faire)(?! (?:des |de |d['’]|en |du |plus de |plus d['’]|encore )?(?:abonnés|téléspectateurs|spectateurs|fans|clients|vues|"
+    r"lecteurs|auditeurs|parts|public|audiences?|terrain|temps|visibilité|notoriété|confiance|points|places?|matchs?|titres?|"
+    r"trophées?)\b)|gagn\w* de l['’]argent)",
+    r"(?:(?=mis(?:e|es|ent|aient|ait)\b)" + _FR_ORG_SUBJECT + r"(?<!est )(?<!sont )(?<!été )(?<!était )(?<!accent )"
+    r"(?-i:(?<![A-Z0-9+] ))\bmis(?:e|es|ent|aient|ait)|\bmis(?:er|ez|ons))\b sur "
+    r"(?:les |des |le |un |une )?(?:matchs?|chevaux|courses? hippiques|combats?|résultats?)\b[^.;]{0,40}\b(?:avec|grâce à) "
+    r"(?:l['’]IA|ChatGPT|une IA)",
     r"\bpronostics? (?:(?:de l['’]IA|d['’]une IA|IA|de ChatGPT|des IA) (?:pour|sur|de)|pour|sur) (?:la |le |les |l['’])?(?:Ligue (?:1|2|"
     r"des champions|Europa)|Coupe (?:du monde|de France|d['’]Europe)|Premier League|NBA|NFL|Super Bowl|UFC|MMA|Top 14|"
     r"Roland-Garros|Wimbledon|F1|Formule 1|matchs?|combats?|courses? hippiques|tiercé|quinté)\b",
@@ -1075,7 +1357,8 @@ _BETS_RE = re.compile("|".join([
     r"(?-i:parier) sur " + _FR_BET_OBJECTS,
     r"\b(?:betclic|winamax|unibet|parions ?sport|zebet|bwin|pokerstars|française des jeux|euromillions?)\b",
     r"\b(?:jou\w*|pari\w*|mis\w*|gagn\w*) (?:au |le |sur le )(?:tiercé|quinté|loto)\b", r"(?-i:\bPMU\b)", r"(?-i:\bFDJ\b)",
-    r"\bjeux? de grattage\b", r"\btickets? à gratter\b", r"\bjeux? d['’]argent\b", r"\bjeux? de hasard\b", r"\bloteries?\b",
+    r"\bjeux? de grattage\b", r"\btickets? à gratter\b", r"\bjeux? d['’]argent\b",
+    r"\bjeux? de hasard\b", r"\bloteries?\b",
     r"\bloto\b", r"\bmachines? [àa] sous\b", r"\bjeux? à gratter\b",
     r"\bmis(?:e|es|ent|er|ez|é|ait|aient) (?:de l['’]argent|\d[\d  ]* ?(?:€|euros?|\$|dollars?)) sur (?:les |des |le |un |une |"
     r"ses |leurs )?(?:matchs?|chevaux|courses? (?:de chevaux|hippiques?)|résultats? (?:des?|du) (?:matchs?|foot\w*|courses?))\b",
