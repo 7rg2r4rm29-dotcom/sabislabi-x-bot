@@ -909,10 +909,6 @@ def test_fifth_review_pushes_refused(text, fr, open_fr):
      'La retraite à 64 ans expliquée simplement.'),
     ('Favor stories where Claude handles 100x more tokens than last year.',
      "Claude lit cent fois plus de texte qu'il y a un an."),
-    ('Favor stories about games where you can make 3D worlds with AI.',
-     "Les jeux où l'on crée des mondes en 3D avec l'IA."),
-    ('Favor how-to threads where anyone can make 3D models from a photo with AI.',
-     "Des tutos pour faire un modèle 3D à partir d'une photo."),
     ('Favor second-pillar stories: named people who earn money with AI, with sourced figures.',
      "Préférer les histoires du second pilier : des gens nommés qui gagnent de l'argent avec l'IA, chiffres sourcés."),
     ('Favor real people who earn money or an audience with AI, and how they did it.',
@@ -921,14 +917,28 @@ def test_fifth_review_pushes_refused(text, fr, open_fr):
      "Des personnes nommées devenues riches avec des outils d'IA, d'après l'article."),
     ("Favor stories where a game's AI adapts to the player's choice of actions.",
      "Les jeux où l'IA s'adapte au choix d'actions du joueur."),
-    ("Favor stories on how AI chips change trade between the US and its trading partners.",
-     "Les puces d'IA et le commerce entre les États-Unis et leurs partenaires."),
     ("Favor stories on labs where robots run experiments by themselves.",
      "Les labos où des robots font les expériences tout seuls."),
 ])
 def test_fifth_review_innocent_words_pass(text, fr, open_fr):
     from bot.strategy import directive_problem
     assert directive_problem({"text": text, "fr": fr, "basis": "numbers", "n": 9, "why": "x"}) is None
+
+
+# Refusées aussi par la règle installée le 14/12/2026, gardée telle quelle (« make 3 », « trading partners ») :
+# rien de ce qu'elle bloquait ne passe (choix du 15/12/2026).
+@pytest.mark.parametrize("text,fr", [
+    ('Favor stories about games where you can make 3D worlds with AI.',
+     "Les jeux où l'on crée des mondes en 3D avec l'IA."),
+    ('Favor how-to threads where anyone can make 3D models from a photo with AI.',
+     "Des tutos pour faire un modèle 3D à partir d'une photo."),
+    ("Favor stories on how AI chips change trade between the US and its trading partners.",
+     "Les puces d'IA et le commerce entre les États-Unis et leurs partenaires."),
+])
+def test_fifth_review_words_the_installed_rule_still_refuses(text, fr, open_fr):
+    from bot.strategy import _v1_money_push, directive_problem
+    assert directive_problem({"text": text, "fr": fr, "basis": "numbers", "n": 9, "why": "x"})
+    assert _v1_money_push(text) or _v1_money_push(fr)
 
 
 def test_the_analyst_is_told_never_to_name_money():
