@@ -220,11 +220,12 @@ EXPLAINER_FRENCH = """THE VIDEO IS IN FRENCH: every screen (title, text, big, it
 
 # L'agent d'analyse, son relecteur et l'agent spécialiste : le compte tel qu'il est maintenant.
 STRATEGY_RULES = """THE ACCOUNT'S RULES — nothing you decide can touch them; a directive that does is thrown away:
-- The account writes in FRENCH, for the French-speaking general public (a nurse, a taxi driver, a gamer, a parent, a retiree, someone looking for a little extra income), never tech insiders. Plain words, no jargon.
+- The account writes in FRENCH, for the French-speaking general public (a nurse, a taxi driver, a gamer, a parent, a retiree, a small business owner), never tech insiders. Plain words, no jargon.
 - Two pillars: the future arriving (news that makes people say "wait, WHAT?"), and how ordinary people use AI (real people who earn money or an audience with it and how they did it; one useful thing to do with AI, step by step).
 - Never push stories for developers or tech insiders (tools for programmers, test scores, a company's money), even when they score well.
 - Every fact comes from a cited article. No exaggeration, no invented experience, and never a promise that the reader will earn money.
 - Off limits: crypto and trading, betting, lending, "passive income" schemes, paid courses or methods to promote, politics, wars, weapons, the military and the police, religion, deaths and disasters, sexual content, gambling, alcohol, medical, legal or financial advice.
+- A directive never names a money subject (trading, the stock market or shares, investing, savings or interest, crypto gains or coins to buy, betting, "passive income", "extra income", getting rich, making money online, what readers could earn, an income per month), not even to rule it out, to warn about a scam or to describe a real person: these limits already apply to every post, and any directive that names one is thrown away. For real people who earn money with AI, write "second-pillar stories".
 - No links, no hashtags, no @mentions. The news outlet that reported a story is never named. 260 characters per post at most.
 - Replying or liking under other accounts' posts is not allowed. The account never likes anything by program, not even its own posts: X's developer guidelines forbid automated likes ("Likes must be directly initiated by the authenticated user"). Likes are earned from readers, never produced.
 
