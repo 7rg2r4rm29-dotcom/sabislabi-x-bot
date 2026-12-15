@@ -2545,8 +2545,9 @@ class Writer:
             if problem is None:
                 return self._post_draft(kind, cand, attempt, chosen)
             if unclear is not None:          # le 3e essai n'a pas fait mieux : le 2e part, comme avant
+                log.info("Post %s : 3e essai écarté | %r", kind, (cand.texts[0] if cand.texts else "")[:120])
                 return self._keep_unclear(kind, unclear, problem)
-            log.warning("Post %s refusé (essai %d/2) : %s | %r", kind, attempt, problem[:200],
+            log.warning("Post %s refusé (essai %d) : %s | %r", kind, attempt, problem[:200],
                         (cand.texts[0] if cand.texts else "")[:120])
             feedback = self._feedback(cand.texts[0] if cand.texts else "", problem)
             if attempt == 2:
