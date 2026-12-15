@@ -881,7 +881,12 @@ propriétaire. Détails techniques : `DESIGN.md`. Mode d'emploi côté propriét
     - les consignes du choix des histoires sont 14 % plus longues (0,10 à 0,25 $ de plus par jour) ; la
       liste de la semaine et les réponses passées montrées au rédacteur contiennent encore de l'anglais
       (disparaît d'ici le 15/12, et au fil des réponses).
-  - **Premier post de la nouvelle version** : à regarder à la prochaine session.
+  - **Premier post de la nouvelle version** : la vidéo explicative de 14 h 33 le 15/12 (rédigée à 13 h 05
+    par la version d'avant, publiée par la nouvelle avec sa vidéo de 2,8 Mo, sans erreur) : « Vous décrivez
+    un petit outil, et Claude le pose sur l'écran d'accueil de votre téléphone. Notes de réunion, compte à
+    rebours, scores… En test, pour les abonnés payants. Vous feriez quoi ? ». Seuls avertissements du
+    journal depuis l'installation : les flux Euronews (406, déjà connu) et The Robot Report (403 à chaque
+    relevé depuis le 15/12 : le site refuse les robots ; jamais forcé, à retirer s'il ne revient pas).
 
 - **Le compte passe en français, avec les threads « formation » — installé le 08/12/2026 à 11 h 41**
   (demande du propriétaire du 03/12/2026 : « ça ne marche pas, on va faire le compte en français, on part
