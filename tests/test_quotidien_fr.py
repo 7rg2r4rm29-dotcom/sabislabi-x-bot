@@ -167,9 +167,11 @@ def test_a_day_without_budget_does_not_cost_the_next_one(fr, state):
     from bot.x_api import XError
 
     class X:
-        pauvre = True
+        pauvre, muet = True, True
 
         def user_ids(self, handles):
+            if self.muet:
+                raise XError("network", "pas de réseau")
             return {h: f"id-{h}" for h in handles}
 
         def user_posts(self, uid, max_results=10, optional=False):
@@ -181,6 +183,8 @@ def test_a_day_without_budget_does_not_cost_the_next_one(fr, state):
     fr.market_watch_enabled, fr.market_accounts = True, ["CerfiaFR"]
     x = X()
     tw = trends.TrendWatch(fr, state, http_get=lambda url, accept: (404, ""), x=x)
+    tw.refresh_market()
+    x.muet = False
     tw.refresh_market()
     assert "@CerfiaFR" not in (tw.block() or "")
     x.pauvre = False

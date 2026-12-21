@@ -431,6 +431,7 @@ class TrendWatch:
                 ids.update({h.lower(): found.get(h.lower(), "") for h in missing})
             except Exception as e:  # noqa: BLE001
                 log.info("Veille : comptes introuvables (%s)", getattr(e, "kind", type(e).__name__))
+                m.pop("handles", None)              # la recherche a échoué : nouvel essai à la prochaine rédaction
         rows = {str(r.get("id")): r for r in (m.get("rows") or []) if isinstance(r, dict) and r.get("id")}
         read = 0
         for h in handles:
