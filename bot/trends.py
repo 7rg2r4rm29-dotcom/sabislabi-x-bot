@@ -412,11 +412,15 @@ class TrendWatch:
         m = self._market()
         now = now_local()
         last = parse_iso(m.get("checked_at"))
-        if not force and last is not None and now - last < timedelta(hours=MARKET_EVERY_H):
+        handles = list(self.settings.market_accounts)
+        wanted = sorted(h.lower() for h in handles)
+        # Les comptes suivis ont changé (passage aux grands comptes français) : on n'attend pas demain.
+        if not force and last is not None and now - last < timedelta(hours=MARKET_EVERY_H) \
+                and m.get("handles") == wanted:
             return False
         m["checked_at"] = iso(now)                 # marqué AVANT : jamais deux lectures payantes de suite
+        m["handles"] = wanted
         self.state.flush()
-        handles = list(self.settings.market_accounts)
         ids = {str(k).lower(): str(v) for k, v in (m.get("ids") or {}).items()} if isinstance(m.get("ids"), dict) \
             else {}
         missing = [h for h in handles if h.lower() not in ids]
@@ -447,7 +451,7 @@ class TrendWatch:
                 if row is not None:
                     rows[row["id"]] = row
         limit = now - timedelta(hours=MARKET_KEEP_HOURS)
-        kept = [r for r in rows.values() if (parse_iso(r.get("created_at")) or limit) > limit]
+        kept = [r for r in rows.values() if (parse_iso(r.get("created_at")) or limit) > limit and self._followed(r)]
         kept.sort(key=engagement, reverse=True)
         m["ids"] = ids
         m["rows"] = kept[:MARKET_KEEP]
@@ -457,6 +461,11 @@ class TrendWatch:
         log.info("Veille : %d compte(s) lu(s) sur %d, %d post(s) gardé(s)", read, len(handles), len(m["rows"]))
         return True
 
+    def _followed(self, row: dict) -> bool:
+        """Un post d'un compte suivi aujourd'hui (jamais celui d'un compte retiré de la liste)."""
+        followed = {h.lower() for h in getattr(self.settings, "market_accounts", None) or []}
+        return str(row.get("handle") or "").lower() in followed
+
     def _market_rows(self, now) -> list[dict]:
         m = self._data().get("market")
         if not isinstance(m, dict):
@@ -465,7 +474,7 @@ class TrendWatch:
         if at is None or now - at > timedelta(hours=MARKET_EVERY_H + 12):
             return []
         limit = now - timedelta(hours=MARKET_KEEP_HOURS)
-        rows = [r for r in (m.get("rows") or []) if isinstance(r, dict)
+        rows = [r for r in (m.get("rows") or []) if isinstance(r, dict) and self._followed(r)
                 and (parse_iso(r.get("created_at")) or limit) > limit]
         return sorted(rows, key=engagement, reverse=True)
 

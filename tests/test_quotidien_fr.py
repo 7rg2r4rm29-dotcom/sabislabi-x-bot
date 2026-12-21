@@ -13,7 +13,7 @@ import pytest
 from bot import config, filters, sources, trends
 from bot.models import NewsItem
 from bot.scheduler import Bot
-from bot.utils import now_local
+from bot.utils import iso, now_local
 from tests.test_strategy import FakeWriter, make, proposal
 
 SETTINGS = json.loads((Path(__file__).resolve().parent.parent / "config" / "settings.json").read_text(encoding="utf-8"))
@@ -134,6 +134,33 @@ def test_the_market_is_the_big_french_news_accounts(monkeypatch):
     assert config.load_settings().market_accounts == list(config.MARKET_ACCOUNTS_FR)
     monkeypatch.setenv("POST_LANGUAGE", "en")
     assert config.load_settings().market_accounts == list(config.DEFAULT_MARKET_ACCOUNTS)
+
+
+def test_changing_the_accounts_reads_the_new_ones_once_and_forgets_the_old(fr, state):
+    """À l'installation, l'état garde encore les comptes américains : ils ne passent jamais pour français."""
+    lus = []
+
+    class X:
+        def user_ids(self, handles):
+            return {h: f"id-{h}" for h in handles}
+
+        def user_posts(self, uid, max_results=10, optional=False):
+            lus.append(uid)
+            return [{"id": f"t-{uid}", "text": f"Une nouvelle de {uid}", "created_at": iso(now_local()),
+                     "public_metrics": {"like_count": 900}}], None
+
+    fr.market_watch_enabled, fr.market_accounts = True, ["CerfiaFR", "AlertesInfos"]
+    recent = iso(now_local() - timedelta(hours=2))
+    state.data["trends"] = {"market": {"checked_at": recent, "at": recent, "ids": {"minchoi": "1"}, "rows": [
+        {"id": "9", "handle": "minchoi", "text": "This AI is insane", "created_at": recent, "likes": 99999}]}}
+    tw = trends.TrendWatch(fr, state, http_get=lambda url, accept: (404, ""), x=X())
+    assert "This AI is insane" not in (tw.block() or "")
+    tw.refresh_market()
+    assert sorted(set(lus)) == ["id-AlertesInfos", "id-CerfiaFR"]
+    deja = len(lus)
+    assert tw.refresh_market() is False and len(lus) == deja                      # une lecture payante par jour
+    bloc = tw.block()
+    assert "@CerfiaFR" in bloc and "minchoi" not in bloc
 
 
 def test_the_editor_is_told_whose_reactions_these_are(fr, state):
