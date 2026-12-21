@@ -5,10 +5,12 @@ from __future__ import annotations
 
 import pytest
 
+from bot import consignes_fr as C
 from bot import filters
 from bot import prompts_fr as FR
 from bot import writer as wmod
-from tests.test_writer import FC_OK, items, make_writer, only, thread_flow, thread_resp  # noqa: F401
+from tests.fr_flow import FAITS_OK, actu, choix, fiche, fil, lecteur
+from tests.test_writer import items, make_writer, only, thread_flow, thread_resp  # noqa: F401
 
 MY_POST_FR = ("Un lycéen gagne 12 000 dollars par mois avec une appli faite avec ChatGPT, d'après lui.\n"
               "Voici comment il a fait.")
@@ -92,13 +94,6 @@ class TestCommentReplyMoney:
 # ---------------------------------------------------------------------------
 # Tâche 2 : threads « formation » — ce que le rédacteur doit écrire, le relecteur l'accepte
 # ---------------------------------------------------------------------------
-LESSON_TWEETS = ["Un lycéen a créé une appli avec ChatGPT, depuis sa chambre.\n\nVoici comment, étape par étape.",
-                 "D'abord, il a décrit son idée à ChatGPT, en une phrase.",
-                 "Ensuite, il a demandé à l'IA d'écrire l'appli à sa place.",
-                 "Ce que ça lui a pris : des semaines d'essais, d'après lui.",
-                 "Un premier pas : décrire votre idée à une IA. Vous commenceriez par quoi ?"]
-
-
 class TestLessonThreadFactcheck:
     def test_the_fact_checker_knows_what_a_lesson_may_contain(self):
         fc = wmod.FACTCHECK_PROMPT_FR
@@ -108,18 +103,18 @@ class TestLessonThreadFactcheck:
         assert "what the PERSON did that no item gives" in fc
         assert "LESSON THREADS" not in wmod.FACTCHECK_PROMPT            # le compte anglais : inchangé
 
-    def test_the_writer_is_no_longer_asked_for_what_the_article_lacks(self):
-        method = FR.THREAD_ANGLES["method"]
-        assert "never skipped" not in method
-        assert "say only that the figures come from him or her" in method
-        assert "one of the article's own steps" in method
-        assert "never a step of your own" in method
+    def test_the_writer_only_tells_the_steps_of_the_facts_sheet(self):
+        for genre in ("howto", "method"):
+            assert "Seulement les étapes de la fiche" in " ".join(C.GENRES[genre].split())
+        assert "jamais une étape ajoutée" in C.ARGENT and "« d'après lui » ou « d'après elle »" in C.GENRES["method"]
+        assert "donne-les toutes, dans l'ordre" in C.FICHE_LONGUE[0]
 
     @pytest.mark.parametrize("genre,lesson", [("method", True), ("howto", True), ("timely", False)])
-    def test_the_thread_genre_is_in_the_fact_check_message(self, fr, state, items, genre, lesson):
-        w, llm = make_writer(fr, state, thread_flow({genre: thread_resp("timely", tweets=LESSON_TWEETS)}))
+    def test_the_thread_genre_is_in_the_fact_check_message(self, open_fr, state, genre, lesson):
+        w, llm = make_writer(open_fr, state, {"pick-": choix(1), "fiche-": fiche(), "thread-": fil(),
+                                              "lecteur-": lecteur(), "factcheck": FAITS_OK})
         only(w, genre)
-        assert w.draft_thread(items, [], "") is not None
+        assert w.draft_thread([actu(1)], [], "") is not None
         fc = next(c for c in llm.calls if c["label"] == "factcheck")
         assert f"THREAD GENRE: {genre}" in fc["user"]
         assert ("LESSON thread" in fc["user"]) is lesson
@@ -140,31 +135,18 @@ def empty_thread(reason: str = "il vend une formation à 497 dollars") -> dict:
 
 
 class TestCourseSellers:
-    def test_the_rule_is_where_the_article_is_read(self):
-        for prompt in (wmod.SYSTEM_PROMPT_FR, wmod.THREAD_SYSTEM_PROMPT_FR):
-            assert "sells a course, a coaching, a method or the tool" in prompt
-        assert "return no tweets" in FR.THREAD_ANGLES["method"]
-        assert "sells a course, a coaching, a method or the tool" in FR.THREAD_ANGLES["method"]
+    def test_the_fact_checker_flags_a_seller(self):
         fc = wmod.FACTCHECK_PROMPT_FR
         assert "sells a course, a coaching, a method or the tool" in fc
         assert fc.index("DO flag") < fc.index("sells a course")
         assert "sells a course" not in wmod.SYSTEM_PROMPT and "sells a course" not in wmod.FACTCHECK_PROMPT
 
     @pytest.mark.parametrize("genre", ["method", "howto"])
-    def test_an_empty_lesson_thread_stops_at_once(self, fr, state, items, genre):
-        w, llm = make_writer(fr, state, thread_flow({genre: [empty_thread(), empty_thread(), empty_thread()]}))
+    def test_no_lesson_story_costs_one_call(self, fr, state, genre):
+        w, llm = make_writer(fr, state, {"pick-": choix(raison="personne de nommé")})
         only(w, genre)
-        assert w.draft_thread(items, [], "") is None
-        assert llm.labels() == [f"pick-thread-{genre}", f"thread-{genre}"]      # ni relance, ni relecture
-
-    def test_a_story_thread_still_gets_its_retries(self, fr, state, items):
-        """Le 10/12 sur le serveur : un candidat « timely » vide au 1er essai, bon au 3e."""
-        good = thread_resp("timely", tweets=LESSON_TWEETS)
-        w, llm = make_writer(fr, state, thread_flow({"timely": [empty_thread(""), empty_thread(""), good]}))
-        only(w, "timely")
-        d = w.draft_thread(items, [], "")
-        assert d is not None and d.angle == "timely"
-        assert llm.labels() == ["pick-thread-timely", "thread-timely", "thread-timely", "thread-timely", "factcheck"]
+        assert w.draft_thread([actu(1)], [], "") is None
+        assert llm.labels() == [f"pick-thread-{genre}"]                 # ni fiche, ni rédaction, ni relecture
 
     def test_english_story_thread_unchanged(self, settings, state, items):
         w, llm = make_writer(settings, state, thread_flow({"timely": [empty_thread(""), thread_resp("timely")]}))
@@ -196,18 +178,15 @@ class TestFrenchThreadPlan:
         w, _ = make_writer(fr, state)
         assert w.thread_plan([]) == expected
 
-    def test_the_lesson_alternates_on_each_attempt(self, fr, state, clock, items):
+    def test_the_lesson_alternates_on_each_attempt(self, fr, state, clock):
         clock(10, 0, day=TUESDAY)
         fr.thread_candidates = 3
-        answers = {"pick-thread-method": {"picks": [], "reason": "rien de solide"},
-                   "pick-thread-howto": {"picks": [], "reason": "rien de solide"},
-                   "pick-": {"picks": [], "reason": "rien"}}
-        w, llm = make_writer(fr, state, answers)
+        w, llm = make_writer(fr, state, {"pick-": choix(raison="rien de solide")})
         assert w.thread_plan(["timely"])[0] == "method"             # première fois : « method »
-        assert w.draft_thread(items, [], "") is None                # rien publié…
+        assert w.draft_thread([actu(1)], [], "") is None              # rien publié…
         assert state.data["lesson_tried"]["genre"] == "method" and state.data["lesson_tried"]["date"]
         assert w.thread_plan(["timely"])[0] == "howto"              # … mais l'essai compte
-        assert w.draft_thread(items, [], "") is None
+        assert w.draft_thread([actu(1)], [], "") is None
         assert w.thread_plan(["timely"])[0] == "method"
         assert [c for c in llm.labels() if c.startswith("pick-thread-")][:4] == [
             "pick-thread-method", "pick-thread-timely", "pick-thread-future", "pick-thread-howto"]   # rien de publié

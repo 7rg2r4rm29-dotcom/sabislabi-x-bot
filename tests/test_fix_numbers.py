@@ -10,6 +10,7 @@ from bot import filters, french, sources
 from bot import writer as wmod
 from bot.models import NewsItem
 from bot.utils import now_local
+from tests.fr_flow import choix, fiche, flux, lecteur, versions
 from tests.test_writer import FC_OK, explainer_flow, explainer_resp, items, make_writer, scene  # noqa: F401
 
 NB, NNB, THIN = " ", " ", " "
@@ -234,6 +235,12 @@ def test_video_screens_are_never_fused_into_one_number():
     assert "17300" not in french.numbers_to_english(joined) and "17250000" not in french.numbers_to_english(joined)
 
 
+def _video_flow(scripts, **notes) -> dict:
+    """La vidéo du compte en français : choix, fiche, script (autant d'essais que donnés), lecteur, relecteur."""
+    return {"pick-": choix(1), "fiche-": fiche(**notes), "explainer": list(scripts), "lecteur-": lecteur(),
+            "factcheck": dict(FC_OK)}
+
+
 class TestFrenchVideoFigures:
     def test_iphone_17_then_300_hours_is_accepted(self, fr, state):
         story = [NewsItem(id="1", title="A teen built a hit app on his iPhone 17 in 300 hours",
@@ -246,10 +253,10 @@ class TestFrenchVideoFigures:
                     scene("fact", "250 000 dollars gagnés avec son appli, d'après lui.", big="17")],
             ending="Vous essaieriez ?",
             text="Un ado a créé une appli sur son iPhone et dit avoir gagné 250 000 $.")
-        w, llm = make_writer(fr, state, explainer_flow(script))
+        w, llm = make_writer(fr, state, _video_flow([script]))
         d = w.draft_explainer(story, [], "")
-        assert d is not None, w.last_problem
-        assert llm.labels() == ["pick-explainer", "explainer", "factcheck"]
+        assert d is not None, w.redaction.probleme
+        assert llm.labels() == ["pick-explainer", "fiche-explainer", "explainer", "lecteur-explainer", "factcheck"]
 
     def test_a_euro_slip_in_a_video_is_refused(self, fr, state):
         story = [NewsItem(id="1", title="A teen made $250,000 with an AI app", summary="He is 17.",
@@ -259,10 +266,11 @@ class TestFrenchVideoFigures:
             scenes=[scene("fact", "Il a gagné 250 000 euros avec son appli.", big="17 ans"),
                     scene("steps", "Sa méthode", items=["Une idée simple", "Une appli faite avec l'IA"])],
             ending="Vous essaieriez ?", text="Un ado de 17 ans a gagné 250 000 $ avec une appli faite avec l'IA.")
-        w, llm = make_writer(fr, state, explainer_flow(script, script, script))
+        w, llm = make_writer(fr, state, _video_flow([script] * 3))
         assert w.draft_explainer(story, [], "") is None
-        assert "factcheck" not in llm.labels()
-        assert "is not in that currency" in llm.calls[2]["user"]
+        assert "lecteur-explainer" not in llm.labels() and "factcheck" not in llm.labels()
+        reprise = [c for c in llm.calls if c["label"] == "explainer"][1]["user"]
+        assert "n'est pas dans cette monnaie dans les articles : garde la leur, sans convertir" in reprise
 
 
 # ---------------------------------------------------------------------------
@@ -311,15 +319,15 @@ def test_the_currency_message_for_the_writer():
 
 
 def test_a_euro_slip_in_a_post_is_refused_end_to_end(fr, state):
-    from tests.test_writer import flow, post_resp
     story = [NewsItem(id="1", title="A teen made $250,000 with an AI app", summary="He is 17.",
                       url="https://e.com/a", source="X", published=now_local())]
-    bad = post_resp("À 17 ans, il a gagné 250 000 € avec une appli créée grâce à l'IA.\nVous auriez osé ?")
-    good = post_resp("À 17 ans, il a gagné 250 000 $ avec une appli créée grâce à l'IA.\nVous auriez osé ?")
-    w, llm = make_writer(fr, state, flow("news", bad, good))
+    bad = versions("À 17 ans, il a gagné 250 000 € avec une appli créée grâce à l'IA.\nVous auriez osé ?")
+    good = versions("À 17 ans, il a gagné 250 000 $ avec une appli créée grâce à l'IA.\nVous auriez osé ?")
+    w, llm = make_writer(fr, state, flux("news", bad, good, factcheck=dict(FC_OK)))
     d = w.draft_post("news", story, [], "")
     assert d is not None and "250 000 $" in d.texts[0]
-    assert "the amount 250 000 € is not in that currency" in llm.calls[2]["user"]
+    reprise = [c for c in llm.calls if c["label"] == "post-news"][1]["user"]
+    assert "le montant 250 000 €" in reprise and "garde la leur, sans convertir" in reprise
 
 
 # ---------------------------------------------------------------------------
@@ -381,9 +389,9 @@ def test_the_reviewer_sees_the_label_apart_from_the_sentence(fr, state):
         scenes=[scene("fact", "Anis Ayari a codé son appli tout seul.", big="13 jours"),
                 scene("steps", "Sa méthode", items=["16 lignes d'instructions", "Un employé l'a aidé"])],
         ending="Vous essaieriez ?", text="Une appli faite seul, en deux semaines à peine : voici comment il s'y est pris.")
-    w, llm = make_writer(fr, state, explainer_flow(script))
-    assert w.draft_explainer(story, [], "") is not None, w.last_problem
-    fc = llm.calls[2]["user"]
+    w, llm = make_writer(fr, state, _video_flow([script]))
+    assert w.draft_explainer(story, [], "") is not None, w.redaction.probleme
+    fc = next(c for c in llm.calls if c["label"] == "factcheck")["user"]
     assert "13 jours — Anis Ayari a codé son appli tout seul." in fc
     assert "Sa méthode\n- 16 lignes d'instructions\n- Un employé l'a aidé" in fc
     assert "13 jours Anis" not in fc and "16 lignes d'instructions Un" not in fc

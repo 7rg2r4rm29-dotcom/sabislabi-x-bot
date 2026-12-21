@@ -263,10 +263,11 @@ class TestShippedConfig:
             assert isinstance(f, dict)
             assert str(f.get("name") or "").strip(), f
             assert str(f.get("url") or "").startswith("https://"), f
-            assert f.get("filter") in (None, "ai", "tech"), f
+            assert f.get("filter") in (None, "ai", "tech", "quotidien"), f
             assert isinstance(f.get("weight"), int) and 1 <= f["weight"] <= 3, f
             assert isinstance(f.get("official", False), bool), f
-            assert set(f) <= {"name", "url", "weight", "filter", "official"}, f
+            assert f.get("lang") in (None, "fr"), f
+            assert set(f) <= {"name", "url", "weight", "filter", "official", "lang"}, f
             urls.append(f["url"].rstrip("/").lower())
         assert len(urls) == len(set(urls)), "flux en double"
         from bot import sources

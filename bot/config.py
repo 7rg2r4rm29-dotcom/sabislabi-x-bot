@@ -25,7 +25,8 @@ log = logging.getLogger("xbot.config")
 
 POST_KINDS = ("gm", "tip", "news")
 
-# Créneaux par défaut (heure de Paris), calés sur l'audience anglophone mondiale
+# Créneaux par défaut (heure de Paris) du compte ANGLAIS, calés sur l'audience anglophone mondiale
+# (ceux du compte en français, posés sur le serveur par deploy/migrate_env_v2.sh : 12 h 30, 18 h et 21 h)
 # et sur l'algorithme X (xai-org/x-algorithm, oct. 2026) : chaque post a sa
 # chance « cold start » pendant ~2 h, et le 2e/3e post qu'une même personne voit
 # de toi dans la journée ne compte plus qu'à ×0,625 / ×0,44. Donc deux posts
@@ -42,7 +43,8 @@ DEFAULT_EXPLAINER_SLOTS = ""
 # lus une fois par jour (lectures payantes : coupée par défaut, allumée sur le serveur).
 DEFAULT_MARKET_ACCOUNTS = ("minchoi", "rowancheung", "kimmonismus", "Rainmaker1973", "TheHumanoidHub")
 # Compte en français : les grands comptes d'actu que lisent les Français (relevé du 21/12/2026 par l'API :
-# des milliers de « j'aime » par post, quand Numerama, Frandroid ou TF1 Info en font moins de cinq).
+# des milliers de « j'aime » par post, quand ceux de Numerama, Frandroid ou TF1 Info en ont presque tous
+# moins de cinq).
 MARKET_ACCOUNTS_FR = ("AlertesInfos", "CerfiaFR", "Mediavenir", "HugoDecrypte")
 DEFAULT_LEADS = {"gm": 660, "tip": 150, "news": 120, "thread": 240, "explainer": 240}
 # Vidéo explicative : script, photo, fabrication de la vidéo (quelques minutes sur le serveur).

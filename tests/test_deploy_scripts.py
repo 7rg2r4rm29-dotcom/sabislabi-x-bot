@@ -125,7 +125,7 @@ def test_migrate_adds_v2_settings_without_overwriting(tmp_path):
     assert "CLAUDE_BUDGET_MONTHLY_USD=35" in res.stdout      # affiché avec les réglages non secrets
     # 19/11/2026 : la qualité avant le nombre (versions, réflexion, actu chaude regardée plus souvent)
     quality = {"POST_VERSIONS=3", "LLM_EFFORT_POST=high", "REACTIVE_MAX_CHECKS_PER_DAY=30",
-               "REACTIVE_CHECK_EVERY_MINUTES=15", "REACTIVE_SLOT_GAP_MINUTES=10"}
+               "REACTIVE_CHECK_EVERY_MINUTES=30", "REACTIVE_SLOT_GAP_MINUTES=60"}
     assert quality <= set(lines)
     assert all(q in res.stdout for q in quality)
     # 08/12/2026 : le compte en français, sujets ouverts (sauf la liste du propriétaire)
@@ -650,8 +650,8 @@ def test_migrate_upgrades_untouched_old_defaults_only(tmp_path):
     assert "REACTIVE_MAX_PER_DAY=1" in lines                 # ancienne valeur par défaut -> nouvelle
     assert "REACTIVE_CHECK_EVERY_MINUTES=45" in lines        # réglée à la main : gardée
     assert "POST_VERSIONS=3" in lines and "LLM_EFFORT_POST=high" in lines      # absents : ajoutés
-    assert "REACTIVE_WINDOW=12:00-23:30" in lines
-    assert "THREAD_SLOTS=tue@14:30,sun@16:00" in lines
+    assert "REACTIVE_WINDOW=07:30-22:30" in lines             # jusqu'aux heures de la France
+    assert "THREAD_SLOTS=tue@12:30,sun@11:00" in lines
     assert "mis à jour" in res.stdout
     assert stat.S_IMODE(env.stat().st_mode) == 0o600
     # Relancé : plus rien à changer (idempotent).
@@ -662,13 +662,14 @@ def test_migrate_upgrades_untouched_old_defaults_only(tmp_path):
 
 
 @pytest.mark.parametrize("before, after", [
-    ("REACTIVE_CHECK_EVERY_MINUTES=30", "REACTIVE_CHECK_EVERY_MINUTES=15"),      # ancien défaut -> 15 min
-    ('REACTIVE_CHECK_EVERY_MINUTES="30"', "REACTIVE_CHECK_EVERY_MINUTES=15"),
-    ("REACTIVE_CHECK_EVERY_MINUTES=150", "REACTIVE_CHECK_EVERY_MINUTES=15"),
-    ("REACTIVE_CHECK_EVERY_MINUTES=20", "REACTIVE_CHECK_EVERY_MINUTES=15"),
+    ("REACTIVE_CHECK_EVERY_MINUTES=15", "REACTIVE_CHECK_EVERY_MINUTES=30"),      # valeur du 19/11 -> 30 min
+    ('REACTIVE_CHECK_EVERY_MINUTES="15"', "REACTIVE_CHECK_EVERY_MINUTES=30"),
+    ("REACTIVE_CHECK_EVERY_MINUTES=30", "REACTIVE_CHECK_EVERY_MINUTES=30"),
+    ("REACTIVE_CHECK_EVERY_MINUTES=150", "REACTIVE_CHECK_EVERY_MINUTES=30"),
+    ("REACTIVE_CHECK_EVERY_MINUTES=20", "REACTIVE_CHECK_EVERY_MINUTES=30"),
     ("REACTIVE_CHECK_EVERY_MINUTES=25", "REACTIVE_CHECK_EVERY_MINUTES=25"),      # réglé à la main : gardé
 ])
-def test_migrate_checks_breaking_news_more_often(tmp_path, before, after):
+def test_migrate_sets_how_often_breaking_news_is_checked(tmp_path, before, after):
     app = tmp_path / "app"
     (app / "config").mkdir(parents=True)
     (app / "config" / ".env").write_text(before + "\nPOST_VERSIONS=1\nREACTIVE_MAX_CHECKS_PER_DAY=12\n"
@@ -679,7 +680,7 @@ def test_migrate_checks_breaking_news_more_often(tmp_path, before, after):
     # Ce que le propriétaire a réglé lui-même n'est jamais écrasé.
     assert "POST_VERSIONS=1" in lines and "REACTIVE_MAX_CHECKS_PER_DAY=12" in lines
     assert "POST_VERSIONS=3" not in lines and "LLM_EFFORT_POST=high" in lines
-    assert "REACTIVE_SLOT_GAP_MINUTES=45" in lines and "REACTIVE_SLOT_GAP_MINUTES=10" not in lines
+    assert "REACTIVE_SLOT_GAP_MINUTES=45" in lines and "REACTIVE_SLOT_GAP_MINUTES=60" not in lines
 
 
 def test_migrate_drops_gm_from_untouched_schedule(tmp_path):
@@ -687,12 +688,53 @@ def test_migrate_drops_gm_from_untouched_schedule(tmp_path):
     (app / "config").mkdir(parents=True)
     (app / "config" / ".env").write_text('POST_SLOTS="gm@08:30,tip@14:00,news@18:30"\n')
     assert run(DEPLOY / "migrate_env_v2.sh", env={"XBOT_APP_DIR": str(app)}).returncode == 0
-    assert "POST_SLOTS=tip@14:30,news@19:00" in env_lines(app)
+    assert "POST_SLOTS=tip@12:30,news@18:00" in env_lines(app)
     # Le planning « trois posts d'actu par jour » d'octobre passe aussi au nouveau rythme.
     (app / "config" / ".env").write_text("POST_SLOTS=news@08:30,tip@14:00,news@18:30\nREACTIVE_WINDOW=08:00-01:00\n")
     assert run(DEPLOY / "migrate_env_v2.sh", env={"XBOT_APP_DIR": str(app)}).returncode == 0
-    assert "POST_SLOTS=tip@14:30,news@19:00" in env_lines(app)
-    assert "REACTIVE_WINDOW=12:00-23:30" in env_lines(app)
+    assert "POST_SLOTS=tip@12:30,news@18:00" in env_lines(app)
+    assert "REACTIVE_WINDOW=07:30-22:30" in env_lines(app)
     (app / "config" / ".env").write_text("POST_SLOTS=gm@07:00,tip@12:00\n")      # réglé à la main : gardé
     assert run(DEPLOY / "migrate_env_v2.sh", env={"XBOT_APP_DIR": str(app)}).returncode == 0
     assert "POST_SLOTS=gm@07:00,tip@12:00" in env_lines(app)
+
+
+SERVER_ENV = ("POST_SLOTS=tip@14:30,news@19:00,news@23:00\nTHREAD_SLOTS=tue@14:30,thu@14:30,sun@16:00\n"
+              "EXPLAINER_SLOTS=mon@14:30,wed@14:30,fri@14:30\nREACTIVE_WINDOW=12:00-23:30\n"
+              "REACTIVE_CHECK_EVERY_MINUTES=15\nREACTIVE_SLOT_GAP_MINUTES=10\nREACTIVE_MAX_PER_DAY=3\n"
+              "STATS_SINCE=2026-12-08T11:41\nPOST_LANGUAGE=fr\n")
+
+
+def test_migrate_moves_the_french_account_to_french_hours_once(tmp_path):
+    """21/12/2026 : les posts partent aux heures de la France, et les chiffres repartent de zéro — une
+    seule fois : un réglage fait ensuite à la main n'est plus jamais touché."""
+    app = tmp_path / "app"
+    (app / "config").mkdir(parents=True)
+    env = app / "config" / ".env"
+    env.write_text(SERVER_ENV)
+    res = run(DEPLOY / "migrate_env_v2.sh", env={"XBOT_APP_DIR": str(app)})
+    assert res.returncode == 0, out(res)
+    lines = env_lines(app)
+    assert {"POST_SLOTS=tip@12:30,news@18:00,news@21:00", "THREAD_SLOTS=tue@12:30,thu@12:30,sun@11:00",
+            "EXPLAINER_SLOTS=mon@12:30,wed@12:30,fri@12:30", "REACTIVE_WINDOW=07:30-22:30",
+            "REACTIVE_CHECK_EVERY_MINUTES=30", "REACTIVE_SLOT_GAP_MINUTES=60", "REACTIVE_MAX_PER_DAY=3"} <= set(lines)
+    since = next(line.split("=", 1)[1] for line in lines if line.startswith("STATS_SINCE="))
+    assert since > "2026-12-08T11:41" and f"FRENCH_WRITING_SINCE={since}" in lines
+    assert sum(line.startswith("STATS_SINCE=") for line in lines) == 1
+    # Remis à la main aux anciennes heures : l'installation suivante n'y touche plus.
+    env.write_text(env.read_text().replace("tip@12:30,news@18:00,news@21:00", "tip@14:30,news@19:00,news@23:00")
+                   .replace(f"STATS_SINCE={since}", "STATS_SINCE=2027-02-01T08:00"))
+    before = env.read_text()
+    again = run(DEPLOY / "migrate_env_v2.sh", env={"XBOT_APP_DIR": str(app)})
+    assert again.returncode == 0 and "mis à jour" not in again.stdout and "ajouté" not in again.stdout
+    assert env.read_text() == before
+
+
+def test_migrate_leaves_an_english_account_on_its_hours(tmp_path):
+    app = tmp_path / "app"
+    (app / "config").mkdir(parents=True)
+    (app / "config" / ".env").write_text(SERVER_ENV.replace("POST_LANGUAGE=fr", "POST_LANGUAGE=en"))
+    assert run(DEPLOY / "migrate_env_v2.sh", env={"XBOT_APP_DIR": str(app)}).returncode == 0
+    lines = env_lines(app)
+    assert "POST_SLOTS=tip@14:30,news@19:00,news@23:00" in lines and "STATS_SINCE=2026-12-08T11:41" in lines
+    assert not any(line.startswith("FRENCH_WRITING_SINCE=") for line in lines)

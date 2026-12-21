@@ -18,13 +18,9 @@ from bot.config import load_settings
 from bot.models import NewsItem
 from bot.strategy import Strategist
 from bot.utils import iso, line_start, now_local
+from tests.fr_flow import FAITS_OK, actu, choix, fiche, lecteur, video
 from tests.test_voice import FakeRun
-from tests.test_writer import (FC_OK, explainer_flow, flow, items, make_writer, news, only, post_resp,  # noqa: F401
-                               scene, thread_flow, thread_resp)
-
-FR_TEXT = ("ChatGPT parle maintenant à voix haute, gratuitement.\n"
-           "Plus besoin d'abonnement payant.\n"
-           "Vous l'essayez ce soir ?")
+from tests.test_writer import flow, items, make_writer, post_resp  # noqa: F401
 
 
 @pytest.fixture(autouse=True)
@@ -36,6 +32,14 @@ def _frozen(clock):
 def fr(settings):
     settings.post_language = "fr"
     return settings
+
+
+@pytest.fixture
+def open_fr(fr):
+    """Comme sur le serveur : en français, sujets ouverts."""
+    fr.open_topics = True
+    filters.configure(fr)
+    return fr
 
 
 # ---------------------------------------------------------------------------
@@ -186,19 +190,7 @@ def test_one_french_figure_is_one_number():
 # La rédaction en français
 # ---------------------------------------------------------------------------
 class TestFrenchWriter:
-    def test_a_post_is_written_and_checked_in_french(self, fr, state, items):  # noqa: F811
-        w, llm = make_writer(fr, state, flow("news", post_resp(FR_TEXT)))
-        d = w.draft_post("news", items, [], "")
-        assert d is not None and d.texts == [FR_TEXT.replace(" ?", f"{french.NBSP}?")]
-        calls = {c["label"]: c for c in llm.calls}
-        assert calls["pick-news"]["system"] == wmod.EDITOR_PROMPT_FR
-        assert calls["post-news"]["system"] == wmod.SYSTEM_PROMPT_FR
-        assert calls["factcheck"]["system"] == wmod.FACTCHECK_PROMPT_FR
-        for prompt in (wmod.SYSTEM_PROMPT_FR, wmod.THREAD_SYSTEM_PROMPT_FR, wmod.EXPLAINER_PROMPT_FR):
-            assert "is in FRENCH" in prompt and "international X account" not in prompt
-            assert "« vous »" in prompt
-        assert "SOMEONE DID IT" in wmod.SYSTEM_PROMPT_FR and "SOMEONE DID IT" in wmod.EXPLAINER_PROMPT_FR
-        assert "HOW THEY DID IT" in wmod.THREAD_ANGLES_FR["method"]
+    """Comment un post, un thread ou une vidéo s'écrit en français : tests/test_redaction_fr.py."""
 
     def test_english_account_is_untouched(self, settings, state, items):  # noqa: F811
         w, llm = make_writer(settings, state, flow("news", post_resp("ChatGPT now talks out loud, for free.\n"
@@ -208,32 +200,12 @@ class TestFrenchWriter:
         assert {c["label"]: c["system"] for c in llm.calls}["post-news"] == wmod.SYSTEM_PROMPT
         assert w._p("EDITOR_PROMPT") == wmod.EDITOR_PROMPT and w._p("THREAD_ANGLES") is wmod.THREAD_ANGLES
 
-    def test_the_second_pillar_is_in_the_instructions(self):
-        assert "PEOPLE WHO EARN MONEY OR AN AUDIENCE WITH AI" in wmod.EDITOR_PROMPT_FR
-        assert "how-to guides" in wmod.PICKS and "how-to guides" not in wmod.PICKS_FR
-        assert "Never promise the reader anything" in wmod.SYSTEM_PROMPT_FR
-        assert "never trading" in wmod.EDITOR_PROMPT_FR.lower() or "trading, crypto, betting" in wmod.EDITOR_PROMPT_FR
-        assert "No trading, no betting, no lending" in wmod.SYSTEM_PROMPT_FR
+    def test_the_checking_and_analysis_instructions_know_the_french_account(self):
         assert "MONEY AND METHODS" in wmod.FACTCHECK_PROMPT_FR and "TODAY'S DATE" in wmod.FACTCHECK_PROMPT_FR
-        assert "translated quote" in wmod.FACTCHECK_PROMPT_FR
-        for text in (wmod.SYSTEM_PROMPT_FR, wmod.EDITOR_PROMPT_FR, wmod.STRATEGY_PROMPT_FR):
-            assert "Every fact" in text or "every fact" in text or "serious outlet" in text
-
-    def test_every_rule_of_the_english_account_is_still_there(self):
-        """Le français change la langue et ajoute un pilier ; il ne lève aucune règle."""
-        for block in (wmod.GROUNDING, wmod.PERSONAL_FACTS, wmod.PHOTO_RULES, wmod.FORMAT_RULES, wmod.NEWS_VOICE):
-            assert block in wmod.SYSTEM_PROMPT_FR
-        for rule in ("Crypto, NFTs, web3", "Politics, elections", "Weapons, armies", "Muslim faith"):
-            assert rule in wmod.SYSTEM_PROMPT_FR and rule in wmod.EDITOR_PROMPT_FR
-        assert "No links and no domain names" in wmod.THREAD_SYSTEM_PROMPT_FR
-        assert "cannot be told without saying that somebody died" in wmod.EDITOR_PROMPT_FR
+        assert "translated quote" in wmod.FACTCHECK_PROMPT_FR and "THIS ACCOUNT WRITES IN FRENCH" in wmod.FACTCHECK_PROMPT_FR
+        assert "Every fact" in wmod.STRATEGY_PROMPT_FR
         assert "never likes anything by program" in wmod.STRATEGY_PROMPT_FR
         assert "never likes anything by program" in wmod.STRATEGY_CHECK_PROMPT_FR
-
-    def test_new_hook_shapes_are_recognized(self):
-        assert wmod.hook_shape("12. SOMEONE DID IT") == "SOMEONE DID IT"
-        assert wmod.hook_shape("how to") == "HOW TO"
-        assert wmod.HOOK_SHAPES_FR[:len(wmod.HOOK_SHAPES)] == wmod.HOOK_SHAPES
 
     def test_thread_plan_always_offers_a_lesson(self, fr, state, clock):
         w, _ = make_writer(fr, state)
@@ -249,46 +221,11 @@ class TestFrenchWriter:
         clock(10, 0, day=13)
         assert w.thread_plan([]) == ["method"]
 
-    def test_a_lesson_thread_is_written_with_its_own_brief_and_angle(self, fr, state, items):  # noqa: F811
-        tweets = ["Un lycéen a créé une appli avec ChatGPT, depuis sa chambre.\n\nVoici comment, étape par étape.",
-                  "D'abord, il a décrit son idée à ChatGPT, en une phrase.",
-                  "Ensuite, il a demandé à l'IA d'écrire l'appli à sa place.",
-                  "Ce que ça lui a pris : des semaines d'essais, d'après lui.",
-                  "Un premier pas possible : décrire votre idée à une IA. Vous commenceriez par quoi ?"]
-        w, llm = make_writer(fr, state, thread_flow({"method": thread_resp("timely", tweets=tweets, reason="sa méthode")}))
-        only(w, "method")
-        d = w.draft_thread(items, [], "")
-        assert d is not None and d.angle == "method" and len(d.texts) == 5
-        assert d.texts[-1].endswith(f"par quoi{french.NBSP}?")
-        assert llm.labels() == ["pick-thread-method", "thread-method", "factcheck"]
-        pick_call, write_call = llm.calls[0], llm.calls[1]
-        assert "HOW THEY DID IT" in pick_call["user"] and "return an empty list" in pick_call["user"]
-        assert write_call["system"] == wmod.THREAD_SYSTEM_PROMPT_FR
-        assert "say only that the figures come from him or her" in write_call["user"] and "Only steps the article" in write_call["user"]
-        assert w.recent_thread_kinds() == []                                     # pas encore publié
-
-    def test_nothing_solid_for_a_lesson_leaves_the_story_thread(self, fr, state, items):  # noqa: F811
-        answers = {"pick-thread-method": {"picks": [], "reason": "rien d'assez solide"},
-                   "pick-thread-timely": {"picks": [1], "reason": "ok"},
-                   "thread-": lambda *a: thread_resp("timely"), "factcheck": FC_OK}
-        w, llm = make_writer(fr, state, answers)
-        fr.thread_candidates = 2
-        d = w.draft_thread(items, [], "")
-        assert d is not None and d.angle == "timely"
-        assert llm.labels()[:2] == ["pick-thread-method", "pick-thread-timely"]
-
-    def test_the_video_script_is_marked_french(self, fr, state, items):  # noqa: F811
-        from tests.test_writer import explainer_resp
-        script = explainer_resp(
-            title="Comment parler à ChatGPT à voix haute ?",
-            scenes=[scene("fact", "Parler avec ChatGPT ne demande plus d'abonnement payant.", big="GRATUIT"),
-                    scene("steps", "Ce qui change", items=["Avant : il fallait payer", "Maintenant : tout le monde y a droit"])],
-            ending="Vous lui parleriez de quoi ?",
-            text="Parler à voix haute avec ChatGPT devient gratuit pour tout le monde.")
-        w, llm = make_writer(fr, state, explainer_flow(script))
-        d = w.draft_explainer(items, [], "")
+    def test_the_video_plan_is_read_and_said_in_french(self, open_fr, state):
+        w, _ = make_writer(open_fr, state, {"pick-": choix(1), "fiche-": fiche(), "explainer": video(),
+                                            "lecteur-": lecteur(), "factcheck": dict(FAITS_OK)})
+        d = w.draft_explainer([actu(1)], [], "")
         assert d is not None and d.video_plan["lang"] == "fr"
-        assert llm.calls[1]["system"] == wmod.EXPLAINER_PROMPT_FR
         scenes = explainer.scenes_of(d.video_plan)
         assert {sc.lang for sc in scenes} == {"fr"}
         assert explainer.narration(scenes[-1])[-1] == explainer.FOLLOW_FR
@@ -299,8 +236,14 @@ class TestFrenchWriter:
         w.algo_brief("FILES")
         by = {c["label"]: c["system"] for c in llm.calls}
         assert by["strategy"] == wmod.STRATEGY_PROMPT_FR and "writes in FRENCH" in by["strategy"]
-        assert "in French; news about AI" in by["algo-brief"]
-        assert "mid-November" not in by["strategy"]
+        assert "in French; plain news about AI" in by["algo-brief"]
+        assert "mid-November" not in by["strategy"] and "21 December 2026" in by["strategy"]
+
+    def test_the_analysis_agent_decides_stories_never_the_writing(self):
+        """Ses consignes d'écriture (première ligne, dernière ligne, longueur) poussaient vers les devinettes."""
+        for prompt in (wmod.STRATEGY_PROMPT_FR, wmod.STRATEGY_CHECK_PROMPT_FR):
+            assert "leave the \"writer\" list EMPTY" in prompt
+            assert "Never a hook, a teaser, a riddle, a punchline" in prompt
 
 
 def test_english_video_keeps_its_english_voice_lines():
@@ -399,8 +342,9 @@ def test_trends_follow_the_french_public(fr, state):
 
     tw = trends.TrendWatch(fr, state, http_get=get)
     tw.refresh(force=True)
-    assert any("geo=FR" in u for u in seen) and any("geo=US" in u for u in seen)
-    assert not any("geo=GB" in u for u in seen)
+    # Les lecteurs vivent en France : ce que cherchent les Américains ne sert qu'à se tromper d'histoire.
+    assert any("geo=FR" in u for u in seen)
+    assert not any("geo=GB" in u or "geo=US" in u or "news.ycombinator" in u for u in seen)
     assert any("fr.wikipedia.org" in u for u in seen) and not any("en.wikipedia.org" in u for u in seen)
     assert "Spécial:" in trends.WIKI_SKIP_PREFIXES
 
@@ -453,7 +397,7 @@ def test_new_topics_and_feeds():
         assert filters.news_outlet_cited(f"Selon {gone}, le robot est prêt."), gone
         assert filters.news_outlet_cited(f"{gone} a révélé que le robot est prêt."), gone
         assert filters.news_outlet_cited(f"According to {gone}, the robot is ready."), gone
-    for name in {f["name"] for f in feeds if not f.get("official")} - {"Space.com"}:   # jamais cités dans un post
+    for name in {f["name"] for f in feeds if not f.get("official")} - {"Space.com", "Next.ink"}:   # jamais cités
         assert filters.news_outlet_cited(f"Selon {name}, le robot est prêt."), name
         assert filters.news_outlet_cited(f"{name} a révélé que le robot est prêt."), name
 

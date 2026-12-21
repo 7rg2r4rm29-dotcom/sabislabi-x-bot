@@ -6,7 +6,7 @@ from datetime import timedelta
 import pytest
 
 from bot import analytics as amod
-from bot.analytics import CLEAR_MODELS_FR, Analytics
+from bot.analytics import Analytics
 from bot import utils
 from bot.utils import iso, now_local
 from bot.x_api import XError
@@ -599,21 +599,6 @@ def test_style_notes_show_our_best_posts_in_full(an, state):
     assert "vues" not in notes                                    # anglais
     test = an.style_notes(explore=True)
     assert test.startswith("THIS POST IS A TEST") and "GTA" not in test
-
-
-def test_french_style_models_come_with_the_clarity_rule(an, state, settings):
-    """Compte en français : les modèles marchaient pour leur histoire ; leurs fins à décoder (« Patience,
-    colosse. ») ne sont jamais à imiter (lecteurs ordinaires, 15/12/2026). Rien ne change en anglais."""
-    _mixed_month(state)
-    assert "clear before clever" not in an.style_notes()
-    settings.post_language = "fr"
-    notes = an.style_notes()
-    assert notes.startswith("OUR BEST RECENT POSTS — insist on what works")
-    lines = notes.splitlines()
-    rule = lines.index(CLEAR_MODELS_FR)
-    assert all(l.startswith("  • ") for l in lines[1:rule]) and len(lines[1:rule]) == 3   # juste après les modèles
-    assert "never a fragment, a pun or a closing line that the reader has to decode" in notes
-    assert "clear before clever" not in an.style_notes(explore=True)
 
 
 def test_only_posts_better_than_usual_are_style_models(an, state):

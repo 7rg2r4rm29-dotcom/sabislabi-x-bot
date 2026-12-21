@@ -1,15 +1,17 @@
-"""Suites de la revue des consignes françaises : règle du vendeur limitée aux histoires d'argent ou
-de méthode, relance d'un thread « histoire » vide, contrôles des réponses, tendances, promesses de
+"""Suites de la revue des consignes françaises : règle du vendeur, contrôles des réponses, tendances, promesses de
 gain faites au lecteur, chiffres à la française dans les consignes, débuts de posts accentués.
 Aucun appel réseau."""
 from __future__ import annotations
 
+import re
+
 import pytest
 
+from bot import consignes_fr as C
 from bot import filters
 from bot import prompts_fr as FR
 from bot import writer as wmod
-from tests.test_writer import FC_OK, items, make_writer, only, thread_flow, thread_resp  # noqa: F401
+from tests.test_writer import items, make_writer, only, thread_flow, thread_resp  # noqa: F401
 
 
 @pytest.fixture(autouse=True)
@@ -35,68 +37,28 @@ def empty_thread(reason: str = "aucune histoire solide") -> dict:
 
 
 # ---------------------------------------------------------------------------
-# 1. La règle du vendeur ne vaut que pour une histoire d'argent ou de méthode
+# 1. La règle du vendeur : chez qui choisit, chez qui écrit, chez qui vérifie
 # ---------------------------------------------------------------------------
-class TestSellerRuleScope:
-    def seller_line(self) -> str:
-        return next(ln for ln in FR.TRUTH_PILLAR.splitlines() if "sells a course" in ln)
-
-    def test_scoped_to_money_or_method_stories(self):
-        line = self.seller_line()
-        assert line.startswith("- In a money or method story (how a real person earns money or an audience)")
-
-    def test_no_empty_thread_order_outside_the_method_angle(self):
-        assert "return no tweets" not in FR.TRUTH_PILLAR
-        for prompt in (wmod.SYSTEM_PROMPT_FR, wmod.THREAD_SYSTEM_PROMPT_FR, wmod.EXPLAINER_PROMPT_FR):
-            assert "return no tweets" not in prompt
-        assert "return no tweets" in FR.THREAD_ANGLES["method"]
-        assert "return no tweets" not in FR.THREAD_ANGLES["howto"]
-
-    def test_still_reaches_the_writers(self):
-        for prompt in (wmod.SYSTEM_PROMPT_FR, wmod.THREAD_SYSTEM_PROMPT_FR, wmod.EXPLAINER_PROMPT_FR):
-            assert self.seller_line() in prompt
-        for prompt in (wmod.SYSTEM_PROMPT, wmod.THREAD_SYSTEM_PROMPT, wmod.EXPLAINER_PROMPT):
-            assert "sells a course" not in prompt
+def test_someone_who_sells_a_course_is_never_a_story():
+    vendeur = "Quelqu'un qui vend une formation, une méthode ou l'outil lui-même n'est pas une histoire"
+    for consigne in (C.POST, C.FIL, C.VIDEO):
+        assert vendeur in consigne
+    assert "une personne nommée qui ne vend ni formation ni méthode" in C.CHOIX
+    assert "Elle ne vend ni formation, ni méthode, ni l'outil lui-même" in C.BESOINS["thread-method"]
+    assert "sells a course, a coaching, a method or the tool itself" in FR.FACTCHECK_FRENCH
+    for prompt in (wmod.SYSTEM_PROMPT, wmod.THREAD_SYSTEM_PROMPT, wmod.EXPLAINER_PROMPT):
+        assert "sells a course" not in prompt
 
 
 # ---------------------------------------------------------------------------
-# 2. Un thread « histoire » vide est relancé sans être poussé vers la même histoire
+# 2. Compte anglais : un thread vide est relancé comme avant
 # ---------------------------------------------------------------------------
-class TestEmptyStoryThreadFeedback:
-    # La semaine en revue a sa propre relance (troisième revue : tests/test_r3_prompts.py).
-    @pytest.mark.parametrize("genre", ["timely", "future"])
-    def test_feedback_allows_another_story_or_nothing(self, fr, state, items, genre):
-        w, llm = make_writer(fr, state, thread_flow({genre: [empty_thread("vendeur de formation"),
-                                                             thread_resp(genre)]}))
-        only(w, genre)
-        assert w.draft_thread(items, [], "") is not None
-        calls = [c for c in llm.calls if c["label"] == f"thread-{genre}"]
-        assert len(calls) == 2                       # la relance reste
-        fb = calls[1]["user"][calls[1]["user"].index("YOUR PREVIOUS ANSWER"):]
-        assert "write 4 to 7" not in fb
-        assert "another of the stories" in fb and "return no tweets again" in fb
-
-    def test_third_try_still_possible(self, fr, state, items):
-        # Le cas du 10/12 : vide au premier essai, réussi au troisième.
-        w, llm = make_writer(fr, state, thread_flow({"timely": [empty_thread(), empty_thread(),
-                                                                thread_resp("timely")]}))
-        only(w, "timely")
-        assert w.draft_thread(items, [], "") is not None
-        assert llm.labels().count("thread-timely") == 3
-
-    def test_short_thread_keeps_its_feedback(self, fr, state, items):
-        w, llm = make_writer(fr, state, thread_flow({"timely": [thread_resp("timely", n=3), thread_resp("timely")]}))
-        only(w, "timely")
-        assert w.draft_thread(items, [], "") is not None
-        calls = [c for c in llm.calls if c["label"] == "thread-timely"]
-        assert "the thread had only 3 usable tweets: write 4 to 7" in calls[1]["user"]
-
-    def test_english_unchanged(self, settings, state, items):
-        w, llm = make_writer(settings, state, thread_flow({"timely": [empty_thread(), thread_resp("timely")]}))
-        only(w, "timely")
-        assert w.draft_thread(items, [], "") is not None
-        calls = [c for c in llm.calls if c["label"] == "thread-timely"]
-        assert "the thread had only 0 usable tweets: write 4 to 7" in calls[1]["user"]
+def test_empty_english_thread_keeps_its_feedback(settings, state, items):
+    w, llm = make_writer(settings, state, thread_flow({"timely": [empty_thread(), thread_resp("timely")]}))
+    only(w, "timely")
+    assert w.draft_thread(items, [], "") is not None
+    calls = [c for c in llm.calls if c["label"] == "thread-timely"]
+    assert "the thread had only 0 usable tweets: write 4 to 7" in calls[1]["user"]
 
 
 # ---------------------------------------------------------------------------
@@ -255,31 +217,15 @@ def test_a_promising_reply_is_refused(fr, state):
 
 
 # ---------------------------------------------------------------------------
-# 6. Chiffres à la française dans les consignes françaises ; devise de l'article ; « milliard »
+# 6. Chiffres à la française et monnaie de l'article dans les consignes
 # ---------------------------------------------------------------------------
-_WRITERS = ("SYSTEM_PROMPT", "THREAD_SYSTEM_PROMPT", "EXPLAINER_PROMPT")
-
-
-class TestFrenchNumbersInPrompts:
-    @pytest.mark.parametrize("name", _WRITERS)
-    @pytest.mark.parametrize("which", ["closed", "open"])
-    def test_no_english_number_format(self, name, which):
-        import re
-        prompt = (wmod._FRENCH_OPEN_SET if which == "open" else wmod._FRENCH_SET)[name]
-        assert not re.search(r"\$\d|\d,\d{3}", prompt), re.search(r".{40}(?:\$\d|\d,\d{3}).{20}", prompt)
-
-    @pytest.mark.parametrize("which", ["closed", "open"])
-    def test_video_example_is_french(self, which):
-        prompt = (wmod._FRENCH_OPEN_SET if which == "open" else wmod._FRENCH_SET)["EXPLAINER_PROMPT"]
-        assert "29 990 $" in prompt and "58 %" in prompt
-        assert '("$29,990", "58%")' in wmod.EXPLAINER_PROMPT          # l'anglais ne bouge pas
-
-    @pytest.mark.parametrize("name", _WRITERS)
-    def test_currency_and_billion(self, name):
-        prompt = wmod._FRENCH_SET[name]
-        assert "Keep the currency the article gives" in prompt
-        assert "« milliard »" in prompt and "never « billion »" in prompt
-        assert "milliard" not in getattr(wmod, name)
+def test_french_numbers_and_the_article_s_currency():
+    for consigne in (C.POST, C.FIL, C.VIDEO):
+        assert not re.search(r"\$\d|\d,\d{3}", consigne)
+        assert "Les montants restent dans la monnaie de la fiche" in consigne
+    assert "29 990 euros" in C.VIDEO and "58 %" in C.VIDEO
+    assert "la monnaie des articles" in C.FICHE
+    assert '("$29,990", "58%")' in wmod.EXPLAINER_PROMPT                       # l'anglais ne bouge pas
 
 
 # ---------------------------------------------------------------------------
@@ -310,14 +256,3 @@ class TestEchoesRecentAccents:
         state.remember_text("news", "Don't look now: robots fold laundry.\n\nWild.")
         assert "don't look now" in (w._echoes_recent("Don't look now, but AI reads bills.\n\nNice.") or "")
         assert "wild" in (w._echoes_recent("A robot fixed a car.\n\nWild!") or "")
-
-
-# ---------------------------------------------------------------------------
-# 8. Règles de l'agent d'analyse : le thread « sa méthode » comme l'angle l'écrit
-# ---------------------------------------------------------------------------
-def test_strategy_rules_match_the_method_angle():
-    assert "always one post on what it took" not in FR.STRATEGY_RULES
-    assert ("one post on what it took, or that the figures come from the person when the article does not say"
-            in FR.STRATEGY_RULES)
-    for prompt in (wmod.STRATEGY_PROMPT_FR, wmod.STRATEGY_CHECK_PROMPT_FR):
-        assert "or that the figures come from the person when the article does not say" in prompt

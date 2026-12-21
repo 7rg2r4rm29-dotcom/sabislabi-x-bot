@@ -24,9 +24,8 @@ setkey_default() {  # setkey_default CLE VALEUR : ajoutée seulement si la clé 
 }
 
 UPGRADED=""
-upgrade_default() {  # upgrade_default CLE ANCIENNE NOUVELLE : seulement si la valeur est encore l'ancienne
-  if grep -qxF "$1=$2" "$ENV_FILE" || grep -qxF "$1=\"$2\"" "$ENV_FILE"; then
-    python3 - "$ENV_FILE" "$1" "$3" <<'PY'
+rewrite_key() {  # rewrite_key CLE VALEUR : remplace la valeur d'une clé déjà présente
+  python3 - "$ENV_FILE" "$1" "$2" <<'PY'
 import os, re, sys, tempfile
 path, key, value = sys.argv[1:4]
 lines = open(path, encoding="utf-8").read().splitlines()
@@ -37,7 +36,11 @@ with os.fdopen(fd, "w", encoding="utf-8") as f:
 os.chmod(tmp, 0o600)
 os.replace(tmp, path)
 PY
-    UPGRADED="$UPGRADED $1"
+  UPGRADED="$UPGRADED $1"
+}
+upgrade_default() {  # upgrade_default CLE ANCIENNE NOUVELLE : seulement si la valeur est encore l'ancienne
+  if grep -qxF "$1=$2" "$ENV_FILE" || grep -qxF "$1=\"$2\"" "$ENV_FILE"; then
+    rewrite_key "$1" "$3"
   fi
 }
 
@@ -67,7 +70,6 @@ upgrade_default REACTIVE_MAX_PER_DAY 2 1
 upgrade_default REACTIVE_CHECK_EVERY_MINUTES 150 15
 upgrade_default REACTIVE_CHECK_EVERY_MINUTES 60 15
 upgrade_default REACTIVE_CHECK_EVERY_MINUTES 20 15
-upgrade_default REACTIVE_CHECK_EVERY_MINUTES 30 15
 upgrade_default REACTIVE_WINDOW "09:30-22:00" "12:00-23:30"
 upgrade_default REACTIVE_WINDOW "11:00-23:00" "12:00-23:30"
 upgrade_default REACTIVE_WINDOW "08:00-01:00" "12:00-23:30"
@@ -128,6 +130,28 @@ setkey_default STATS_SINCE "$(TZ=Europe/Paris date +%Y-%m-%dT%H:%M)"
 # éviter contenu sexuel, jeux d'argent, alcool, porc, drogue, astrologie, crédit à intérêt ») : le
 # compte en français peut parler de tout, sauf de sa liste (bot/filters.py, `configure`).
 setkey_default OPEN_TOPICS true
+# Le compte écrit directement en français, pour des gens qui vivent en France (demande du propriétaire,
+# 21/12/2026 : « on ne comprend rien aux posts […] il faut faire les posts en français directement et pas
+# traduire depuis l'anglais »). UNE SEULE FOIS, au passage à cette version (repère FRENCH_WRITING_SINCE) :
+# - les heures de publication deviennent celles de la France (avant : le matin et le midi des États-Unis) :
+#   midi, sortie du travail, soirée ; le nombre de posts ne change pas ;
+# - l'actu chaude est regardée dès 7 h 30, toutes les 30 min, et jamais à moins d'une heure d'un post
+#   prévu : deux posts trop proches se prennent leurs vues ;
+# - les chiffres repartent de zéro : ceux d'avant jugeaient l'ancienne façon d'écrire.
+# Ce qui est réglé à la main n'est pas touché, ni maintenant ni aux installations suivantes.
+if grep -qxE 'POST_LANGUAGE="?fr"?' "$ENV_FILE" && ! grep -q '^FRENCH_WRITING_SINCE=' "$ENV_FILE"; then
+  upgrade_default POST_SLOTS "tip@14:30,news@19:00,news@23:00" "tip@12:30,news@18:00,news@21:00"
+  upgrade_default POST_SLOTS "tip@14:30,news@19:00" "tip@12:30,news@18:00"
+  upgrade_default THREAD_SLOTS "tue@14:30,thu@14:30,sun@16:00" "tue@12:30,thu@12:30,sun@11:00"
+  upgrade_default THREAD_SLOTS "tue@14:30,sun@16:00" "tue@12:30,sun@11:00"
+  upgrade_default EXPLAINER_SLOTS "mon@14:30,wed@14:30,fri@14:30" "mon@12:30,wed@12:30,fri@12:30"
+  upgrade_default REACTIVE_WINDOW "12:00-23:30" "07:30-22:30"
+  upgrade_default REACTIVE_CHECK_EVERY_MINUTES 15 30
+  upgrade_default REACTIVE_SLOT_GAP_MINUTES 10 60
+  SINCE="$(TZ=Europe/Paris date +%Y-%m-%dT%H:%M)"
+  rewrite_key STATS_SINCE "$SINCE"
+  setkey_default FRENCH_WRITING_SINCE "$SINCE"
+fi
 setkey_default HEALTH_REPORT_AT "08:30"
 setkey_default WEEKLY_REPORT_AT "sun@20:30"
 setkey_default SCREENSHOTS_ENABLED true
@@ -140,5 +164,5 @@ chmod 600 "$ENV_FILE"
 
 echo "REGLAGES_OK${ADDED:+ (ajouté :$ADDED)}${UPGRADED:+ (mis à jour :$UPGRADED)}"
 # Uniquement des réglages NON secrets (liste explicite).
-grep -E '^(DRY_RUN|APPROVAL_MODE|POST_SLOTS|THREAD_SLOTS|DRAFT_LEAD_MINUTES|APPROVAL_GRACE_MINUTES|QUIET_HOURS|REACTIVE_ENABLED|REACTIVE_MAX_PER_DAY|REACTIVE_CHECK_EVERY_MINUTES|REACTIVE_MAX_CHECKS_PER_DAY|REACTIVE_SLOT_GAP_MINUTES|EXPLAINER_SLOTS|TRENDS_ENABLED|MARKET_WATCH_ENABLED|EXPLAINER_VOICE_ENABLED|EXPLAINER_VOICE|FORMAT_AUTO|STRATEGY_ENABLED|POST_LANGUAGE|STATS_SINCE|OPEN_TOPICS|COMMENTS_ENABLED|RADAR_ENABLED|RADAR_MAX_PER_DAY|X_BUDGET_DAILY_USD|X_BUDGET_MONTHLY_USD|CLAUDE_BUDGET_MONTHLY_USD|LLM_MODEL|LLM_EFFORT_POST|POST_VERSIONS|X_HANDLE|TIMEZONE)=' "$ENV_FILE" | tr '\n' ' '
+grep -E '^(DRY_RUN|APPROVAL_MODE|POST_SLOTS|THREAD_SLOTS|DRAFT_LEAD_MINUTES|APPROVAL_GRACE_MINUTES|QUIET_HOURS|REACTIVE_ENABLED|REACTIVE_MAX_PER_DAY|REACTIVE_WINDOW|REACTIVE_CHECK_EVERY_MINUTES|REACTIVE_MAX_CHECKS_PER_DAY|REACTIVE_SLOT_GAP_MINUTES|EXPLAINER_SLOTS|TRENDS_ENABLED|MARKET_WATCH_ENABLED|EXPLAINER_VOICE_ENABLED|EXPLAINER_VOICE|FORMAT_AUTO|STRATEGY_ENABLED|POST_LANGUAGE|STATS_SINCE|FRENCH_WRITING_SINCE|OPEN_TOPICS|COMMENTS_ENABLED|RADAR_ENABLED|RADAR_MAX_PER_DAY|X_BUDGET_DAILY_USD|X_BUDGET_MONTHLY_USD|CLAUDE_BUDGET_MONTHLY_USD|LLM_MODEL|LLM_EFFORT_POST|POST_VERSIONS|X_HANDLE|TIMEZONE)=' "$ENV_FILE" | tr '\n' ' '
 echo

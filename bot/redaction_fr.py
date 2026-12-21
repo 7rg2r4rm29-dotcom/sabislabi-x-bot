@@ -134,14 +134,20 @@ def age_fr(hours: float | None) -> str:
 # Un refus du code ou du relecteur, dit au rédacteur en français.
 _RETOURS = (
     (r"^texte vide", "le texte était vide"),
+    (r"^ressemble à du JSON", "il y a des caractères de code : écris du texte normal"),
     (r"^contient un lien", "il y a un lien ou un nom de site : écris le nom du produit, jamais « nom.com »"),
     (r"^hors ligne éditoriale \((.*)\)", "un mot ou un sujet interdit ({0}) : enlève-le"),
     (r"^jargon \((.*)\)", "un mot de spécialiste ({0}) : dis-le avec des mots de tous les jours"),
     (r"^trop technique \((.*)\)", "un mot de spécialiste ({0}) : dis-le avec des mots de tous les jours"),
+    (r"^trop technique : (.*)", "le relecteur bute sur ceci : {0}. Dis-le plus simplement"),
     (r"^cite un média \((.*)\)", "le nom d'un média ({0}) : donne la nouvelle toi-même, sans le citer"),
     (r"^formule toute faite \((.*)\)", "une formule de publicité ({0}) : dis simplement le fait"),
     (r"^trop de chiffres", "trop de chiffres : garde ceux qui aident à comprendre"),
-    (r"^chiffre absent des sources \((.*)\)", "le chiffre {0} n'est pas dans les articles, ou pas dans cette monnaie"),
+    (r"^chiffre absent des sources \((.*) : devise différente des sources\)",
+     "le montant {0} n'est pas dans cette monnaie dans les articles : garde la leur, sans convertir"),
+    (r"^chiffre absent des sources \((.*) : faux ami\)", "« {0} » : un « billion » anglais se dit « un milliard » en français"),
+    (r"^chiffre absent des sources \((.*)\)", "le chiffre {0} n'est pas dans les articles : garde seulement les "
+                                              "leurs, avec la même valeur"),
     (r"^trop long \((\d+) > (\d+)\)", "trop long : {0} caractères, le maximum est {1}. Enlève un détail, pas un "
                                       "mot de liaison"),
     (r"^trop proche d'une source", "trop proche des mots de l'article : redis-le avec les tiens"),
@@ -152,6 +158,9 @@ _RETOURS = (
     (r"^vérification factuelle : (.*)", "des faits que les articles ne disent pas : {0}. Enlève-les, ou dis "
                                         "seulement ce que dit la fiche"),
     (r"^pas clair : (.*)", "{0}"),
+    (r"^ne tient pas à l'écran \((.*)\)", "un texte est trop long pour l'écran ({0}) : raccourcis-le"),
+    (r"^(\d+) scène\(s\) : il en faut (.*)", "il y a {0} écran(s), il en faut {1}"),
+    (r"^(\d+) posts : il en faut (.*)", "il y a {0} posts, il en faut {1}"),
 )
 
 
@@ -159,7 +168,7 @@ def retour_fr(probleme: str) -> str:
     from .writer import PROBLEM_SEP
     if PROBLEM_SEP in (probleme or ""):
         return " Et aussi : ".join(retour_fr(p) for p in probleme.split(PROBLEM_SEP) if p.strip())
-    ou = re.match(r"^((?:post \d+|le premier post|le fil|le post|la vidéo|post|titre|fin|scène \d+(?:, [^:]{3,40})?) : )(.*)$",
+    ou = re.match(r"^((?:post \d+|le premier post|le fil|le post|la vidéo|post|titre|fin|scène \d+(?:, [^:]{2,40})?) : )(.*)$",
                   probleme or "", re.S)
     if ou:
         return ou.group(1) + retour_fr(ou.group(2))

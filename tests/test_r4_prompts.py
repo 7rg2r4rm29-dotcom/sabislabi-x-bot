@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from bot import consignes_fr as C
 from bot import prompts_fr as FR
 from bot import writer as wmod
 from tests.test_writer import items, make_writer, pick  # noqa: F401
@@ -19,37 +20,34 @@ def _open(name: str):
 # P1 : la sobriété vaut pour un malheur, pas pour une machine qui soigne ou qui aide
 # ---------------------------------------------------------------------------
 def test_sober_rule_is_for_misfortunes_only():
-    for text in (FR.OFF_LIMITS_OPEN, FR.FACTCHECK_SAFETY, FR.STRATEGY_OFF_LIMITS_OPEN):
+    for text in (FR.FACTCHECK_SAFETY, FR.STRATEGY_OFF_LIMITS_OPEN):
         assert FR.MISFORTUNES in text and FR.HELPING_MACHINES in text
-    # L'ancienne liste mettait toute maladie avec les morts : le meilleur genre du compte y passait.
-    assert "ILLNESS, TRIALS" not in FR.OFF_LIMITS_OPEN
     assert "a disaster, an illness or a trial" not in FR.FACTCHECK_SAFETY
+    # La même règle, en français, chez ceux qui choisissent et qui écrivent.
+    assert "une maladie grave racontée comme un malheur" in C.INTERDITS_OUVERTS
+    assert "une machine qui aide un malade ou une personne handicapée n'est pas un malheur" in C.INTERDITS_OUVERTS
 
 
-@pytest.mark.parametrize("name", ["SYSTEM_PROMPT", "THREAD_SYSTEM_PROMPT", "EXPLAINER_PROMPT", "EDITOR_PROMPT",
-                                  "FACTCHECK_PROMPT", "STRATEGY_PROMPT", "STRATEGY_CHECK_PROMPT"])
+@pytest.mark.parametrize("name", ["FACTCHECK_PROMPT", "STRATEGY_PROMPT", "STRATEGY_CHECK_PROMPT"])
 def test_every_open_prompt_says_the_same_scope(name):
     text = _open(name)
     assert FR.MISFORTUNES in text and FR.HELPING_MACHINES in text
 
 
 def test_helping_machines_keep_the_usual_voice_but_never_a_joke_or_a_cure():
-    for text in (FR.OFF_LIMITS_OPEN, FR.FACTCHECK_SAFETY):
-        assert "kicker" in text and "closing question" in text
-        assert "never a joke about the illness or the disability" in text.lower() or \
-            "jokes about an illness or a disability" in text
-        assert "cure" in text
+    text = FR.FACTCHECK_SAFETY
+    assert "kicker" in text and "closing question" in text and "cure" in text
+    assert "jokes about an illness or a disability" in text
+    assert "sans blague sur la maladie et sans promettre une guérison" in C.INTERDITS_OUVERTS
 
 
-def test_the_sober_rule_wins_over_the_closing_question_of_a_thread():
-    # Les angles des threads finissent tous sur une question : sur un malheur, la sobriété passe avant.
-    thread = _open("THREAD_SYSTEM_PROMPT")
-    assert "wins over any instruction to end on a question" in thread
-    assert "ONE genuine question" in thread          # la règle habituelle reste
+def test_a_misfortune_is_told_soberly():
+    assert "Pas d'humour, pas de mot fort, pas de question à la fin" in C.INTERDITS_OUVERTS
+    assert "Jamais après un malheur" in C.POST and "ce n'est ni un malheur, ni de la politique, ni de la religion" in C.SONDAGE
 
 
 def test_closed_and_english_prompts_do_not_change_for_p1():
-    assert FR.MISFORTUNES not in wmod._FRENCH_SET["SYSTEM_PROMPT"]
+    assert FR.MISFORTUNES not in wmod._FRENCH_SET["FACTCHECK_PROMPT"]
     assert FR.MISFORTUNES not in wmod.SYSTEM_PROMPT and FR.MISFORTUNES not in wmod.FACTCHECK_PROMPT
 
 
@@ -203,28 +201,10 @@ def test_media_checks_keep_their_old_list():
 
 
 # ---------------------------------------------------------------------------
-# P4 : le juge des threads, sujets ouverts : la liste du propriétaire, pas « la politique »
+# P4 : le juge des threads du compte anglais (le compte en français n'en a plus depuis le 21/12/2026)
 # ---------------------------------------------------------------------------
-_JUDGE_OLD = "Any mention of crypto, trading or politics disqualifies a candidate."
-
-
-def test_open_judge_uses_the_owner_s_list():
-    judge = wmod._FRENCH_OPEN_SET["JUDGE_SYSTEM_PROMPT"]
-    assert _JUDGE_OLD not in judge
-    for word in ("sexual content", "gambling", "alcohol", "pork", "drugs", "astrology", "interest-based",
-                 "suicide", "sexual violence", "trading tip"):
-        assert word in judge
-
-
-def test_open_judge_never_disqualifies_a_step_to_try():
-    # Un thread pas à pas finit sur une étape à essayer : seul l'appel à voter ou à agir en politique est exclu.
-    judge = wmod._FRENCH_OPEN_SET["JUDGE_SYSTEM_PROMPT"]
-    assert "call to vote or to act" not in judge and "political action" in judge
-
-
-def test_closed_and_english_judges_unchanged():
-    assert _JUDGE_OLD in wmod._FRENCH_SET["JUDGE_SYSTEM_PROMPT"]
-    assert _JUDGE_OLD in wmod.JUDGE_SYSTEM_PROMPT
+def test_english_judge_unchanged():
+    assert "Any mention of crypto, trading or politics disqualifies a candidate." in wmod.JUDGE_SYSTEM_PROMPT
 
 
 # ---------------------------------------------------------------------------
@@ -251,39 +231,13 @@ def test_english_reply_prompt_unchanged_for_p5():
 
 
 # ---------------------------------------------------------------------------
-# P6 : la dernière consigne d'un thread « formation » rappelle la liste vide
+# P6, P7 : les threads « formation » du compte en français : tests/test_redaction_fr.py
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("genre", ["method", "howto"])
-def test_lesson_thread_closing_line_allows_the_empty_list(settings, state, items, genre):
-    settings.post_language = "fr"
-    w, _llm = make_writer(settings, state, {})
-    user = w._thread_user(genre, items[:1], [], "")
-    closing = user[user.index("Write the thread now"):]
-    assert "empty list" in closing
-    assert closing.index("empty list") < closing.index("Fill every field")
-
-
 @pytest.mark.parametrize("genre", ["timely", "future", "weekly"])
 def test_story_thread_closing_line_unchanged(settings, state, items, genre):
     w, _llm = make_writer(settings, state, {})
     user = w._thread_user(genre, items[:1], [], "")
     assert "empty list" not in user[user.index("Write the thread now"):]
-
-
-
-# ---------------------------------------------------------------------------
-# P7 : un thread pas à pas tient en 7 tweets : trois ou quatre étapes
-# ---------------------------------------------------------------------------
-def test_howto_brief_asks_for_three_or_four_steps():
-    brief = FR.PICK_BRIEFS_EXTRA["thread-howto"]
-    assert "three to five steps" not in brief and "three or four steps" in brief
-
-
-@pytest.mark.parametrize("genre", ["method", "howto"])
-def test_lesson_angles_fit_in_the_tweet_maximum(genre):
-    angle = FR.THREAD_ANGLES[genre]
-    assert "three or four steps" in angle.lower()
-    assert f"{wmod.THREAD_MAX_TWEETS} tweets in all" in angle
 
 
 # ---------------------------------------------------------------------------
@@ -336,18 +290,10 @@ def test_style_models_are_left_out_when_only_threads_are_best(settings, state, m
 
 
 # ---------------------------------------------------------------------------
-# P10 : des exemples en français dans les consignes françaises
+# P10 : le compte anglais garde ses exemples
 # ---------------------------------------------------------------------------
 _ENGLISH_EXAMPLES = ("How does a car know", "15 feet per second", "\"How it works\"", "\"Before: …\"",
                      "\"A human: …\"", "a soft robot, made of")
-
-
-@pytest.mark.parametrize("which", ["_FRENCH_SET", "_FRENCH_OPEN_SET"])
-def test_french_explainer_has_french_examples(which):
-    text = getattr(wmod, which)["EXPLAINER_PROMPT"]
-    for english in _ENGLISH_EXAMPLES:
-        assert english not in text
-    assert "« Avant : … » / « Maintenant : … »" in text and "mètres par seconde" in text
 
 
 def test_english_explainer_keeps_its_examples():
@@ -355,20 +301,8 @@ def test_english_explainer_keeps_its_examples():
         assert english in wmod.EXPLAINER_PROMPT
 
 
-def _tip_user(settings, state, items, fr: bool) -> str:
-    settings.post_language = "fr" if fr else "en"
-    w, _llm = make_writer(settings, state, {})
-    return w._post_user("tip", items[:1], [], "", polls_left=2)
-
-
-def test_french_tip_and_poll_examples(settings, state, items):
-    user = _tip_user(settings, state, items, fr=True)
-    assert "Soon, you won't need a controller" not in user and "Exciting or terrifying?" not in user
-    assert "« Bientôt, vous n'aurez plus besoin de manette pour jouer. »" in user
-    assert "« Génial ou flippant ? »" in user
-
-
 def test_english_tip_and_poll_examples_unchanged(settings, state, items):
-    user = _tip_user(settings, state, items, fr=False)
+    w, _llm = make_writer(settings, state, {})
+    user = w._post_user("tip", items[:1], [], "", polls_left=2)
     assert "Soon, you won't need a controller to play video games." in user
     assert "\"Exciting or terrifying?\", \"Would you use it?\"" in user

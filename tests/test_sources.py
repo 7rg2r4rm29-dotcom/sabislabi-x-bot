@@ -1188,7 +1188,8 @@ def test_shipped_feeds_are_well_formed():
     for f in feeds:
         assert f["url"].startswith("https://") and f["name"], f
         assert 1 <= f["weight"] <= 3, f
-        assert f.get("filter") in (None, "ai", "tech"), f
+        assert f.get("filter") in (None, "ai", "tech", "quotidien"), f
+        assert f.get("lang") in (None, "fr") and (f.get("filter") != "quotidien" or f.get("lang") == "fr"), f
         assert (sources.topic_filter(f) is None) == (f.get("filter") is None), f
         assert "hn.algolia.com" not in f["url"]                 # plus de Hacker News : c'est pour les développeurs
         assert not sources._is_x_url(f["url"])                 # x.com ne se lit que par l'API
@@ -1634,12 +1635,11 @@ def test_top_for_news_caps_each_source_across_fresh_and_rest():
 
 
 def test_top_for_reactive_ranks_by_score_freshness_included():
-    # Docstring : « classé par score (fraîcheur comprise) » — une actu fraîche mais très
-    # forte peut passer devant une actu plus récente et plus faible.
+    # Classé par score, fraîcheur comprise : une actu fraîche mais très forte peut passer devant
+    # une actu plus récente et plus faible.
     older_heavy = _story("older-heavy", "A", 8, appeal=3.0)
     newest = _story("newest", "B", 1, appeal=1.0)
     assert _titles(top_for("reactive", [older_heavy, newest], 5)) == ["older-heavy", "newest"]
-    assert "classé par score (fraîcheur comprise)" in top_for.__doc__
 
 
 @pytest.mark.parametrize("raw, expected", [

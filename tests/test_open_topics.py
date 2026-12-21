@@ -10,13 +10,9 @@ from bot import writer as wmod
 from bot.models import NewsItem
 from bot.strategy import directive_problem
 from bot.utils import now_local
+from tests.fr_flow import POST_FR_2, actu, flux, versions
 from tests.test_scheduler import make_bot, parts  # noqa: F401
-from tests.test_writer import flow, items, make_writer, post_resp  # noqa: F401
-
-FR_TEXT = ("ChatGPT parle maintenant à voix haute, gratuitement.\n"
-           "Plus besoin d'abonnement payant.\n"
-           "Vous l'essayez ce soir ?")
-OK = {"claims": [], "ok": True, "issues": "", "plain": True, "hard_words": "", "safe": True, "safety_issue": ""}
+from tests.test_writer import FC_OK, make_writer
 
 
 @pytest.fixture(autouse=True)
@@ -155,57 +151,38 @@ def test_the_analysis_agent_follows_the_new_list(open_fr):
 # Les consignes et le troisième avis du relecteur
 # ---------------------------------------------------------------------------
 class TestOpenTopicsWriter:
-    def test_the_writer_gets_the_owner_s_rules(self, open_fr, state, items):  # noqa: F811
-        w, llm = make_writer(open_fr, state, flow("news", post_resp(FR_TEXT), factcheck=dict(OK)))
-        assert w.open_topics and w.draft_post("news", items, [], "") is not None
+    """Les règles du propriétaire, dites en français à qui choisit et à qui écrit, puis revérifiées par le
+    relecteur (son troisième avis, « safe » : tests/test_redaction_fr.py, TestSafety)."""
+
+    def test_the_writer_gets_the_owner_s_rules(self, open_fr, state):
+        w, llm = make_writer(open_fr, state, flux("news", versions(POST_FR_2)))
+        assert w.open_topics and w.draft_post("news", [actu(1)], [], "") is not None
         by = {c["label"]: c for c in llm.calls}
         for label in ("pick-news", "post-news"):
             system = by[label]["system"]
-            assert "EVERY OTHER TOPIC IS OPEN" in system and "the account owner is Muslim" in system
-            assert "Politics, elections, politicians" not in system           # l'ancienne liste n'y est plus
-            for kept in ("alcohol", "pork", "gambling", "astrology", "interest-based debt", "Sexual content", "drugs"):
-                assert kept in system, kept
-            for rule in ("A MUSLIM'S VOICE", "NO RULING, NO INVENTED TEXT", "a call to violence",
-                         "declaring a person or a group unbelievers", "No joke, no kicker, no closing question",
-                         "Suicide and self-harm, and sexual violence: never told"):
-                assert rule in system, rule
-        assert "cannot be told without saying that somebody died" not in by["pick-news"]["system"]
+            assert "le propriétaire du compte est musulman" in system and "Les autres sujets sont permis" in system
+            assert "politique ; guerres, armes, armée et police" not in system      # l'ancienne liste n'y est plus
+            for garde in ("alcool", "porc, même dans une recette", "jeux d'argent et paris", "astrologie et voyance",
+                          "crédit à intérêt", "contenu sexuel", "drogue", "suicide", "violences sexuelles"):
+                assert garde in system, garde
+            for regle in ("Jamais un avis (« halal », « haram »)", "jamais un verset, un hadith",
+                          "Rien contre l'islam, aucune moquerie d'une religion", "Jamais d'appel à la violence",
+                          "de soutien à un groupe armé", "jamais de théorie du complot", "pas de question à la fin"):
+                assert regle in system, regle
         check = by["factcheck"]
         assert "SAFETY CHECK" in check["system"] and "When in doubt, safe is false" in check["system"]
         assert {"safe", "safety_issue"} <= set(check["schema"]["properties"])
 
-    def test_closed_topics_keep_the_old_instructions(self, settings, state, items):  # noqa: F811
+    def test_closed_topics_keep_the_old_limits(self, settings, state):
         settings.post_language = "fr"
-        w, llm = make_writer(settings, state, flow("news", post_resp(FR_TEXT)))
-        assert not w.open_topics and w.draft_post("news", items, [], "") is not None
+        texte = "Les billets de train en papier disparaissent en janvier. La SNCF les remplace par son appli."
+        w, llm = make_writer(settings, state, flux("news", versions(texte), factcheck=dict(FC_OK)))
+        article = actu(1, "La SNCF change ses billets", "Les billets papier disparaissent en janvier.")
+        assert not w.open_topics and w.draft_post("news", [article], [], "") is not None
         by = {c["label"]: c for c in llm.calls}
-        assert "Politics, elections, politicians" in by["post-news"]["system"]
-        assert "EVERY OTHER TOPIC IS OPEN" not in by["post-news"]["system"]
+        assert "politique ; guerres, armes, armée et police" in by["post-news"]["system"]
         assert "safe" not in by["factcheck"]["schema"]["properties"]
         assert "SAFETY CHECK" not in by["factcheck"]["system"]
-
-    def test_a_post_the_safety_check_refuses_never_goes_out(self, open_fr, state, items):  # noqa: F811
-        unsafe = dict(OK, safe=False, safety_issue="gives a religious ruling of its own")
-        w, llm = make_writer(open_fr, state, flow("news", post_resp(FR_TEXT), post_resp(FR_TEXT.replace("soir", "week-end")),
-                                                  factcheck=[dict(unsafe), dict(unsafe)]))
-        assert w.draft_post("news", items, [], "") is None
-        assert llm.labels() == ["pick-news", "post-news", "factcheck", "post-news", "factcheck"]
-        assert "the safety reviewer refused it: gives a religious ruling of its own" in llm.calls[3]["user"]
-        assert w.last_problem.startswith("contenu sensible")
-
-    def test_no_clear_yes_means_no(self, open_fr, state, items):  # noqa: F811
-        silent = {k: v for k, v in OK.items() if k not in ("safe", "safety_issue")}     # le relecteur oublie de répondre
-        w, _ = make_writer(open_fr, state, flow("news", post_resp(FR_TEXT), post_resp(FR_TEXT.replace("soir", "week-end")),
-                                                factcheck=[dict(silent), dict(silent)]))
-        assert w.draft_post("news", items, [], "") is None
-
-    def test_a_safe_post_after_a_refusal_goes_out(self, open_fr, state, items):  # noqa: F811
-        unsafe = dict(OK, safe=False, safety_issue="a closing question under a death")
-        second = FR_TEXT.replace("Vous l'essayez ce soir ?", "C'est en place depuis lundi.")
-        w, _ = make_writer(open_fr, state, flow("news", post_resp(FR_TEXT), post_resp(second),
-                                                factcheck=[unsafe, dict(OK)]))
-        d = w.draft_post("news", items, [], "")
-        assert d is not None and d.texts == [second]
 
     def test_the_analysis_agents_know_the_new_list(self):
         for name in ("STRATEGY_PROMPT", "STRATEGY_CHECK_PROMPT"):
@@ -214,11 +191,3 @@ class TestOpenTopicsWriter:
             assert "politics, wars, weapons, the military and the police, religion" not in text
             assert "never likes anything by program" in text                 # les autres règles n'ont pas bougé
         assert wmod._FRENCH_SET["STRATEGY_PROMPT"] != wmod._FRENCH_OPEN_SET["STRATEGY_PROMPT"]
-
-    def test_nothing_else_moved(self):
-        """Ouvrir les sujets ne touche ni à la vérité, ni aux liens, ni aux promesses de gain."""
-        for name in ("SYSTEM_PROMPT", "THREAD_SYSTEM_PROMPT"):
-            text = wmod._FRENCH_OPEN_SET[name]
-            for block in (wmod.GROUNDING, wmod.FORMAT_RULES, wmod.NEWS_VOICE, wmod.TRUTH_FR, wmod.PHOTO_RULES):
-                assert block in text
-            assert "promising them earnings, never is" in text

@@ -1,6 +1,6 @@
 """Troisième revue des consignes françaises : promesses faites au lecteur reconnues seulement avec
 de l'argent, commentaires amicaux à expressions (« mort de rire ») envoyés au rédacteur, tendances
-d'un seul mot trop courant, relance de la semaine en revue, débuts de posts anglais comme avant.
+d'un seul mot trop courant, débuts de posts anglais comme avant.
 Aucun appel réseau."""
 from __future__ import annotations
 
@@ -187,42 +187,6 @@ class TestGenericSingleWordTrends:
     def test_english_unchanged(self):
         assert self.match("Nintendo", "Nintendo has a new game.", french_account=False)
         assert self.match("France", "This robot is coming to France.", french_account=False)
-
-
-# ---------------------------------------------------------------------------
-# 4. La semaine en revue vide est relancée en semaine en revue, pas en histoire seule
-# ---------------------------------------------------------------------------
-from tests.test_writer import items, only, thread_flow, thread_resp  # noqa: E402,F401
-
-
-def empty_thread() -> dict:
-    return {"tweets": [], "source_ids": [], "used_note_ids": [], "visual_url": "", "reason": "trop peu d'histoires"}
-
-
-def _retry_feedback(llm, genre: str) -> str:
-    calls = [c for c in llm.calls if c["label"] == f"thread-{genre}"]
-    assert len(calls) == 2
-    return calls[1]["user"][calls[1]["user"].index("YOUR PREVIOUS ANSWER"):]
-
-
-class TestEmptyWeeklyFeedback:
-    def test_weekly_retry_tells_the_week(self, fr, state, items):
-        w, llm = make_writer(fr, state, thread_flow({"weekly": [empty_thread(), thread_resp("weekly")]}))
-        only(w, "weekly")
-        assert w.draft_thread(items, [], "") is not None
-        fb = _retry_feedback(llm, "weekly")
-        assert "tell the week with the other stories you were given, one per tweet" in fb
-        assert "if too few of them are fit, return no tweets" in fb
-        assert "another of the stories" not in fb and "4 to 7" not in fb
-
-    @pytest.mark.parametrize("genre", ["timely", "future"])
-    def test_story_retry_unchanged(self, fr, state, items, genre):
-        w, llm = make_writer(fr, state, thread_flow({genre: [empty_thread(), thread_resp(genre)]}))
-        only(w, genre)
-        assert w.draft_thread(items, [], "") is not None
-        fb = _retry_feedback(llm, genre)
-        assert "tell another of the stories you were given, in 4 to 7 tweets" in fb
-        assert "tell the week" not in fb
 
 
 # ---------------------------------------------------------------------------

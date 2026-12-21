@@ -228,7 +228,7 @@ def test_every_news_site_the_bot_reads_is_recognized_when_cited():
     from pathlib import Path
     feeds = json.loads((Path(__file__).resolve().parent.parent / "config" / "settings.json")
                        .read_text(encoding="utf-8"))["news_feeds"]
-    names = {f["name"] for f in feeds if not f.get("official")} - {"Space.com"}   # un nom de domaine : déjà refusé
+    names = {f["name"] for f in feeds if not f.get("official")} - {"Space.com", "Next.ink"}   # noms de domaine : déjà refusés
     assert names
     for name in names:
         assert filters.news_outlet_cited(f"According to {name}, the robot is ready."), name
