@@ -748,12 +748,13 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
   Frandroid, Phonandroid et TF1 Info presque tous entre 0 et 5. Une phrase, comprise tout de suite, sur la vie
   des Français : c'est ça qui fait réagir, pas la tech.
 - **Essais réels** (rien de publié) : huit posts illisibles refaits à partir des mêmes articles (sept écrits,
-  clarté 9 ou 10 ; un refusé à raison), puis dix contenus sur les actus du 21/12 au soir (posts, à chaud,
-  vidéos, fils), tous écrits, tous compris du lecteur test. Essais du 21/12 : 5,23 $ de Claude
+  clarté 9 ou 10 ; un refusé à raison), puis onze contenus sur les actus du 21/12 au soir (posts, à chaud,
+  vidéos, fils, semaine en revue), tous écrits, tous compris du lecteur test. Essais du 21/12 : 6,03 $ de Claude
   (crédits gratuits, comptés dans le plafond) et 0,28 $ de lectures X. Le même soir, l'ancienne version
   avait perdu son créneau de 23 h : huit versions écrites, toutes refusées, 1,17 $ dépensés, sur « Claude refuse certaines
   recherches pour rendre les IA plus puissantes ».
-- **Coût attendu** : un post 0,20 à 0,26 $, une vidéo ou un fil 0,35 $, la veille de l'actu chaude 0,06 $ par
+- **Coût attendu** : un post 0,20 à 0,26 $, une vidéo ou un fil 0,35 $, la semaine en revue
+  0,80 $, la veille de l'actu chaude 0,06 $ par
   vérification : 3 à 3,5 $ par jour, sous le plafond.
 - **Tests** : @@TESTS@@
 - **Revue indépendante** : @@REVUE@@
