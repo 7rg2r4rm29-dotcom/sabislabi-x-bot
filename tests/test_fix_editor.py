@@ -123,7 +123,7 @@ def test_week_list_without_remembered_texts(settings, state):
     assert TENSOR_0812[:100] in user and OLD_POST not in user
 
 
-@pytest.mark.parametrize("brief", ["news", "tip", "reactive", "explainer", "thread-timely", "thread-method"])
+@pytest.mark.parametrize("brief", ["news", "tip", "reactive", "explainer", "thread-timely"])   # en français : test_redaction_fr
 def test_every_pick_sees_the_week(settings, state, brief):
     load_posts(state, at(12, 11, 55))
     user = editor_message(settings, state, brief)
