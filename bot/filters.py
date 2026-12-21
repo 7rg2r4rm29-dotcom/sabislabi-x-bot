@@ -588,7 +588,9 @@ def _outlet_alt_fr(names) -> str:
     return "(?:" + "|".join(_outlet_name_fr(n) for n in sorted(set(names), key=len, reverse=True)) + ")"
 
 
-_FR_ALL = _outlet_alt_fr(NEWS_OUTLETS + french.OUTLETS_AFTER_ONLY)        # après « selon », « a confié à »…
+_FR_ALL = _outlet_alt_fr(NEWS_OUTLETS + french.OUTLETS_AFTER_ONLY + french.CHANNELS)   # après « selon », « a confié à »…
+_FR_TOLD = _outlet_alt_fr(NEWS_OUTLETS + french.CHANNELS)                  # plus loin du verbe : jamais « Marianne »
+_FR_STATIONS = _outlet_alt_fr(french.STATIONS)
 _FR_SUBJECT = _outlet_alt_fr(n for n in NEWS_OUTLETS if n not in french.OUTLETS_ALSO_WORDS)   # devant un verbe
 _FR_WORDS = _outlet_alt_fr(french.OUTLETS_ALSO_WORDS)
 _OUTLET_CITED_FR_RES = (
@@ -600,6 +602,18 @@ _OUTLET_CITED_FR_RES = (
     re.compile(r"(?<![\w-])" + _FR_WORDS + r"\s+(?i:" + french.OUTLET_VERBS + r")\s+(?i:que\b|qu['’])"),
     # « a-t-il raconté à Business Insider », « explique-t-il au Parisien »
     re.compile(r"(?<![\w-])(?i:" + french.OUTLET_SAY + r")\s+(?i:à l['’]|à |(?=au |aux ))?\s*" + _FR_ALL),
+    # « a dit le ministre à Franceinfo », « a expliqué le patron d'Orange au Monde » (22/12/2026)
+    re.compile(r"(?<![\w-])(?i:" + french.OUTLET_TELL + french.OUTLET_WHEN + french.OUTLET_SPEAKER
+               + r")\s+(?i:à l['’]|à |auprès de l['’]|auprès de |(?=au |aux ))\s*" + _FR_TOLD),
+    # « a annoncé lundi sur RTL que », « a annoncé le ministre sur Franceinfo » ; pas « a annoncé son retour sur M6 »
+    re.compile(r"(?<![\w-])(?i:" + french.OUTLET_TELL + french.OUTLET_WHEN + r")\s+(?i:sur|dans|chez)\s+" + _FR_TOLD),
+    re.compile(r"(?<![\w-])(?i:" + french.OUTLET_TELL + french.OUTLET_WHEN + french.OUTLET_SPEAKER + r")\s+(?i:sur|chez)\s+"
+               + _FR_STATIONS),
+    # « à l'AFP », « auprès de Reuters » : une agence n'est là que pour dire d'où vient la phrase
+    re.compile(r"(?<![\w-])(?i:à l['’]|auprès de l['’]|de l['’])AFP(?![\w-])"),
+    re.compile(r"(?<![\w-])(?i:à|auprès de|par)\s+(?:Reuters|Bloomberg|Associated Press)(?![\w-])"),
+    # « Invité de BFMTV », « sur le plateau de TF1 »
+    re.compile(r"(?<![\w-])(?i:" + french.OUTLET_GUEST + r")\s*" + _FR_TOLD),
     # « dans une interview à Wired », « un entretien accordé au Monde »
     re.compile(r"(?<![\w-])(?i:(?:interview|entretien)(?: accordée?)? (?:à l['’]|à |avec |dans |(?=au |aux )))\s*"
                + _FR_ALL),

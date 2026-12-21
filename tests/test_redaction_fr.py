@@ -5,6 +5,7 @@ anglais ; un lecteur qui n'a que le post ; rien de flou, de faux ou d'interdit n
 from __future__ import annotations
 
 import re
+from datetime import timedelta
 
 import pytest
 
@@ -12,6 +13,7 @@ from bot import consignes_fr as C
 from bot import filters, french
 from bot import redaction_fr as R
 from bot import writer as wmod
+from bot.models import NewsItem
 from bot.utils import iso, now_local
 from tests.fr_flow import (FAITS_OK, FIL_FR, POST_FR, POST_FR_2, POST_FR_3, actu, choix, fiche, fil, flux, lecteur,
                            versions, video)
@@ -168,7 +170,7 @@ def test_an_unclear_post_is_rewritten_with_what_stopped_the_reader(fr, state):
     d = w.draft_post("news", [actu(1)], [], "")
     assert d is not None and d.texts == [propre(POST_FR_2)]
     reprise = llm.calls[4]
-    assert reprise["label"] == "post-news" and "TON PREMIER JET A ÉTÉ REFUSÉ" in reprise["user"]
+    assert reprise["label"] == "post-news" and "TON JET PRÉCÉDENT A ÉTÉ REFUSÉ" in reprise["user"]
     assert "« faux conseiller » : de quoi ?" in reprise["user"] and propre(POST_FR) in reprise["user"]
     assert llm.labels().count("fiche-news") == 1                                # la fiche ne se refait pas
 
@@ -197,6 +199,31 @@ def test_a_missing_opinion_is_not_a_yes(fr, state):
     assert w.draft_post("news", [actu(1)], [], "") is None
 
 
+def avis(*lignes) -> dict:
+    return {"avis": [{"n": n, "compris": "", "bloque": "", "en_plus": "", "clarte": c, "envie": 8, "pourquoi": ""}
+                     for n, c in lignes], "classement": []}
+
+
+@pytest.mark.parametrize("nums", [(0, 1), (1, 1), (2, 3), (None, 1), ("1", "2"), (1,), (1, 2, 3), (True, 2)])
+def test_a_badly_numbered_opinion_never_lets_the_obscure_version_out(fr, state, nums):
+    """Le lecteur aime la 2e version (10) et pas la 1re (3), mais se trompe de numéros : on redemande une fois,
+    puis aucun de ces textes ne part (revue du 22/12/2026 : c'était l'obscure qui partait, « clarté 10/10 »)."""
+    notes = [3, 10, 9][:len(nums)]
+    faux = avis(*zip(nums, notes, strict=True))
+    w, llm = make_writer(fr, state, flux("news", *[versions("Une phrase obscure sur la télé.", POST_FR_2)] * 3,
+                                         lu=lambda *a: faux))
+    assert w.draft_post("news", [actu(1)], [], "") is None
+    assert llm.labels().count("lecteur-news") == 2 * llm.labels().count("post-news")
+    w, llm = make_writer(fr, state, flux("news", versions("Une phrase obscure sur la télé.", POST_FR_2),
+                                         lu=[faux, avis((2, 10), (1, 3))]))                # la 2e fois, juste et en désordre
+    assert w.draft_post("news", [actu(2)], [], "").texts == [propre(POST_FR_2)]
+
+
+def test_a_single_text_needs_no_number(fr, state):
+    w, llm = make_writer(fr, state, flux("news", versions(POST_FR_2), lu=lambda *a: avis((0, 10))))
+    assert w.draft_post("news", [actu(1)], [], "") is not None and llm.labels().count("lecteur-news") == 1
+
+
 def test_a_clear_story_nobody_wants_is_dropped_for_the_next_one(fr, state):
     items = [actu(1), actu(2, "La SNCF change ses billets de train", "Les billets papier disparaissent en janvier.")]
     sncf = "Les billets de train en papier disparaissent en janvier. La SNCF les remplace par son appli."
@@ -220,6 +247,19 @@ def test_the_strongest_story_wins_and_the_search_stops_when_one_is_good(fr, stat
     assert w.draft_post("news", items, [], "").texts == [propre(POST_FR_2)]
 
 
+@pytest.mark.parametrize("vide", [dict(nouvelle=""), dict(faits=[]), dict(faits=None)])
+def test_nothing_is_written_from_an_empty_sheet(fr, state, vide):
+    w, llm = make_writer(fr, state, flux("news", versions(POST_FR_2), faits=fiche(**vide)))
+    assert w.draft_post("news", [actu(1)], [], "") is None and "post-news" not in llm.labels()
+    assert w.redaction.probleme == "histoire écartée à la lecture : la fiche est vide"
+
+
+@pytest.mark.parametrize("brut", [None, "un texte au lieu d'une liste", 5, [5, None, ["x"]]])
+def test_a_malformed_answer_is_not_a_post(fr, state, brut):
+    w, _ = make_writer(fr, state, flux("news", *[{"versions": brut, "sondage": [], "raison": ""}] * 3))
+    assert w.draft_post("news", [actu(1)], [], "") is None
+
+
 def test_a_story_that_falls_apart_when_read_is_left(fr, state):
     items = [actu(1), actu(2)]
     reponses = flux("news", versions(POST_FR_2), choisi=choix(1, 2),
@@ -238,6 +278,67 @@ def test_a_false_fact_is_never_published(fr, state):
     assert w.draft_post("news", [actu(1)], [], "") is None
     assert "l'article dit « voté », pas « appliqué »" in [c for c in llm.calls if c["label"] == "post-news"][1]["user"]
     assert w.redaction.probleme.startswith("vérification factuelle")
+
+
+@pytest.mark.parametrize("reproche", [dict(issues="L'article dit 2027, pas 2026."),
+                                      dict(issues="No item says the banks will pay."),
+                                      dict(safety_issue="se moque d'une religion")])
+def test_a_yes_followed_by_a_reproach_is_not_a_yes(fr, state, reproche):
+    w, _ = make_writer(fr, state, flux("news", *[versions(POST_FR_2)] * 3, factcheck={**FAITS_OK, **reproche}))
+    assert w.draft_post("news", [actu(1)], [], "") is None
+    assert next(iter(reproche.values())) in w.redaction.probleme
+
+
+@pytest.mark.parametrize("rien", ["", "none", "None.", "Aucun problème.", "aucune affirmation non appuyée", "RAS", "n/a",
+                                  "All claims are supported.", "Toutes les affirmations sont appuyées.", "rien à signaler"])
+def test_nothing_to_say_is_not_a_reproach(fr, state, rien):
+    w, _ = make_writer(fr, state, flux("news", versions(POST_FR_2), factcheck={**FAITS_OK, "issues": rien,
+                                                                              "safety_issue": rien}))
+    assert w.draft_post("news", [actu(1)], [], "") is not None
+
+
+@pytest.mark.parametrize("texte", [
+    "Le train sera moins cher, a dit le ministre à Franceinfo.", "« C'est fini », a expliqué la ministre à l'AFP.",
+    "Le patron d'Orange a annoncé sur RTL que la 2G s'arrête.", "Invité de BFMTV, le ministre a promis une règle.",
+    "La règle change, a annoncé mardi le gouvernement sur franceinfo.", "Selon RMC, les prix vont monter.",
+    "D'après France 2, la règle arrive.", "Selon L'Équipe, le PSG veut un robot.",
+    "« On arrête », a confié le patron de Free au Parisien.", "Il l'a promis sur le plateau de TF1.",
+    "Contactée par l'AFP, la banque ne répond pas.",
+])
+def test_the_place_where_it_was_said_is_not_named(fr, texte):
+    assert "cite un média" in (filters.publish_problem(texte, plain=True, french_text=True, max_len=280) or "")
+
+
+@pytest.mark.parametrize("texte", [
+    "La jurée du Meilleur Pâtissier sur M6 donne ses recettes à ChatGPT.", "Canal+ augmente ses prix en janvier.",
+    "France 2 diffusera le match sans commentateur.", "Cyril Lignac a annoncé son retour sur M6.",
+    "Selon l'UFC-Que Choisir, les frais de banque ont augmenté.", "La Croix-Rouge a annoncé une collecte à Paris.",
+    "La SNCF a dit aux voyageurs de garder leur billet.", "Le ministre a dit au monde entier que c'est fini.",
+    "La banque a annoncé à Marianne, une cliente, qu'elle serait remboursée.",
+])
+def test_a_channel_the_story_is_about_may_be_named(fr, texte):
+    assert filters.publish_problem(texte, plain=True, french_text=True, max_len=280) is None
+
+
+def test_the_fact_checker_knows_the_french_exceptions():
+    ouvert = wmod._FRENCH_OPEN_SET["FACTCHECK_PROMPT"]
+    for texte in (wmod.FACTCHECK_PROMPT_FR, ouvert):
+        assert "On ne sait pas encore quand ce sera possible en France" in texte
+        assert "NEVER THE NAME OF WHERE THE STORY WAS READ" in texte
+        assert "a short list, in simple French" in texte and "in English, of each unsupported" not in texte
+    assert "a few plain French words" in ouvert and "in English, of each unsupported" in wmod.FACTCHECK_PROMPT
+
+
+def test_the_writer_and_the_reader_know_the_same_names():
+    """Sinon le rédacteur ne présente pas GTA, et le lecteur test refuse le post parce qu'il ne connaît pas GTA."""
+    assert C.CONNUS in C.QUI_LIT and C.CONNUS in C.LECTEUR
+    assert all(nom in C.CONNUS for nom in ("ChatGPT", "YouTube", "Nintendo", "GTA", "l'iPhone", "Tesla", "WhatsApp"))
+    assert not any(nom in C.CONNUS for nom in ("OpenAI", "Claude", "Gemini", "Meta"))
+
+
+def test_a_removed_mention_leaves_no_empty_brackets(fr, state):
+    e = make_writer(fr, state)[0].redaction._controle("La SNCF (@SNCFConnect) change ses billets.", [actu(1)], [])
+    assert e.texte == "La SNCF change ses billets."
 
 
 def test_another_true_version_replaces_a_false_one(fr, state):
@@ -327,19 +428,50 @@ QUESTION = "Les banques devront rembourser les victimes de faux conseillers. Ça
 
 
 def test_a_poll_takes_the_place_of_the_photo(fr, state):
-    w, llm = make_writer(fr, state, flux("news", versions(QUESTION, sondage=["Oui, un peu", "Pas du tout"])))
+    w, llm = make_writer(fr, state, flux("news", versions(QUESTION, sondage=["Oui", "non.", "Ça dépend"])))
     d = w.draft_post("news", [actu(1)], [], "")
-    assert d.poll == {"options": ["Oui, un peu", "Pas du tout"], "duration_minutes": R.POLL_DURATION_MIN}
+    assert d.poll == {"options": ["Oui", "Non", "Ça dépend"], "duration_minutes": R.POLL_DURATION_MIN}
     assert d.visual is None and "SONDAGE (permis aujourd'hui" in llm.calls[2]["user"]
 
 
-def test_no_poll_without_a_question_nor_with_a_forbidden_answer(fr, state):
+def test_no_poll_without_a_question(fr, state):
     w, _ = make_writer(fr, state, flux("news", versions(POST_FR_2, sondage=["Oui", "Non"])))
     d = w.draft_post("news", [actu(1)], [], "")
     assert d.poll is None and d.visual is not None
-    w, _ = make_writer(fr, state, flux("news", versions(QUESTION, sondage=["Oui", "Une bière et on verra"])))
+
+
+@pytest.mark.parametrize("reponses", [
+    ["C'est haram", "C'est halal"], ["Vote pour elle", "Vote pour lui"], ["Les étrangers dehors", "Non"],
+    ["Gagnez 3 000 €", "Argent facile"], ["Comme Numerama", "Oui"], ["80 % des gens", "20 % des gens"],
+    ["Oui", "Une bière et on verra"], ["Oui, mort aux banques", "Non"], ["Oui"], ["Oui", "oui", "OUI"],
+    ["Oui", "Non", "Ça dépend", "Jamais", "Souvent"],
+])
+def test_nobody_rereads_the_answers_so_only_neutral_ones_go_out(fr, state, reponses):
+    """Revue du 22/12/2026 : ni le lecteur test ni le relecteur des faits ne voient les réponses à voter."""
+    w, _ = make_writer(fr, state, flux("news", versions(QUESTION, sondage=reponses)))
     d = w.draft_post("news", [actu(1)], [], "")
-    assert d is not None and d.poll is None
+    assert d is not None and d.poll is None and d.visual is not None                      # le post part, avec sa photo
+
+
+def test_the_writer_is_given_the_answers_the_code_accepts(fr, state):
+    r = make_writer(fr, state)[0].redaction
+    for reponse in C.REPONSES_SONDAGE:
+        assert len(reponse) <= 25 and reponse in C.SONDAGE and wmod.off_limits_term(reponse) is None
+        assert r._sondage_sur("news", QUESTION, [reponse.upper() + ".", "Ça dépend de rien"]) is None
+        autre = "Oui" if reponse != "Oui" else "Non"
+        assert r._sondage_sur("news", QUESTION, [reponse.replace("'", "’"), autre]) == [reponse, autre]
+
+
+@pytest.mark.parametrize("texte", [
+    "Le gouvernement veut interdire les réseaux sociaux avant 15 ans. Vous êtes d'accord ?",
+    "Un incendie a fait trois morts dans un entrepôt à Lyon. Ça vous inquiète ?",
+    "Un accident d'avion a fait des victimes. Vous prendriez l'avion ?",
+    "Une appli donne les heures de prière à la mosquée. Vous l'utiliseriez ?",
+])
+def test_no_vote_on_politics_religion_or_a_misfortune(fr, state, texte):
+    r = make_writer(fr, state)[0].redaction
+    assert r._sondage_sur("news", texte, ["Oui", "Non"]) is None
+    assert r._sondage_sur("news", QUESTION, ["Oui", "Non"]) == ["Oui", "Non"]
 
 
 def test_questions_and_polls_are_rationed(fr, state):
@@ -351,6 +483,17 @@ def test_questions_and_polls_are_rationed(fr, state):
     state.data["poll_dates"] = []
     state.remember_text("news", "Un post qui demande un avis. Vous en pensez quoi ?")
     assert "Pas de question à la fin cette fois" in r._derniere_ligne("news")
+
+
+def test_the_limits_on_polls_are_in_the_code_too(fr, state):
+    """Une consigne ne suffit pas : le rédacteur peut proposer un sondage quand même."""
+    r = make_writer(fr, state)[0].redaction
+    assert r._sondage_sur("reactive", QUESTION, ["Oui", "Non"]) is None                    # jamais à chaud
+    state.data["poll_dates"] = [iso(now_local())] * R.SONDAGES_SEMAINE
+    assert r._sondage_sur("news", QUESTION, ["Oui", "Non"]) is None                        # déjà quatre cette semaine
+    state.data["poll_dates"] = []
+    state.remember_text("news", "Un post qui demande un avis. Vous en pensez quoi ?")
+    assert r._sondage_sur("news", QUESTION, ["Oui", "Non"]) is None                        # le compte vient d'en poser une
 
 
 # ---------------------------------------------------------------------------
@@ -369,11 +512,117 @@ def test_breaking_news_must_really_interest_people(fr, state):
     assert d is not None and d.kind == "reactive" and "DÉJÀ ESSAYÉ AUJOURD'HUI" in llm3.calls[0]["user"]
 
 
-def test_breaking_news_dropped_only_when_the_story_is_the_problem(fr, state):
+@pytest.mark.parametrize("panne", [dict(paused=lambda: True), dict(account_problem="plus de crédit"),
+                                   dict(last_call_unserved=True)])
+def test_breaking_news_is_tried_again_after_an_outage(fr, state, panne):
     reponses = flux("reactive", versions(POST_FR_2))
-    reponses["lecteur-"] = lambda *a: None                                       # Claude en panne
-    w, _ = make_writer(fr, state, reponses)
+    reponses["lecteur-"] = lambda *a: None
+    w, llm = make_writer(fr, state, reponses)
+    vars(llm).update(panne)
     assert w.draft_reactive([actu(1)], [], "") is None and w.reactive_dropped() == []
+
+
+def test_breaking_news_claude_will_not_answer_about_is_not_bought_again(fr, state):
+    """Un refus ou une réponse illisible, Claude en marche : la même histoire coûtait jusqu'à 17 appels à chaque
+    vérification, trente fois par jour. Plus d'essai à chaud aujourd'hui ; un créneau prévu peut encore la prendre."""
+    reponses = flux("reactive", versions(POST_FR_2))
+    reponses["lecteur-"] = lambda *a: None
+    w, llm = make_writer(fr, state, reponses)
+    assert w.draft_reactive([actu(1)], [], "") is None and len(w.reactive_dropped()) == 1
+    avant = len(llm.calls)
+    assert w.draft_reactive([actu(1)], [], "") is None and len(llm.calls) == avant
+    w, _ = make_writer(fr, state, flux("news", versions(POST_FR_2)))
+    assert w.draft_post("news", [actu(1)], [], "") is not None
+
+
+def test_a_story_told_by_three_sites_counts_once(fr, state):
+    items = [actu(i, t, "Un résumé.") for i, t in enumerate(
+        ("Orange en panne dans toute la France", "Des millions de clients sans réseau ce matin",
+         "Pourquoi votre téléphone ne capte plus", "La SNCF supprime le billet en papier",
+         "Prendre le train sans imprimer, dès janvier", "Fin du ticket cartonné pour les voyageurs"), start=1)]
+    for groupe in ([1, 2, 3], [1, 2, 3]):
+        w, _ = make_writer(fr, state, flux("reactive", versions(POST_FR_2), choisi=choix(groupe),
+                                           faits=fiche(a_raconter=False)))
+        assert w.draft_reactive(items, [], "") is None
+    assert len(w.reactive_dropped()) == 6 and not w.reactive_spent()             # deux histoires, pas six
+    faits = [{"id": f"x{i}", "title": f"Histoire {i}", "why": "", "story": f"x{i}"}
+             for i in range(wmod.REACTIVE_MAX_DROPPED_PER_DAY)]
+    state.data["reactive_dropped"]["stories"] = faits
+    assert w.reactive_spent()
+
+
+def test_foreign_announcements_keep_a_place_among_the_hot_titles(fr, state):
+    ici = [actu(i, f"Titre français numéro {i}", "Un résumé.") for i in range(1, 60)]
+    la_bas = [actu(100 + i, f"Foreign headline {i}", "A summary.", lang="en", source="Site") for i in range(12)]
+    officiel = actu(200, "OpenAI launches ChatGPT for watches", "A summary.", lang="en", source="OpenAI", official=True)
+    r = make_writer(fr, state)[0].redaction
+    vus = r._titres_chauds(ici + la_bas + [officiel])
+    assert len(vus) == R.TITRES_CHAUD and vus[:30] == ici[:30] and vus[30] is officiel
+    assert len(r._titres_chauds(ici[:5] + la_bas)) == 17 and r._titres_chauds(ici) == ici[:R.TITRES_CHAUD]
+
+
+# ---------------------------------------------------------------------------
+# 7 bis. Jamais deux fois la même histoire, jamais deux fois le même échec
+# ---------------------------------------------------------------------------
+def test_an_unreadable_answer_moves_on_to_the_next_story(fr, state):
+    items = [actu(1), actu(2, "La SNCF change ses billets de train", "Les billets papier disparaissent en janvier.")]
+    sncf = "Les billets de train en papier disparaissent en janvier. La SNCF les remplace par son appli."
+    reponses = flux("news", None, versions(sncf), choisi=choix(1, 2))
+    w, llm = make_writer(fr, state, reponses)
+    d = w.draft_post("news", items, [], "")
+    assert d is not None and d.sources == [items[1]]
+    w, llm = make_writer(fr, state, flux("news", None, versions(sncf), choisi=choix(1, 2)))
+    llm.last_call_unserved = True                                                # le réseau, pas l'histoire
+    assert w.draft_post("news", items, [], "") is None and w.redaction.probleme == ""
+    assert llm.labels().count("post-news") == 1
+
+
+def test_a_refused_story_is_not_bought_again_at_the_next_slot(fr, state, clock):
+    items = [actu(1), actu(2, "La SNCF change ses billets de train", "Les billets papier disparaissent en janvier.")]
+    w, _ = make_writer(fr, state, flux("news", *[versions(POST_FR)] * 3, lu=lecteur((4, 8))))
+    assert w.draft_post("news", items, [], "") is None
+    w, llm = make_writer(fr, state, flux("tip", versions(POST_FR_2)))
+    d = w.draft_post("tip", items, [], "")
+    vu = llm.calls[0]["user"]
+    assert d.sources == [items[1]] and "DÉJÀ ESSAYÉ ces derniers jours" in vu
+    assert f"- {items[0].title}" in vu and vu.count(items[0].title) == 1          # dans le rappel, plus dans la liste
+    assert w.draft_post("news", items[:1], [], "") is None and w.redaction.probleme == "aucune actu"
+    now = now_local() + timedelta(days=R.ECARTEES_JOURS, hours=1)
+    clock(now.hour, now.minute, day=now.day, month=now.month)
+    assert w.redaction._ecartees("news") == []
+
+
+def test_too_thin_for_a_thread_can_still_make_a_post(fr, state):
+    w, _ = make_writer(fr, state, flux_fil(fil(), faits=fiche(a_raconter=False)))
+    assert w.redaction.fil([actu(1)], ["timely"]) is None
+    assert w.redaction._encore_possibles("thread-future", [actu(1)]) == []
+    assert w.redaction._encore_possibles("explainer", [actu(1)]) == []
+    assert w.redaction._encore_possibles("news", [actu(1)]) == [actu(1)]
+    w, _ = make_writer(fr, state, flux("news", *[versions(POST_FR)] * 3, lu=lecteur((4, 8))))
+    assert w.draft_post("news", [actu(1)], [], "") is None                        # refusée en post : pour tout le monde
+    assert w.redaction._encore_possibles("news", [actu(1)]) == []
+
+
+def test_an_article_already_told_does_not_come_back_this_week(fr, state):
+    dit, neuf = actu(1), actu(2, "Faux conseiller : la règle européenne expliquée", "Un résumé.")
+    it = state.new_item("news", [POST_FR], status="published", meta={"sources": [dit.brief()]})
+    r = make_writer(fr, state)[0].redaction
+    assert r._encore_possibles("tip", [dit, neuf]) == [neuf]
+    assert r._encore_possibles("thread-weekly", [dit, neuf]) == [dit, neuf]        # la semaine en revue la reprend
+    r.w.regen_item_id = it["id"]                                                  # 🔄 : on refait ce post-là
+    assert r._encore_possibles("tip", [dit, neuf]) == [dit, neuf]
+    r.w.regen_item_id = None
+    state.update_item(it["id"], created_at=iso(now_local() - timedelta(days=R.DEJA_DIT_JOURS, hours=1)))
+    assert r._encore_possibles("tip", [dit, neuf]) == [dit, neuf]
+
+
+def test_the_writer_knows_the_openings_and_endings_already_used(fr, state):
+    state.remember_text("news", "Si vous avez un compte chez Free, changez votre mot de passe.\n\nÇa vous rassure ?")
+    w, llm = make_writer(fr, state, flux("tip", versions(POST_FR_2)))
+    assert w.draft_post("tip", [actu(1)], [], "") is not None
+    vu = llm.calls[2]["user"]
+    assert "DÉJÀ PRIS par nos derniers posts" in vu and "débuts : « Si vous avez »" in vu
+    assert "dernières phrases : « Ça vous rassure ? »" in vu
 
 
 # ---------------------------------------------------------------------------
@@ -409,6 +658,19 @@ def test_a_thread_has_four_to_seven_posts(fr, state, n):
     w, llm = make_writer(fr, state, flux_fil(trop, trop, trop))
     assert w.redaction.fil([actu(1)], ["timely"]) is None
     assert f"il y a {n} posts, il en faut 4 à 7" in [c for c in llm.calls if c["label"] == "thread-timely"][1]["user"]
+
+
+@pytest.mark.parametrize("annonce, attendu", [
+    ("On vous explique en 9 posts.", "On vous explique en 3 posts."),
+    ("On vous explique en neuf posts.", "On vous explique en trois posts."),
+    ("Tout est dans les 5 posts qui suivent.", "Tout est dans les 3 posts qui suivent."),
+    ("Et cinq autres nouvelles de la semaine, ci-dessous.", "Et trois autres nouvelles de la semaine, ci-dessous."),
+    ("Il publie 9 posts par jour.", "Il publie 9 posts par jour."),
+    ("La règle concerne 27 pays.", "La règle concerne 27 pays."),
+])
+def test_the_first_post_announces_the_right_number_of_posts(fr, state, annonce, attendu):
+    debut = "Les banques devront rembourser les victimes de faux conseillers. "
+    assert R.compte_juste([debut + annonce, *FIL_FR[1:]]) == [debut + attendu, *FIL_FR[1:]]
 
 
 def test_a_thread_without_a_solid_story_leaves_its_place_to_the_next_kind(fr, state):

@@ -203,6 +203,13 @@ class LLM:
         return resp
 
     _last_was_outage = False
+    _last_was_busy = False
+
+    @property
+    def last_call_unserved(self) -> bool:
+        """Le dernier appel n'a pas été servi (réseau, panne ou trop de demandes chez Claude) : rien à voir avec
+        ce qu'on lui demandait. Un refus ou une réponse illisible, si."""
+        return self._last_was_outage or self._last_was_busy
 
     def paused(self) -> bool:
         """Claude n'est pas appelé en ce moment : coupe-circuit ouvert, ou plafond du mois atteint."""
@@ -210,7 +217,7 @@ class LLM:
         return time.monotonic() < self._paused_until or self.over_budget()
 
     def _call_once(self, label: str, kwargs: dict, anthropic) -> Any | None:
-        self._last_was_outage = False
+        self._last_was_outage = self._last_was_busy = False
         with heartbeat(f"claude {label}", every_s=60.0, max_total_s=900.0):
             try:
                 return self._request(kwargs)
@@ -233,6 +240,7 @@ class LLM:
                 log.error("Claude [%s] : clé ANTHROPIC_API_KEY refusée", label)
                 return None
             except anthropic.RateLimitError:
+                self._last_was_busy = True
                 log.warning("Claude [%s] : limite de débit, on réessaiera plus tard", label)
                 return None
             except anthropic.APIStatusError as e:

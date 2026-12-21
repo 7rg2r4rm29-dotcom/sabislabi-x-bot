@@ -275,7 +275,9 @@ class XClient:
         self.budget.record(price_kind)
         tweet_id = str((data.get("data") or {}).get("id") or "")
         if not tweet_id:
-            raise XError("invalid", f"Réponse sans id : {str(data)[:200]}")
+            # X a dit oui sans donner de numéro : le post est peut-être en ligne. « invalid » le renvoyait une
+            # deuxième fois, sans son sondage ; « uncertain » fait d'abord regarder le profil.
+            raise XError("uncertain", f"Réponse sans id : {str(data)[:200]}")
         return tweet_id
 
     def post_thread(self, texts: list[str], media_ids_first: list[str] | None = None,

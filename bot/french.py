@@ -729,10 +729,21 @@ NEWS_OUTLETS = (
     "TF1 Info", "BFM Conso", "BFM Auto", "Midi Libre", "CommentCaMarche", "Comment Ça Marche", "KultureGeek",
     "Génération NT", "Tom's Guide France", "Neozone", "Automobile Propre", "Futura", "ActuGaming", "Gameblog",
     "La Dépêche", "Sud Ouest", "La Voix du Nord", "Nice-Matin", "Le Dauphiné libéré", "Actu.fr",
+    "La Dépêche du Midi", "Ouest France", "BFM TV",
 )
 # Des noms qui sont aussi des mots de tous les jours : reconnus seulement juste après « selon »,
 # « d'après », « a confié à »… jamais comme sujet d'une phrase.
 OUTLETS_AFTER_ONLY = ("Fortune", "Capital", "Challenges", "Le Temps", "Le Soir", "Marianne", "JV", "Slate", "Next")
+# Des chaînes, des radios et des journaux dont on parle aussi pour eux-mêmes (« la jurée du Meilleur Pâtissier
+# sur M6 », « Canal+ augmente ses prix ») : même règle. Ils passaient, même après « selon » (revue du 22/12/2026).
+# Pas l'UFC-Que Choisir ni 60 Millions de consommateurs : ce sont eux qui font l'enquête, ils restent nommés.
+CHANNELS = ("RMC", "RMC Conso", "RMC Sport", "France 2", "France 3", "France 5", "France Bleu", "France Culture",
+            "France Télévisions", "M6", "Arte", "Canal+", "TMC", "L'Équipe", "L'Equipe", "L'Humanité", "La Croix",
+            "Le Télégramme", "Le Progrès", "Le Journal du Dimanche", "Le JDD", "JDD", "Paris Match", "Public Sénat",
+            "LCP", "L'Indépendant", "Télé 7 Jours", "Télé-Loisirs", "Brut")
+# Les antennes où l'on vient parler : « a annoncé le ministre sur Franceinfo ».
+STATIONS = ("franceinfo", "Franceinfo", "France Info", "France Inter", "France Culture", "France Bleu", "RTL", "RMC",
+            "Europe 1", "BFM", "BFMTV", "LCI", "CNews", "Public Sénat", "LCP", "Radio France")
 # « L'ADN révèle… » (la molécule), « L'IGN a testé… » (l'institut), « Le Parisien explique sa méthode »
 # (un habitant de Paris) : suivis d'un verbe, ces noms ne désignent le média que devant « que ».
 OUTLETS_ALSO_WORDS = ("L'ADN", "IGN", "Le Parisien")
@@ -750,8 +761,18 @@ OUTLET_BEFORE = (r"selon|d['’]après|rapporte|rapportent|révèle|révèlent|i
                  r"(?:un|une|l['’]|le|la|les|ce|cette|des) ?(?:article|enquête|test|tests|reportage|interview|vidéo|"
                  r"analyse|rapport|podcast|informations?|infos?|dépêche|scoop|papier|journalistes?|rédaction)s? " + _OF + r"|"
                  r"à en croire|comme l['’](?:a révélé|explique|a rapporté|écrit)")
+# « a dit le ministre à Franceinfo », « a annoncé hier le patron d'Orange sur RTL » : quand, puis qui parle, entre
+# le verbe et le média. Jamais au-delà d'une virgule ni d'un point, et six mots au plus.
+OUTLET_WHEN = (r"(?:\s+(?:hier|aujourd['’]hui|ce matin|ce soir|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)"
+               r"(?:\s+(?:matin|soir))?)?")
+OUTLET_SPEAKER = (r"(?:\s+(?:l['’]|(?:le|la|les|un|une|son|sa|ses|leur|leurs)\s+)?[\w'’&-]+(?:\s+[\w'’&-]+){0,5}?)?")
+# « Invité de BFMTV », « sur le plateau de TF1 », « à l'antenne de RTL », « dans la matinale de France Inter ».
+OUTLET_GUEST = (r"(?:invitée?s? (?:de|du|des|d['’]|sur|dans|au|à)|"
+                r"(?:sur le plateau|à l['’]antenne|dans la matinale|dans le journal|au journal|dans l['’]émission|"
+                r"au 20 heures|au 13 heures|au jt|dans le jt|au micro) (?:de|du|des|d['’]))")
 OUTLET_SAY = (r"(?:dit|déclar\w+|confi\w+|racont\w+|expliqu\w+|affirm\w+|assur\w+|indiqu\w+|précis\w+|répond\w*)"
               r"(?:-t-(?:il|elle|on)|-(?:il|elle|on|ils|elles))?")
+OUTLET_TELL = r"(?:" + OUTLET_SAY + r"|annonc\w+|confirm\w+)"
 OUTLET_VERBS = (r"rapporte|rapportent|a rapporté|révèle|révèlent|a révélé|ont révélé|affirme|affirment|a affirmé|"
                 r"indique|indiquent|a indiqué|écrit|écrivent|a écrit|explique|expliquent|a expliqué|a testé|ont testé|"
                 r"a pu (?:consulter|tester|voir|essayer|lire)|a repéré|a constaté|a appris|raconte|racontent|a raconté|"

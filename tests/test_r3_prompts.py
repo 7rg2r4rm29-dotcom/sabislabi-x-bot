@@ -206,6 +206,7 @@ class _RecentState:
 def _echo(new: str, old: str, fr: bool) -> str | None:
     w = type("W", (), {})()
     w.state, w.fr = _RecentState([old]), fr
+    w._recent_for_echo = lambda: wmod.Writer._recent_for_echo(w)
     return wmod.Writer._echoes_recent(w, new)
 
 

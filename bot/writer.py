@@ -79,7 +79,7 @@ THREAD_MAX_TWEETS = 7
 THREAD_ATTEMPTS = 3
 # Une histoire « à chaud » retenue puis impossible à publier n'est pas retentée de la journée
 # (le 25/11/2026, la même a été réécrite toutes les 15 minutes : une vingtaine d'essais, 8 $).
-REACTIVE_DROPPED_KEEP = 12
+REACTIVE_DROPPED_KEEP = 15             # articles : jusqu'à trois par histoire
 REACTIVE_MAX_DROPPED_PER_DAY = 5
 POST_KINDS = ("gm", "tip", "news")
 POLL_KINDS = ("gm", "tip")
@@ -127,6 +127,21 @@ def _host(url: str) -> str:
 
 def _host_in(host: str, domains: tuple[str, ...]) -> bool:
     return bool(host) and any(host == d or host.endswith("." + d) for d in domains)
+
+
+# Le champ des reproches du relecteur, quand il n'a rien à reprocher (« No item says… » en est un, lui).
+_NOTHING_WRONG_RE = re.compile(
+    r"\W*(?:$|(?:none|nothing|n/?a|no|ok|rien|aucune?|néant|ras)\W*$|"
+    r"(?:no|aucune?) (?:unsupported|issues?|problems?|errors?|concerns?|problèmes?|erreurs?|soucis?|reproches?|"
+    r"affirmations? (?:fausse|non|sans|inexacte))|"
+    r"rien (?:à|de faux|d['’]inexact)|"
+    r"(?:all|every) (?:the )?(?:checked |factual )?(?:claims?|facts?) (?:(?:is|are|seems?) )?(?:fully )?supported\b|"
+    r"tou(?:t|s|tes)\b.{0,30}\b(?:est|sont) (?:bien )?(?:appuyée?s?|soutenue?s?|confirmée?s?|exacte?s?|justes?|dans "
+    r"(?:l['’]|les? )article))", re.I)
+
+
+def _nothing_wrong(remark: str) -> bool:
+    return bool(_NOTHING_WRONG_RE.match(remark or ""))
 
 
 def _norm_url(url: str) -> str:
@@ -944,6 +959,8 @@ _ONE_PROMISE = ("an international X account (English) with one promise: the futu
                 "think, told in plain words")
 FACTCHECK_PROMPT_FR = _swap(FACTCHECK_PROMPT, "OUTPUT — claims: fill this FIRST",
                             FR.FACTCHECK_FRENCH + "\n\nOUTPUT — claims: fill this FIRST")
+FACTCHECK_PROMPT_FR = _swap(FACTCHECK_PROMPT_FR, "otherwise a short list, in English, of each unsupported or wrong claim",
+                            "otherwise a short list, in simple French, of each unsupported or wrong claim")
 _MID_NOVEMBER = ("in mid-November the account moved from tips for people who already use AI to news for everybody, "
                  "with photos and closing questions — don't credit a photo or a question for what the change of "
                  "readers did.")
@@ -2001,6 +2018,7 @@ class Writer:
         if thread:
             text = strip_thread_numbering(text, position)
         if self.fr and typography:
+            text = re.sub(r"[ \t]*\(\s*\)", "", text)       # « (@SNCFConnect) » sans la mention : « () »
             text = french.typography(text)       # espace insécable avant « ? ! : » et dans « … »
         # Des faits chiffrés (version, prix, limite) rendent un post d'actu crédible.
         problem = publish_problem(text, sources=sources or None, max_len=max_len,
@@ -2046,6 +2064,30 @@ class Writer:
                 return page
         return pages[0]
 
+    def _recent_for_echo(self) -> list[str]:
+        """Les posts récents dont le début et la fin ne doivent pas revenir (voir `_echoes_recent`)."""
+        recent: list[str] = []
+        for k in ("tip", "news", "reactive", "explainer"):
+            recent += [t for t in self.state.recent_texts(k)[-3:] if isinstance(t, str)]
+        skip = getattr(self, "regen_item_id", None)
+        for it in self.state.items(kinds=("tip", "news", "reactive", "explainer"),
+                                   statuses=("awaiting", "approved", "publishing")):
+            if not (skip and it.get("id") == skip):
+                recent += [t for t in (it.get("texts") or [])[:1] if isinstance(t, str)]
+        return recent
+
+    def recent_edges(self) -> tuple[list[str], list[str]]:
+        """Les trois premiers mots et la dernière ligne de ces posts, tels qu'ils ont été écrits : le
+        rédacteur les connaît avant d'écrire, au lieu de découvrir le refus après."""
+        firsts, lasts = [], []
+        for t in self._recent_for_echo():
+            lines = [ln.strip() for ln in t.splitlines() if ln.strip()]
+            if lines and len(lines[0].split()) >= 3:
+                firsts.append(" ".join(lines[0].split()[:3]).rstrip(",.:;"))
+            if len(lines) >= 2 and len(lines[-1]) <= 90:       # une longue phrase ne revient pas par hasard
+                lasts.append(lines[-1])
+        return list(dict.fromkeys(firsts)), list(dict.fromkeys(lasts))
+
     def _echoes_recent(self, text: str) -> str | None:
         """Mêmes trois premiers mots, ou même dernière ligne, qu'un des derniers posts : une
         formule qui revient saute aux yeux sur le profil du compte (et sent la machine)."""
@@ -2066,16 +2108,8 @@ class Writer:
             lines = [ln.strip() for ln in norm(t).splitlines() if ln.strip()]
             return re.sub(other, "", lines[-1].lower()).strip() if len(lines) >= 2 else ""
 
-        recent: list[str] = []
-        for k in ("tip", "news", "reactive", "explainer"):
-            recent += [t for t in self.state.recent_texts(k)[-3:] if isinstance(t, str)]
-        skip = getattr(self, "regen_item_id", None)
-        for it in self.state.items(kinds=("tip", "news", "reactive", "explainer"),
-                                   statuses=("awaiting", "approved", "publishing")):
-            if not (skip and it.get("id") == skip):
-                recent += [t for t in (it.get("texts") or [])[:1] if isinstance(t, str)]
         first, last = opening(text), closing(text)
-        for old in recent:
+        for old in self._recent_for_echo():
             if first and opening(old) == first:
                 return f"même début qu'un post récent ({first})"
             if last and closing(old) == last:
@@ -2270,15 +2304,19 @@ class Writer:
         if obj is None:
             return None, "vérification factuelle indisponible"
         problems: list[str] = []
+        # Compte en français : un « oui » suivi d'un reproche n'est pas un oui (« ok : true », mais « l'article dit
+        # 2027, pas 2026 »).
+        doubt = self.fr and not _nothing_wrong(_s(obj, "issues"))
+        danger = self.open_topics and not _nothing_wrong(_s(obj, "safety_issue"))
         # Sujets ouverts : le relecteur dit aussi si le texte peut partir sans personne pour le relire
         # (violence, mépris d'un groupe, avis religieux inventé, légèreté devant un drame…). Sans un
         # « oui » net, c'est non : jamais toléré, même au dernier essai.
-        if self.open_topics and obj.get("safe") is not True:
+        if self.open_topics and (obj.get("safe") is not True or danger):
             problems.append("contenu sensible : " + (_s(obj, "safety_issue") or "the safety check did not say yes"))
         raw_claims = obj.get("claims")
         unsupported = [c for c in (raw_claims if isinstance(raw_claims, list) else [])
                        if isinstance(c, dict) and c.get("supported") is False]
-        if obj.get("ok") is not True or unsupported:
+        if obj.get("ok") is not True or unsupported or doubt:
             listed = "; ".join(
                 f"\"{_s(c, 'claim')[:200]}\"" + (f" (the story says: \"{_s(c, 'quote')[:240]}\")"
                                                    if _s(c, "quote") else " (not in the stories)")
@@ -2930,8 +2968,9 @@ class Writer:
 
     def reactive_spent(self) -> bool:
         """Trop d'histoires « à chaud » abandonnées aujourd'hui : on n'en cherche plus jusqu'à
-        demain (chaque essai manqué coûte 0,30 $ environ)."""
-        return len(self.reactive_dropped()) >= REACTIVE_MAX_DROPPED_PER_DAY
+        demain (chaque essai manqué coûte 0,30 $ environ). Une histoire compte une fois, même quand
+        elle a été lue dans trois articles."""
+        return len({d.get("story") or d.get("id") for d in self.reactive_dropped()}) >= REACTIVE_MAX_DROPPED_PER_DAY
 
     def _remember_reactive_dropped(self, stories: list[NewsItem], problem: str) -> None:
         kept = self.reactive_dropped()
@@ -2939,11 +2978,12 @@ class Writer:
         for it in stories:
             title = " ".join((it.title or "").split())[:160]
             if title and not any(d.get("id") == it.id for d in kept):
-                kept.append({"id": it.id, "title": title, "why": why})
+                kept.append({"id": it.id, "title": title, "why": why, "story": stories[0].id})
         self.state.data["reactive_dropped"] = {"date": today_str(), "stories": kept[-REACTIVE_DROPPED_KEEP:]}
         self.state.flush()
-        if len(kept) >= REACTIVE_MAX_DROPPED_PER_DAY:
-            log.warning("Réactif : %d histoires abandonnées aujourd'hui, plus de post à chaud avant demain", len(kept))
+        if self.reactive_spent():
+            log.warning("Réactif : %d histoires abandonnées aujourd'hui, plus de post à chaud avant demain",
+                        REACTIVE_MAX_DROPPED_PER_DAY)
 
     @staticmethod
     def _same_story(title: str, titles: list[str]) -> bool:
@@ -2972,8 +3012,10 @@ class Writer:
             return None
         if self.redaction is not None:
             draft, tried = self.redaction.a_chaud(fresh, dropped)
-            if draft is None and tried and self.redaction.probleme:
-                self._remember_reactive_dropped(tried, self.redaction.probleme)
+            # Refusée, ou une réponse illisible (Claude refuse d'en parler, par exemple) : pas de nouvel essai
+            # aujourd'hui, sinon elle est rachetée à chaque vérification. Claude en panne : on réessaiera.
+            if draft is None and tried and (self.redaction.probleme or not self.redaction.en_panne()):
+                self._remember_reactive_dropped(tried, self.redaction.probleme or "pas de réponse lisible de Claude")
             return draft
         avoid = ""
         if dropped:
