@@ -442,6 +442,8 @@ class TrendWatch:
             except Exception as e:  # noqa: BLE001
                 kind = getattr(e, "kind", type(e).__name__)
                 log.info("Veille : @%s illisible (%s)", h, kind)
+                if kind == "budget" and not read:
+                    m.pop("handles", None)      # rien n'a été lu ni payé : nouvel essai dès que le budget le permet
                 if kind in MARKET_STOP_KINDS:
                     break
                 continue

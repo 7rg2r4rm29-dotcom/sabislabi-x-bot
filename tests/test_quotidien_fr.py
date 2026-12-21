@@ -163,6 +163,31 @@ def test_changing_the_accounts_reads_the_new_ones_once_and_forgets_the_old(fr, s
     assert "@CerfiaFR" in bloc and "minchoi" not in bloc
 
 
+def test_a_day_without_budget_does_not_cost_the_next_one(fr, state):
+    from bot.x_api import XError
+
+    class X:
+        pauvre = True
+
+        def user_ids(self, handles):
+            return {h: f"id-{h}" for h in handles}
+
+        def user_posts(self, uid, max_results=10, optional=False):
+            if self.pauvre:
+                raise XError("budget", "plafond du jour atteint")
+            return [{"id": f"t-{uid}", "text": "Une nouvelle", "created_at": iso(now_local()),
+                     "public_metrics": {"like_count": 5}}], None
+
+    fr.market_watch_enabled, fr.market_accounts = True, ["CerfiaFR"]
+    x = X()
+    tw = trends.TrendWatch(fr, state, http_get=lambda url, accept: (404, ""), x=x)
+    tw.refresh_market()
+    assert "@CerfiaFR" not in (tw.block() or "")
+    x.pauvre = False
+    tw.refresh_market()
+    assert "@CerfiaFR" in tw.block() and tw.refresh_market() is False
+
+
 def test_the_editor_is_told_whose_reactions_these_are(fr, state):
     tw = trends.TrendWatch(fr, state, http_get=lambda url, accept: (404, ""))
     tw._market_rows = lambda _now: [{"handle": "CerfiaFR", "text": f"Une nouvelle {i}", "likes": 900 - i, "reposts": 3}
