@@ -95,7 +95,8 @@ devinettes, il faut faire les posts en français directement ») :
 5. **Les faits vérifiés un par un**, article en main, comme avant.
 
 De temps en temps (quatre fois par semaine au plus), un post se termine par un **sondage**, quand les gens ont
-vraiment un avis à donner : voter ne demande qu'un geste.
+vraiment un avis à donner : voter ne demande qu'un geste. Les réponses proposées sont toujours neutres (« Oui »,
+« Non », « Ça dépend »…), et jamais sur la politique, la religion ou un malheur.
 
 **Insister sur ce qui marche** (ta consigne du 23 novembre 2026 : « insiste seulement sur les posts qui
 marchent, dans le même style, tant que ça marche, et regarde les tendances à chaque fois ») :

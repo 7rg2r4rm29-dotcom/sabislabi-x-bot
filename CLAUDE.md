@@ -182,9 +182,13 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
   propriétaire et aucun conseil (contrôles `strict=True` pour les réponses).
 - Chaque fait vient d'un article cité. Deux contrôles :
   - `writer.ungrounded_number` compare les valeurs : « 3 billion » = « 3bn » = « 3,000,000,000 » ;
-  - une relecture affirmation par affirmation (`Writer._factcheck`).
+  - une relecture affirmation par affirmation (`Writer._factcheck`). Compte en français : un « oui » du
+    relecteur suivi d'un reproche est un refus (`_nothing_wrong`).
 - Le compte donne la nouvelle lui-même : jamais le nom du média qui l'a racontée (consignes `FAITS`
-  et `NEWS_VOICE`, doublées côté code par `filters.news_outlet_cited`, qui couvre toutes les sources de `news_feeds`).
+  et `NEWS_VOICE`, doublées côté code par `filters.news_outlet_cited`, qui couvre toutes les sources de `news_feeds`),
+  ni celui où quelqu'un a parlé (« a dit le ministre à Franceinfo », « à l'AFP », « invité de BFMTV »). Une chaîne ou un
+  journal dont on parle pour lui-même reste permis (« Canal+ augmente ses prix » : `french.CHANNELS`), comme
+  l'UFC-Que Choisir et 60 Millions de consommateurs, qui font leurs propres enquêtes.
 - **Compris du premier coup** (compte en français ; demandes du propriétaire des 15 et 21/12/2026 : « c un peu
   mystique », « on dirait des devinettes »). Quelqu'un qui n'a lu aucun article, sur son téléphone, une
   seule fois, comprend tout. Écrit dans `bot/consignes_fr.py`, verrouillé par `tests/test_redaction_fr.py` :
@@ -194,7 +198,8 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
   - des phrases entières, comme les gens d'ici parlent ; ce que les lecteurs ne connaissent pas est présenté
     en quelques mots (« OpenAI, la société qui fait ChatGPT »), ou n'est pas nommé ;
   - une question ou un sondage à la fin seulement quand les gens ont un avis à donner ; jamais après un
-    malheur ;
+    malheur. Un sondage ne propose que des réponses neutres, prises dans une liste fermée
+    (`consignes_fr.REPONSES_SONDAGE`) : personne ne les relit avant la publication ;
   - **toujours en français d'un bout à l'autre** : le rédacteur n'a que la fiche des faits, en français ; il
     ne voit jamais l'article anglais, ni nos anciens posts comme modèles, ni un conseil d'écriture de
     l'agent d'analyse ;
@@ -277,26 +282,34 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
   - **l'écriture** (`bot/redaction_fr.py`, classe `RedactionFR`, consignes dans `bot/consignes_fr.py` ; 22/12/2026) :
     `Writer` lui confie posts, posts à chaud, fils et vidéos dès que le compte est en français
     (`self.redaction`). Dans l'ordre :
-    1. `choisir` (appel `pick-<genre>`) : jusqu'à trois histoires parmi 120 titres (40 à chaud), les français
-       d'abord ; elle voit la semaine déjà racontée, ce qui marche et les tendances ;
+    1. `choisir` (appel `pick-<genre>`) : jusqu'à trois histoires parmi 120 titres (40 à chaud, dont dix places
+       pour l'étranger, annonces officielles d'abord), les français d'abord ; elle voit la semaine déjà
+       racontée, ce qui marche et les tendances. Ne lui sont plus montrés (`_encore_possibles`) : les articles
+       de nos posts des 7 derniers jours, et ceux d'une histoire essayée en vain ces 3 derniers jours
+       (`histoires_ecartees` dans l'état ; trop mince pour un fil ou une vidéo, elle peut encore faire un post) ;
     2. `fiche` (`fiche-<genre>`) : les articles lus une fois, les faits notés en français simple, avec les
        présentations, les questions que les gens poseront et les réserves ; une histoire creuse s'arrête là ;
     3. `_versions` (`post-<genre>`) : trois façons de raconter — `JOURNAL` (droit au but), `GENS` (en partant
        de ceux que ça touche), `PROCHE` (comme à un proche) —, notées dans `fmt.hook` pour que les chiffres
        disent laquelle plaît ; `_controle` applique les garde-fous du code ;
     4. `lire` (`lecteur-<genre>`) : un lecteur qui n'a QUE les textes dit ce qu'il a compris, ce qui l'a
-       bloqué, et note clarté et envie sur 10. Un fil est lu deux fois : le premier post seul, puis tout ;
+       bloqué, et note clarté et envie sur 10. Un fil est lu deux fois : le premier post seul, puis tout.
+       Ses avis doivent être numérotés 1, 2, 3 ; sinon on redemande une fois, puis aucun de ces textes ne part ;
     5. `_factcheck`, articles sous les yeux ; il reçoit aussi ce que le lecteur a compris, pour arrêter un
        texte exact qui ferait croire autre chose.
     Seuils en tête du fichier (`CLARTE_VOULUE` 9, `CLARTE_MIN` 8, `ENVIE_VOULUE` 7, `ENVIE_MIN` 5, `ENVIE_CHAUD`
     6), étalonnés le 21/12 : 6,8 de clarté en moyenne pour les 34 posts que le propriétaire ne comprenait pas,
     9,2 pour douze posts clairs écrits à la main. Trois essais par histoire, trois histoires par créneau.
-    `RedactionFR.probleme` : vide quand Claude est en panne (le créneau sera retenté), rempli quand rien
-    n'était assez bon (le créneau est sauté, une histoire à chaud n'est pas retentée de la journée) ;
+    `RedactionFR.probleme` : vide quand Claude est en panne (`en_panne` : le créneau sera retenté), rempli quand
+    rien n'était assez bon (le créneau est sauté, une histoire à chaud n'est pas retentée de la journée). Une
+    réponse illisible fait seulement passer à l'histoire suivante. Au pire, un créneau coûte une quarantaine
+    d'appels à Claude (une centaine pour la semaine en revue), une journée où tout est refusé environ 220 ;
   - les refus sont redits au rédacteur en français (`retour_fr`, `_RETOURS`) ; un nouveau motif de refus dans
     `filters` doit y avoir sa ligne ;
-  - sondages : quatre par semaine au plus (`SONDAGES_SEMAINE`), à la place de la photo, jamais sur un malheur,
-    la politique ou la religion ;
+  - sondages (`_sondage_sur`, limites tenues par le code) : quatre par semaine au plus (`SONDAGES_SEMAINE`), à la
+    place de la photo, jamais à chaud, jamais juste après une question, jamais sur un malheur, la politique, la
+    police, la justice ou la religion (`_sensible` : la liste fermée), réponses de la liste seulement. Au moindre
+    doute, le post part sans sondage, avec sa photo ;
   - ce qui reste en anglais : la relecture des faits, l'agent d'analyse, les réponses aux commentaires et le
     choix des photos (`prompts_fr`, assemblés par `writer._swap` dans `_FRENCH_SET` ; si un passage anglais
     attendu disparaît, l'import échoue). Ces textes-là ne sont jamais publiés ;
@@ -653,7 +666,7 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
 - **Tests** : `python -m pytest -q -p no:cacheprovider`. Ils ne touchent jamais le réseau ; Claude, X et
   Telegram sont simulés (pages, photos et vidéos aussi ; les tests de découpage lancent le vrai ffmpeg sur
   une vidéo fabriquée sur place ; Wikimedia aussi ; les vidéos explicatives sont fabriquées en petit avec
-  le vrai ffmpeg) ; @@NMAC@@ tests sur le Mac au 22/12/2026 (sans ceux de l'installateur), @@NSRV@@ sur le serveur.
+  le vrai ffmpeg) ; 6 806 tests sur le Mac au 22/12/2026 (sans les 35 de l'installateur), 6 841 sur le serveur.
   Compte en français : réponses de Claude simulées dans `tests/fr_flow.py`. Sur le Mac, les tests
   de l'installateur (`tests/test_deploy_scripts.py`) sont sautés, faute de `flock` : pour les voir avant
   d'installer, envoyer une copie du code dans un dossier temporaire du serveur et y lancer pytest avec
@@ -728,7 +741,7 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
 
 Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
 
-### Écrit directement en français — installé le @@QUAND@@ (`@@COMMIT@@`)
+### Écrit directement en français — installé dans la nuit du 21 au 22/12/2026
 
 - **La demande** (21/12/2026) : « on ne comprend rien aux posts, c mystique, on dirait des devinettes, il faut
   faire les posts en français directement et pas traduire depuis l'anglais, aucun post n'apporte de vues, 0
@@ -749,15 +762,26 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
   des Français : c'est ça qui fait réagir, pas la tech.
 - **Essais réels** (rien de publié) : huit posts illisibles refaits à partir des mêmes articles (sept écrits,
   clarté 9 ou 10 ; un refusé à raison), puis onze contenus sur les actus du 21/12 au soir (posts, à chaud,
-  vidéos, fils, semaine en revue), tous écrits, tous compris du lecteur test. Essais du 21/12 : 6,03 $ de Claude
-  (crédits gratuits, comptés dans le plafond) et 0,28 $ de lectures X. Le même soir, l'ancienne version
+  vidéos, fils, semaine en revue), tous écrits, tous compris du lecteur test ; et trois posts de plus après les
+  corrections de la revue (le lecteur test les note 9, 9 et 10 ; aucun refus à tort). Essais du 21/12 : 6,80 $ de
+  Claude (crédits gratuits, comptés dans le plafond) et 0,28 $ de lectures X. Le même soir, l'ancienne version
   avait perdu son créneau de 23 h : huit versions écrites, toutes refusées, 1,17 $ dépensés, sur « Claude refuse certaines
   recherches pour rendre les IA plus puissantes ».
 - **Coût attendu** : un post 0,20 à 0,26 $, une vidéo ou un fil 0,35 $, la semaine en revue
   0,80 $, la veille de l'actu chaude 0,06 $ par
   vérification : 3 à 3,5 $ par jour, sous le plafond.
-- **Tests** : @@TESTS@@
-- **Revue indépendante** : @@REVUE@@
+- **Tests** : 209 pour la nouvelle écriture (`tests/test_redaction_fr.py`, `tests/test_quotidien_fr.py`) ; toute la
+  suite au vert avant d'installer.
+- **Revue indépendante** (un agent, tout le code de la nouvelle écriture) : aucun plantage, aucune boucle sans fin,
+  compte anglais inchangé. Deux défauts graves, corrigés avant d'installer et revérifiés avec les essais de la
+  revue elle-même : personne ne relisait les réponses d'un sondage (« C'est haram » ou un nom de candidat pouvait
+  partir) ; quand le lecteur test se trompait de numéro, sa bonne note allait à la version obscure, qui partait.
+  Corrigés aussi : un créneau perdu après une seule réponse illisible ; une histoire refusée rachetée au créneau
+  suivant, ou à chaque vérification de l'actu chaude (17 appels à chaque fois) ; le même article raconté deux
+  fois dans la semaine ; les annonces étrangères jamais montrées pour l'actu chaude ; un « oui » du relecteur
+  suivi d'un reproche accepté ; des médias nommés (« a dit le ministre à Franceinfo ») ; les débuts et fins déjà
+  pris inconnus du rédacteur ; GTA ou YouTube connus du rédacteur mais pas du lecteur test ; un post renvoyé une
+  deuxième fois quand X répond « oui » sans donner de numéro.
 - **À surveiller** : son avis à lui, d'abord ; les créneaux sautés (« rien d'assez clair », « n'intéresse
   personne » dans le journal : s'il y en a beaucoup, chercher de meilleures histoires, jamais baisser les
   seuils) ; laquelle des trois façons de raconter plaît (`fmt.hook`) ; l'effet des sondages ; la première
@@ -829,6 +853,10 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
 - L'audience est héritée de l'ancienne période du compte (voir plus haut).
 - Une image manque quand la source bloque les robots ou que la vidéo est sur YouTube : texte seul.
 - Flux qui échouent parfois et sont gardés : Euronews (406), Journal du Geek (403).
+- Le nom d'un média : le code reconnaît les tournures courantes (les 21 essayées le 22/12) ; une tournure rare
+  reste au relecteur des faits.
+- L'installateur remet `REACTIVE_CHECK_EVERY_MINUTES` à 15 s'il vaut 20 ou 60, et `REACTIVE_MAX_PER_DAY` à 1 s'il
+  vaut 2 ou 4 (vieilles lignes de `migrate_env_v2.sh`) : choisir d'autres valeurs (le serveur a 30 et 3).
 - Vidéos en français : la voix ne dit pas les unités en toutes lettres (« km », « $ », « M€ »).
 - Un commentaire qui contient « mort de rire » ne reçoit pas de réponse automatique (le mot « mort »).
 
