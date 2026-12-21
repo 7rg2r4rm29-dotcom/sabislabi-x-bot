@@ -4,14 +4,12 @@ Claude rédige, **tu valides d'un geste sur Telegram** (ou le bot publie seul, e
 part à l'heure via l'**API officielle de X**.
 Plus de navigateur qui se fait passer pour toi sur x.com, plus de réponses ni de likes automatiques.
 
-**La ligne du compte (novembre 2026) : « le futur arrive plus vite qu'on ne le croit ».** On parle à
-M. et Mme Tout-le-monde, pas aux passionnés de tech : chaque post raconte, avec des mots simples, une
-nouveauté qui fait dire « attends, quoi ? » (un robot à la maison, une IA qui fait ce que seuls les humains
-faisaient, un geste de tous les jours qui va disparaître) — incroyable, parfois un peu inquiétant, toujours
-vrai. **Le compte donne la nouvelle lui-même**, comme un compte d'alertes info : jamais « d'après tel
-site », jamais de lien. Chaque post part, quand elle existe, avec **un extrait de la vidéo officielle** de
-l'actu, sinon **sa photo officielle**, prises à la source (sur la page de l'entreprise ou du labo),
-jamais chez un média.
+**La ligne du compte (depuis le 22 décembre 2026) : les nouvelles qui touchent la vie des gens, en français de
+tous les jours, comprises du premier coup.** Le téléphone, la banque, les courses, la voiture, les arnaques, les
+jeux vidéo, l'intelligence artificielle dont tout le monde se sert : le post dit la nouvelle entière dans sa
+première phrase, puis explique simplement. Plus d'accroche mystérieuse, plus de devinette, plus de traduction.
+**Le compte donne la nouvelle lui-même**, comme un compte d'alertes info : jamais « d'après tel site », jamais
+de lien. Chaque post part, quand elle existe, avec **un extrait de la vidéo** de l'actu, sinon **sa photo**.
 
 > Guide écrit pour être suivi sans connaissances techniques. Les commandes sont à copier-coller telles quelles.
 
@@ -70,30 +68,34 @@ Tout se passe dans Telegram. Chaque contenu arrive sous forme de **carte** avec 
 
 | Contenu | Publication | La carte arrive vers |
 |---|---|---|
-| **Le futur arrive** 🔮 : un geste de tous les jours qui va changer (« Bientôt, plus besoin de manette pour jouer »), raconté à partir d'une vraie nouveauté des derniers jours | 14 h 30 | 2 h 30 avant (45 min en mode automatique) |
-| **L'histoire du jour** 📰 : la nouveauté du jour qui intrigue tout le monde (« Amazon vient de dévoiler une caméra volante qui patrouille seule chez vous ») | 19 h, et une 2e histoire à 23 h | 2 h avant (45 min en auto) |
-| Thread 🧵 : une histoire racontée en grand le mardi et le jeudi, **« cette semaine, le futur s'est rapproché »** le dimanche | mardi et jeudi 14 h 30, dimanche 16 h | 4 h avant (1 h 30 en auto) |
-| **Ça vient de tomber** ⚡ : seulement pour une histoire dont tout le monde va parler (grande annonce d'un nom connu, première mondiale) | 3 par jour au plus, entre 12 h et 23 h 30 | dès qu'elle tombe |
-| **Vidéo explicative** 🎬 : une petite vidéo animée de 30 à 60 s qui explique une nouveauté, comme une émission de science pour toute la famille (texte en grand, étapes qui apparaissent, la photo de l'actu en fond, et une voix off en anglais qui lit ce qui est écrit) | lundi, mercredi et vendredi 14 h 30 sur ton serveur, à la place du « futur arrive » | 1 h 30 avant (en auto) |
+| **Le futur arrive** 🔮 : quelque chose qui change dans la vie des gens (« Si quelqu'un se fait avoir par un faux appel de sa banque, la banque devra le rembourser »), à partir d'une vraie nouvelle des derniers jours | 12 h 30 | 2 h 30 avant (45 min en mode automatique) |
+| **L'histoire du jour** 📰 : la nouvelle du jour que tout le monde a envie de lire ou d'envoyer à quelqu'un | 18 h, et une 2e histoire à 21 h | 2 h avant (45 min en auto) |
+| Thread 🧵 : une nouvelle expliquée en quatre à six posts le mardi et le jeudi, **la semaine en revue** le dimanche | mardi et jeudi 12 h 30, dimanche 11 h | 4 h avant (1 h 30 en auto) |
+| **Ça vient de tomber** ⚡ : seulement pour une histoire dont tout le monde va parler (grande annonce d'un nom connu, première mondiale) | 3 par jour au plus, entre 7 h 30 et 22 h 30 | dès qu'elle tombe |
+| **Vidéo explicative** 🎬 : une petite vidéo animée de 30 à 60 s qui explique une nouveauté, comme une émission de science pour toute la famille (texte en grand, étapes qui apparaissent, la photo de l'actu en fond, et une voix off en français qui lit ce qui est écrit) | lundi, mercredi et vendredi 12 h 30 sur ton serveur, à la place du « futur arrive » | 1 h 30 avant (en auto) |
 
-Trois posts par jour, aux heures où le public anglophone est en ligne (14 h 30 = matin aux États-Unis,
-19 h = leur pause de midi et la soirée en Europe, 23 h = leur après-midi). Rythme choisi par le
-propriétaire le 18 novembre 2026 (avant : 2 posts, 2 threads, 1 « ça vient de tomber »). Chaque post
-reste soigné : s'il n'y a rien d'assez fort, le créneau est sauté.
+Trois posts par jour, aux heures où les gens d'ici regardent leur téléphone : la pause de midi, la sortie du
+travail, la soirée. (Jusqu'au 21 décembre 2026, le bot suivait encore les heures des Américains : 14 h 30, 19 h
+et 23 h.) Le nombre de posts est celui que tu as choisi le 18 novembre 2026. S'il n'y a rien d'assez fort ou
+d'assez clair, le créneau est sauté.
 
-**La qualité avant le nombre** (choix du propriétaire, 19 novembre 2026) : les crédits Claude servent à
-mieux faire, pas à publier plus.
+**Comment un post est écrit** (ta demande du 21 décembre 2026 : « on ne comprend rien aux posts, on dirait des
+devinettes, il faut faire les posts en français directement ») :
 
-- **Trois versions pour chaque post.** Claude écrit le post trois fois, séparément, en cherchant à
-  chaque fois une autre accroche. Un second avis les compare et garde la meilleure ; c'est elle dont
-  les faits sont vérifiés. Sur la carte Telegram : « meilleure de 3 versions ».
-- **Plus de temps de réflexion** pour écrire chaque post, comme pour les threads.
-- **L'actu chaude est regardée toutes les 15 minutes** (30 avant), et Claude peut être interrogé
-  30 fois par jour (6 avant : le bot ne voyait plus rien le soir, à l'heure des annonces américaines).
-  Le nombre de posts « ça vient de tomber » ne change pas : 3 par jour au plus.
-- **Un « ça vient de tomber » peut partir près d'un post prévu** : 10 minutes d'écart au lieu d'une
-  heure. Avant, le bot ne regardait pas l'actu chaude de 18 h à 20 h, et une annonce américaine de 19 h
-  attendait 20 h. Entre deux posts « ça vient de tomber », l'écart reste d'une heure.
+1. **Une histoire qui parle aux gens d'ici**, cherchée d'abord dans la presse française : 43 sources françaises
+   sur 98.
+2. **Une fiche des faits, en français simple.** Les articles sont lus une seule fois, et tout ce qui compte est
+   noté avec des mots de tous les jours. Celui qui écrit n'a que cette fiche : il ne traduit jamais une phrase
+   anglaise.
+3. **Trois façons de raconter la nouvelle** : comme au journal du matin, en partant des gens que ça touche, et
+   comme à un proche au téléphone.
+4. **Un lecteur test qui ne voit que le post**, sans l'article. Il dit ce qu'il a compris et ce qui l'a bloqué.
+   S'il n'a pas tout compris, le post est réécrit ; si ça ne vient pas, le bot prend une autre histoire. Un post
+   que ce lecteur ne comprend pas ne part jamais.
+5. **Les faits vérifiés un par un**, article en main, comme avant.
+
+De temps en temps (quatre fois par semaine au plus), un post se termine par un **sondage**, quand les gens ont
+vraiment un avis à donner : voter ne demande qu'un geste.
 
 **Insister sur ce qui marche** (ta consigne du 23 novembre 2026 : « insiste seulement sur les posts qui
 marchent, dans le même style, tant que ça marche, et regarde les tendances à chaque fois ») :
@@ -103,8 +105,8 @@ marchent, dans le même style, tant que ça marche, et regarde les tendances à 
   donnant plus de poids aux derniers jours : si un sujet ne marche plus, il est vite oublié. Le 23/11, ce
   qui marchait le mieux : l'IA qui fait quelque chose d'étonnant (1,7 fois plus de portée), les jeux vidéo
   (1,6x), la vie quotidienne (1,4x) ; moins bien : téléphones, lunettes et gadgets (0,8x).
-- **Le rédacteur en chef le sait** quand il choisit l'histoire, et **le rédacteur voit nos trois meilleurs
-  posts récents en entier**, pour écrire dans le même style.
+- **Le rédacteur en chef le sait** quand il choisit l'histoire. Depuis le 22/12/2026, ces chiffres ne changent
+  plus la façon d'écrire : c'est ce qui avait poussé le bot vers les devinettes.
 - **Un post prévu sur quatre essaie autre chose** : sinon le compte ne découvrirait jamais ce qui pourrait
   marcher encore mieux. Depuis le 01/12/2026, seuls les posts simples servent d'essai : les threads et
   les vidéos, nos deux meilleurs formats, vont toujours aux histoires qui marchent.
@@ -117,16 +119,16 @@ marchent, dans le même style, tant que ça marche, et regarde les tendances à 
 **Le compte en français et les threads « formation »** (ta demande du 03/12/2026, installée le 08/12) :
 
 - Tout est écrit en français : posts, threads, vidéos (texte à l'écran et voix off, une voix de femme
-  française), réponses aux commentaires. Le bot lit toujours la presse anglaise, plus onze journaux tech
-  français (Numerama, Blog du Modérateur, Clubic, Les Numériques…), et raconte en français. 01net a été
-  retiré le 14/12/2026 : son site refusait tous les relevés depuis le 08/12.
+  française), réponses aux commentaires. Le bot lit d'abord la presse française (43 sources : Franceinfo,
+  20 Minutes, Numerama, BFM Conso, Automobile Propre, Jeuxvideo.com, Cybermalveillance…), et la presse
+  étrangère quand elle a une histoire nettement plus forte.
 - **Tous les sujets, sauf ta liste** (ta décision du 08/12/2026, `OPEN_TOPICS=true`) : le compte peut
   raconter la politique, le monde, la justice ou la religion, sobrement et toujours à partir d'un article.
   Restent interdits partout : contenu sexuel, jeux d'argent et paris, alcool, porc, drogue, astrologie,
   crédit à intérêt, ainsi que le suicide et les violences sexuelles ; rien d'inventé en religion, rien qui
   appelle à la violence ou méprise un peuple ou une religion. Les réponses aux commentaires gardent
   l'ancienne liste, plus prudente.
-- **Un second pilier** s'ajoute au « futur qui arrive » : **comment de vraies personnes se servent de
+- **Un second pilier** s'ajoute aux nouvelles : **comment de vraies personnes se servent de
   l'IA**. Deux nouveaux genres de thread :
   - 🧑‍🏫 **« sa méthode, étape par étape »** : quelqu'un de réel (un ado, un créateur, un petit commerce, un
     compte tenu par une IA) qui gagne de l'argent ou une audience avec l'IA, ses chiffres, et comment il
@@ -143,12 +145,11 @@ marchent, dans le même style, tant que ça marche, et regarde les tendances à 
   vendredi), puis il recommence à choisir ce qui marche, sur les seuls posts en français.
 - **Le format aussi suit les résultats** (ta consigne du 24 novembre 2026 : « visuel ou textuel, peu
   importe, choisis la meilleure option à chaque fois ») :
-  - chaque jour, le post de 14 h 30 devient une **vidéo explicative**, un **thread** ou un **post**, selon
+  - chaque jour, le post de 12 h 30 devient une **vidéo explicative**, un **thread** ou un **post**, selon
     ce qui fait le plus de vues et de réactions. Le meilleur format passe le plus souvent, les autres
     gardent un passage sur dix (sinon on ne saurait jamais s'ils se remettent à marcher), et un format
     nouveau est d'abord essayé trois fois ;
-  - un format qui bat nettement un post d'actu prend aussi la place de celui de 19 h. Le 24/11, c'est le
-    cas des threads (1,7 fois la portée habituelle) : il y en a donc un chaque jour ;
+  - un format qui bat nettement un post d'actu prend aussi la place d'un post du soir ;
   - s'il n'y a pas d'histoire assez solide pour une vidéo ou un thread, un post prend sa place : le
     créneau n'est plus perdu ;
   - la photo de l'actu n'est retirée que si les chiffres disent clairement qu'elle dessert le post (ce
@@ -166,7 +167,8 @@ marchent, dans le même style, tant que ça marche, et regarde les tendances à 
     format, par heure, par longueur, par façon de commencer ou de finir, et si les posts liés à une
     tendance du jour font mieux que les autres), **les tendances** du moment, et le mémo sur
     **l'algorithme** ;
-  - il en tire quelques décisions : quelles histoires mettre en premier, comment écrire ;
+  - il en tire quelques décisions : quelles histoires mettre en premier, combien de posts par jour (la façon
+    d'écrire, elle, ne bouge plus : c'est toi qui l'as fixée) ;
   - **un agent relecteur**, plus sévère, relit chaque décision et refuse celles qui reposent sur trop
     peu de posts ou qui toucheraient à tes règles (sujets interdits, liens, jargon, sujets pour initiés) ;
   - ce qui reste est appliqué dès le post suivant, et tu reçois un petit message « 🧠 Analyse
@@ -186,47 +188,36 @@ ou deux likes tôt doublent ou triplent les chances d'un post d'être montré à
 chaque post depuis ton compte personnel dans l'heure, tu actionnes ce levier. Le bot, lui, n'a pas le
 droit de liker automatiquement.
 - **La veille du marché** (ton accord du 23/11 : tes crédits API couvrent la dépense) : une fois par
-  jour, le bot lit les derniers posts de 5 gros comptes qui racontent la tech et l'IA à tout le monde, et
-  montre au rédacteur en chef ceux qui font le plus réagir, pour s'inspirer du genre d'histoire, jamais
-  pour les copier. Environ 0,25 $ par jour chez X, compensés : les statistiques de nos posts sont
+  jour, le bot lit les derniers posts de quatre gros comptes d'actu français (AlertesInfos, CerfiaFR,
+  Mediavenir, HugoDecrypte), et montre au rédacteur en chef ceux qui font le plus réagir, pour s'inspirer du
+  genre d'histoire, jamais pour les copier. Environ 0,20 $ par jour chez X, compensés : les statistiques de nos posts sont
   maintenant relues toutes les 6 heures au lieu de 3 (c'était le plus gros poste de dépense chez X).
 - **Les tendances du jour, avant chaque choix** (gratuites, relues toutes les heures) : ce que le public
-  cherche sur Google aux États-Unis et au Royaume-Uni, les pages Wikipédia les plus lues la veille, ce dont
-  parle le public tech, et les annonces les plus aimées sur X. Une histoire liée à une tendance passe
+  cherche sur Google en France, les pages Wikipédia en français les plus lues la veille, et les annonces les
+  plus aimées sur X. Une histoire liée à une tendance passe
   devant, à force égale. Exemple : le 22/11, GTA VI et l'hypothèse de Riemann étaient parmi les dix pages
   Wikipédia les plus lues… nos deux meilleurs posts du mois.
 
-**À qui on parle.** Une infirmière, un chauffeur de taxi, un étudiant qui joue aux jeux vidéo, un parent,
-un retraité : des gens qui ne suivent pas la tech et qui font défiler leur fil très vite. Ils ne s'arrêtent
-que pour une chose : ce qui leur fait dire **« attends, quoi ? »**. Donc :
+**À qui on parle.** Des gens ordinaires qui vivent en France : une aide-soignante, un chauffeur, une lycéenne, un
+artisan, une grand-mère. Ils ne suivent pas la tech, ils lisent sur leur téléphone, une seule fois, vite. Donc :
 
-- la première ligne dit **ce que la chose FAIT**, ou ce qu'elle change dans la vie de tous les jours —
-  pas le nom de l'entreprise ni un numéro de version ;
-- on montre le futur comme **une scène du quotidien** (« Bientôt, plus besoin de manette pour jouer ») ;
-- quand c'est à la fois incroyable et un peu inquiétant, on le dit ;
-- **zéro jargon** : les mots comme « LLM », « API », « benchmark », « open-source » sont refusés par le
-  bot, et une seconde lecture de Claude vérifie qu'un lecteur qui n'a jamais ouvert ChatGPT comprend tout ;
-- **intriguer, jamais inventer** : chaque fait vient de l'article cité. Une démonstration reste « une
-  démonstration », un prototype « un prototype » ; pas de date, de prix ni de catastrophe que la source
-  n'annonce pas ;
-- **c'est nous qui donnons la nouvelle** : le post dit le fait directement, sans jamais nommer le site, le
-  journal ou le blog où le bot l'a lue (« TechCrunch reports », « according to The Verge » sont refusés
-  d'office). Celui qui a fait l'annonce ou qui l'a dit, lui, est nommé : « OpenAI says ».
+- la première phrase dit **toute la nouvelle** : qui a fait quoi, à qui, où. Celui qui ne lit qu'elle peut déjà
+  la raconter à quelqu'un ;
+- la suite répond aux questions qu'on se pose aussitôt : comment ? combien ? et en France ?
+- ce que les gens ne connaissent pas est présenté en quelques mots (« OpenAI, la société qui fait ChatGPT »), ou
+  n'est pas nommé ;
+- **zéro jargon, zéro devinette** : ni accroche mystérieuse, ni jeu de mots à la fin ;
+- **jamais inventer** : chaque fait vient de l'article cité. Une démonstration reste « une démonstration », un
+  essai « un essai » ; pas de date, de prix ni de promesse que la source n'annonce pas ;
+- **c'est nous qui donnons la nouvelle** : le post dit le fait directement, sans jamais nommer le site ou le
+  journal où le bot l'a lue. Celui qui a fait l'annonce ou qui l'a dit, lui, est nommé.
 
-**Comment une histoire est choisie.** Le bot lit une quarantaine de sources (robots, jeux vidéo, réalité
-virtuelle, gadgets, IA, voitures, espace…). Trois étapes à chaque post :
+**Comment une histoire est choisie.** Le bot lit 98 sources. Un rédacteur en chef (Claude) parcourt une centaine
+de titres, les français d'abord, et garde les histoires qui passent un essai simple : dite à table en une phrase,
+tout le monde comprend et quelqu'un réagit. Il laisse les affaires entre entreprises, les expériences de
+laboratoire sur les IA, les outils pour informaticiens, les promotions et les rumeurs.
 
-1. **Le rédacteur en chef** (Claude) lit une centaine de titres et garde les 2 ou 3 histoires qui
-   intrigueront le plus quelqu'un qui ne suit pas la tech. Le lancement d'une IA que tout le monde connaît
-   (ChatGPT, Claude, Gemini…) en fait toujours partie. Il écarte l'argent des entreprises, les outils
-   pour programmeurs, les bons plans, les avis de produits.
-2. Le bot **lit les articles en entier** (plus seulement les trois lignes du flux).
-3. Claude **écrit** le post à partir de ces articles, puis une **seconde lecture** vérifie chaque fait,
-   phrase de l'article à l'appui. Un chiffre qui n'est pas dans l'article est refusé d'office.
-
-Le bot note aussi la **forme d'accroche** de chaque post (« ça peut faire quoi ? », « le chiffre », « bientôt,
-plus besoin de… »…). Au fil des chiffres, il privilégie celles qui marchent sur ton compte, et il ne
-recommence jamais deux posts de suite par les mêmes mots.
+Le bot note aussi laquelle des trois façons de raconter a été choisie : les chiffres diront laquelle plaît.
 
 S'il n'y a rien d'assez fort, le créneau est sauté : mieux vaut pas de post qu'un post tiède.
 
@@ -257,7 +248,7 @@ novembre 2026) :
   retraits X suspende le compte. Si ça arrivait, `PRESS_MEDIA_ENABLED=false` (section 10) revient aux
   seules images officielles, et il suffit de supprimer le post concerné.
 
-- **Les jours de thread**, le thread prend la place du post de 14 h 30 : jamais plus de 3 contenus
+- **Les jours de thread**, le thread prend la place du post de 12 h 30 : jamais plus de 3 contenus
   prévus dans la journée (plus, au plus, 3 « ça vient de tomber »).
 - Si Claude ne trouve rien de solide, le créneau est **sauté** (tu es prévenu) plutôt que rempli avec un
   texte creux. En mode automatique, aucun texte « de secours » n'est jamais publié tout seul.
@@ -507,17 +498,17 @@ quitter), puis `sudo systemctl restart x-degen-bot`.
 
 | Réglage | Par défaut | Rôle |
 |---|---|---|
-| `POST_SLOTS` | `tip@14:30,news@19:00` | posts du jour (type@heure : `tip` = « le futur arrive », `news` = « l'histoire du jour » ; `gm` existe encore si tu y tiens). Sur ton serveur depuis le 18/11/2026 : `tip@14:30,news@19:00,news@23:00` |
-| `THREAD_SLOTS` | `tue@14:30,sun@16:00` | threads (jour@heure). Sur ton serveur depuis le 18/11/2026 : `tue@14:30,thu@14:30,sun@16:00` |
-| `EXPLAINER_SLOTS` | vide | vidéos explicatives animées (jour@heure), à la place du post prévu le plus proche. Sur ton serveur depuis le 23/11/2026 : `mon@14:30,wed@14:30,fri@14:30` |
+| `POST_SLOTS` | `tip@14:30,news@19:00` | posts du jour (type@heure : `tip` = « le futur arrive », `news` = « l'histoire du jour » ; `gm` existe encore si tu y tiens). Sur ton serveur depuis le 22/12/2026 : `tip@12:30,news@18:00,news@21:00` |
+| `THREAD_SLOTS` | `tue@14:30,sun@16:00` | threads (jour@heure). Sur ton serveur depuis le 22/12/2026 : `tue@12:30,thu@12:30,sun@11:00` |
+| `EXPLAINER_SLOTS` | vide | vidéos explicatives animées (jour@heure), à la place du post prévu le plus proche. Sur ton serveur depuis le 22/12/2026 : `mon@12:30,wed@12:30,fri@12:30` |
 | `EXPLAINER_VOICE_ENABLED` / `EXPLAINER_VOICE` | `false` / `af_heart` | voix off des vidéos explicatives (voix de synthèse Kokoro, gratuite, sur le serveur) ; `true` sur ton serveur depuis le 23/11/2026. Pour une voix d'homme : `EXPLAINER_VOICE=am_michael` |
-| `TRENDS_ENABLED` | `true` | regarder les tendances du jour (Google, Wikipédia, Hacker News, annonces X déjà lues) avant chaque choix d'histoire |
-| `MARKET_WATCH_ENABLED` | `false` | veille du marché : une fois par jour, ce qui fait réagir chez 5 gros comptes du même sujet (environ 0,25 $ par jour chez X ; comptes dans `market_accounts` de `config/settings.json`). `true` sur ton serveur depuis le 23/11/2026 |
+| `TRENDS_ENABLED` | `true` | regarder les tendances du jour (Google et Wikipédia en français, annonces X déjà lues) avant chaque choix d'histoire |
+| `MARKET_WATCH_ENABLED` | `false` | veille du marché : une fois par jour, ce qui fait réagir chez quatre gros comptes d'actu français (environ 0,20 $ par jour chez X ; pour en changer : `market_accounts` dans `config/settings.json`). `true` sur ton serveur depuis le 23/11/2026 |
 | `FORMAT_AUTO` | `false` | le format de chaque jour (vidéo explicative, thread ou post) suit les résultats, au lieu des jours fixes de `THREAD_SLOTS` et `EXPLAINER_SLOTS` (qui restent le repli). `true` sur ton serveur depuis le 24/11/2026 |
 | `POST_LANGUAGE` | `en` | la langue du compte : `fr` (sur le serveur depuis le 08/12/2026) ou `en`. En français, le bot ajoute aussi les threads « formation » et la voix off passe en français |
 | `OPEN_TOPICS` | `false` | compte en français seulement : `true` (sur le serveur depuis le 14/12/2026, posé par l'installateur) = tous les sujets sauf la liste du propriétaire (contenu sexuel, jeux d'argent et paris, alcool, porc, drogue, astrologie, crédit à intérêt), le suicide et les violences sexuelles ; le relecteur rend un avis `safe` en plus. Les réponses aux commentaires et le radar gardent la liste fermée |
-| `STATS_SINCE` | (vide) | le début de la ligne en cours (`2026-12-08T12:00`, heure de Paris) : « ce qui marche », le choix des formats et l'agent d'analyse ne regardent que les posts publiés depuis. Posé tout seul à l'installation du passage au français |
-| `STRATEGY_ENABLED` | `false` | l'analyse automatique : tous les trois jours, deux agents étudient tes chiffres, les tendances et l'algorithme de X, et décident des consignes de choix et d'écriture (environ 2 $ de Claude par mois). `true` sur ton serveur depuis le 24/11/2026 |
+| `STATS_SINCE` | (vide) | le début de la ligne en cours (`2026-12-08T12:00`, heure de Paris) : « ce qui marche », le choix des formats et l'agent d'analyse ne regardent que les posts publiés depuis. Posé tout seul à l'installation du passage au français, et remis à l'heure le 22/12/2026 (nouvelle façon d'écrire) |
+| `STRATEGY_ENABLED` | `false` | l'analyse automatique : tous les trois jours, deux agents étudient tes chiffres, les tendances et l'algorithme de X, et décident quelles histoires mettre en avant et combien de posts publier (4 à 5 $ de Claude par mois). `true` sur ton serveur depuis le 24/11/2026 |
 | `DRAFT_LEAD_MINUTES` | `gm:660,tip:150,news:120,thread:240,explainer:240` | combien de minutes avant l'heure la carte arrive |
 | `APPROVAL_GRACE_MINUTES` | `120` | délai de validation après l'heure prévue |
 | `QUIET_HOURS` | `23:30-07:30` | messages sans sonnerie |
@@ -526,11 +517,11 @@ quitter), puis `sudo systemctl restart x-degen-bot`.
 | `COMMENTS_AUTO_REPLY` | `false` | `true` = la réponse part seule 3 min après la carte (❌ pour l'arrêter) ; `true` sur ton serveur depuis le 18/11/2026 |
 | `COMMENTS_MAX_DRAFTS_PER_DAY` | `40` | réponses aux commentaires par jour, au plus |
 | `REACTIVE_ENABLED` / `REACTIVE_MAX_PER_DAY` | `true` / `1` | « ça vient de tomber » : seulement pour une histoire dont tout le monde va parler (`3` sur ton serveur depuis le 18/11/2026) |
-| `REACTIVE_WINDOW` | `12:00-23:30` | heures où une actu à chaud peut partir |
-| `REACTIVE_SLOT_GAP_MINUTES` | vide | minutes d'écart, au moins, entre un « ça vient de tomber » et un post prévu ; vide = une heure, comme entre deux « ça vient de tomber » (`10` sur ton serveur depuis le 19/11/2026) |
-| `REACTIVE_CHECK_EVERY_MINUTES` | `30` | toutes les combien de minutes le bot regarde l'actu chaude (`15` sur ton serveur depuis le 19/11/2026) |
+| `REACTIVE_WINDOW` | `12:00-23:30` | heures où une actu à chaud peut partir (`07:30-22:30` sur ton serveur depuis le 22/12/2026) |
+| `REACTIVE_SLOT_GAP_MINUTES` | vide | minutes d'écart, au moins, entre un « ça vient de tomber » et un post prévu ; vide = une heure, comme entre deux « ça vient de tomber » (`60` sur ton serveur depuis le 22/12/2026) |
+| `REACTIVE_CHECK_EVERY_MINUTES` | `30` | toutes les combien de minutes le bot regarde l'actu chaude (`30` sur ton serveur depuis le 22/12/2026) |
 | `REACTIVE_MAX_CHECKS_PER_DAY` | `6` | fois par jour, au plus, où Claude est interrogé sur l'actu chaude (`30` sur ton serveur depuis le 19/11/2026 : à 6, le bot ne voyait plus rien le soir) |
-| `POST_VERSIONS` | `1` | versions écrites pour chaque post ; un second avis garde la meilleure (`3` sur ton serveur depuis le 19/11/2026 ; 5 au plus) |
+| `POST_VERSIONS` | `1` | versions écrites pour chaque post ; un second avis garde la meilleure (5 au plus). Compte en anglais seulement : en français, le bot écrit toujours trois versions |
 | `LLM_EFFORT_POST` | vide | temps de réflexion de Claude pour écrire un post : `low`, `medium`, `high`, `xhigh` ou `max` ; vide = le réglage général (`high` sur ton serveur depuis le 19/11/2026) |
 | `VIDEOS_ENABLED` | `true` | `false` = jamais d'extrait vidéo : seulement des photos |
 | `PRESS_MEDIA_ENABLED` | `true` | reprendre la photo ou la vidéo de l'article, comme un compte d'alertes info ; `false` = seulement les images des pages officielles (le mode prudent) |
