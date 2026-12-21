@@ -666,7 +666,7 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
 - **Tests** : `python -m pytest -q -p no:cacheprovider`. Ils ne touchent jamais le réseau ; Claude, X et
   Telegram sont simulés (pages, photos et vidéos aussi ; les tests de découpage lancent le vrai ffmpeg sur
   une vidéo fabriquée sur place ; Wikimedia aussi ; les vidéos explicatives sont fabriquées en petit avec
-  le vrai ffmpeg) ; 6 806 tests sur le Mac au 22/12/2026 (sans les 35 de l'installateur), 6 841 sur le serveur.
+  le vrai ffmpeg) ; 6 806 tests sur le Mac au 22/12/2026 (sans les 35 de l'installateur), 6 840 (1 ignoré exprès) sur le serveur.
   Compte en français : réponses de Claude simulées dans `tests/fr_flow.py`. Sur le Mac, les tests
   de l'installateur (`tests/test_deploy_scripts.py`) sont sautés, faute de `flock` : pour les voir avant
   d'installer, envoyer une copie du code dans un dossier temporaire du serveur et y lancer pytest avec
@@ -741,7 +741,7 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
 
 Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
 
-### Écrit directement en français — installé dans la nuit du 21 au 22/12/2026
+### Écrit directement en français — installé le 21/12/2026 à 23 h 41 (`3c63858`)
 
 - **La demande** (21/12/2026) : « on ne comprend rien aux posts, c mystique, on dirait des devinettes, il faut
   faire les posts en français directement et pas traduire depuis l'anglais, aucun post n'apporte de vues, 0
@@ -763,15 +763,18 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
 - **Essais réels** (rien de publié) : huit posts illisibles refaits à partir des mêmes articles (sept écrits,
   clarté 9 ou 10 ; un refusé à raison), puis onze contenus sur les actus du 21/12 au soir (posts, à chaud,
   vidéos, fils, semaine en revue), tous écrits, tous compris du lecteur test ; et trois posts de plus après les
-  corrections de la revue (le lecteur test les note 9, 9 et 10 ; aucun refus à tort). Essais du 21/12 : 6,80 $ de
-  Claude (crédits gratuits, comptés dans le plafond) et 0,28 $ de lectures X. Le même soir, l'ancienne version
+  corrections de la revue (le lecteur test les note 9, 9 et 10 ; aucun refus à tort) et deux sondages (« Vous
+  allez cocher l'option ? » : Oui, Non, Peut-être). Essais du 21/12 : 7,08 $ de Claude (crédits gratuits, comptés
+  dans le plafond ; 102,40 $ pour décembre au soir du 21) et 0,28 $ de lectures X. Le même soir, l'ancienne version
   avait perdu son créneau de 23 h : huit versions écrites, toutes refusées, 1,17 $ dépensés, sur « Claude refuse certaines
   recherches pour rendre les IA plus puissantes ».
 - **Coût attendu** : un post 0,20 à 0,26 $, une vidéo ou un fil 0,35 $, la semaine en revue
   0,80 $, la veille de l'actu chaude 0,06 $ par
   vérification : 3 à 3,5 $ par jour, sous le plafond.
 - **Tests** : 209 pour la nouvelle écriture (`tests/test_redaction_fr.py`, `tests/test_quotidien_fr.py`) ; toute la
-  suite au vert avant d'installer.
+  suite au vert sur le Mac et sur le serveur (11 min 24 s), `--check` au vert, aucun avertissement au redémarrage.
+- **Pas encore vu en vrai** : un premier post publié par cette version (rien ne part la nuit), et un sondage accepté
+  par X (s'il le refusait, le post partirait sans lui : `publisher`).
 - **Revue indépendante** (un agent, tout le code de la nouvelle écriture) : aucun plantage, aucune boucle sans fin,
   compte anglais inchangé. Deux défauts graves, corrigés avant d'installer et revérifiés avec les essais de la
   revue elle-même : personne ne relisait les réponses d'un sondage (« C'est haram » ou un nom de candidat pouvait
