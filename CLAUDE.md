@@ -18,7 +18,7 @@ détail ancien manque).
   correction installée le 16/12 et insuffisante). Depuis : consignes d'écriture en français, histoires
   choisies d'abord dans la presse française et la vie des gens d'ici, lecteur test qui n'a que le post
   (sections 3 et 4). **Ne jamais lui redire « c'est corrigé » sur la foi de lecteurs simulés** : le 15/12 ils
-  avaient noté 4,55 sur 5 des posts qu'il a jugés incompréhensibles. Le juge, c'est lui.
+  avaient noté 4,55 sur 5 la version qu'il a jugée incompréhensible six jours plus tard. Le juge, c'est lui.
 - **Second pilier, voulu par le propriétaire le 03/12/2026** : « il faut qu'on apprenne aux gens comment
   faire de l'argent avec l'IA ou utiliser l'IA de manière très très simple », avec des threads « genre
   formation ». Ses exemples : « un ado de 14 ans a fait 250 000 $ avec Claude avec ce simple
