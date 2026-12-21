@@ -2285,8 +2285,8 @@ class Writer:
             dates = self.state.data["poll_dates"] = []
         return dates
 
-    def polls_left(self) -> int:
-        """Sondages encore permis sur les 7 derniers jours glissants (max 2) : ceux
+    def polls_left(self, per_week: int = POLL_MAX_PER_WEEK) -> int:
+        """Sondages encore permis sur les 7 derniers jours glissants (2 par défaut) : ceux
         publiés (notés par le Publisher) + ceux en attente ou programmés."""
         limit = now_local() - timedelta(days=7)
         recent = 0
@@ -2295,7 +2295,7 @@ class Writer:
             if dt is not None and dt > limit:
                 recent += 1
         recent += sum(1 for it in self.state.items(statuses=("awaiting", "approved")) if it.get("poll"))
-        return max(0, POLL_MAX_PER_WEEK - recent)
+        return max(0, per_week - recent)
 
     def _record_poll(self) -> None:
         limit = now_local() - timedelta(days=30)

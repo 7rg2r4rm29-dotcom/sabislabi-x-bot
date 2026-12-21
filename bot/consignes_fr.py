@@ -154,6 +154,7 @@ ECRITURE = """LE FRANÇAIS
 FAITS = """LES FAITS
 - Tu n'as que la fiche. Rien de mémoire, aucune déduction.
 - Garde qui affirme quoi (« selon l'entreprise », « d'après lui »), ce qui n'est qu'un essai, ce qui n'existe pas encore en France. Dis-le simplement, dans la phrase.
+- Ce que les articles ne disent pas n'a pas sa place dans le texte. Seule exception : un service que le lecteur voudrait essayer tout de suite (« On ne sait pas encore quand ce sera possible en France »).
 - C'est toi qui donnes la nouvelle : jamais le nom du journal, du site ou de l'émission qui l'a publiée. Ceux qui l'ont annoncée, dite ou découverte restent nommés.
 - Les montants restent dans la monnaie de la fiche."""
 
@@ -188,7 +189,7 @@ COMMENT EST FAIT UN POST
 2. Une à trois phrases répondent ensuite aux questions que la première fait naître : comment ? pourquoi ? combien ? depuis quand ? et en France ?
 3. Si la nouvelle touche le lecteur, finis par ce qu'il peut faire ou par ce qui change pour lui. Sinon, arrête-toi quand tout est dit.
 Entre 180 et {MAX} caractères, espaces compris. Deux petits paragraphes séparés par une ligne vide, trois au plus.
-Une question à la fin est permise quand les gens ont vraiment un avis à donner et peuvent répondre en deux mots (« Vous l'utiliseriez ? », « Pour ou contre ? »). Pas plus d'un post sur trois, jamais après un malheur.
+Une question à la fin est permise quand les gens ont vraiment un avis à donner et peuvent répondre en deux mots (« Vous l'utiliseriez ? », « Ça vous rassure ? »). Jamais après un malheur.
 
 """ + ECRITURE + """
 
@@ -204,7 +205,9 @@ RÉPONSE. versions : trois versions du même post, chacune complète et prête �
 1. comme au journal du matin : la nouvelle, droit au but ;
 2. en partant des gens que ça touche (« Si vous avez un compte chez… », « Les parents dont… ») ; si la nouvelle ne touche pas le lecteur, pars de la personne ou du lieu ;
 3. comme tu la raconterais à un proche au téléphone, simplement.
-Chaque version respecte tout ce qui précède. raison : en quelques mots, pourquoi les gens liront ce post."""
+Chaque version respecte tout ce qui précède. sondage : les réponses à voter, seulement quand le message le permet, sinon une liste vide. raison : en quelques mots, pourquoi les gens liront ce post."""
+
+SONDAGE = """SONDAGE (permis aujourd'hui, jamais obligatoire). Si les gens ont vraiment un avis à donner sur cette nouvelle, et que ce n'est ni un malheur, ni de la politique, ni de la religion, les trois versions finissent par la même question courte, et sondage donne deux à quatre réponses de 25 caractères au plus, qui disent tout de suite ce qu'on choisit (« Oui, sans problème », « Jamais de la vie », « Seulement en vacances »). Sinon, sondage est vide."""
 
 # ---------------------------------------------------------------------------
 # 3 bis. Le fil : plusieurs posts qui se suivent

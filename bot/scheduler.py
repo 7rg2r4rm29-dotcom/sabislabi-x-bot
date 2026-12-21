@@ -739,6 +739,8 @@ class Bot:
                     break
                 draft = None
                 log.warning("Créneau %s : pas de brouillon (essai %d/2)", slot.key, attempt)
+                if getattr(getattr(self.writer, "redaction", None), "probleme", ""):
+                    break        # compte en français : plusieurs histoires viennent d'être essayées et refusées
             if draft is None and self._claude_down():
                 # Claude est tombé PENDANT la rédaction (crédit épuisé, panne) : rien à
                 # voir avec l'actu. Le créneau n'est pas sauté : il sera rédigé dès que

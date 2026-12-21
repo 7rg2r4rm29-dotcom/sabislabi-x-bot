@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import logging
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from . import consignes_fr as C
 from .llm import BOOL, INT, INT_LIST, STR, STR_LIST, schema
@@ -38,12 +38,17 @@ ESSAIS = 3                 # le premier jet, puis deux réécritures guidées
 # Note du lecteur, sur 10. Étalonnée le 21/12/2026 : 6,8 en moyenne pour les 34 posts que le propriétaire
 # ne comprenait pas (24 sous 8), 9,2 pour douze posts clairs écrits à la main (un seul sous 8).
 CLARTE_VOULUE = 9          # en dessous, on réécrit…
-CLARTE_MIN = 8             # … et au dernier essai, en dessous, on ne publie pas
-ENVIE_MIN = 5              # une histoire claire qui n'intéresse personne : on essaie la suivante
+CLARTE_MIN = 8             # … et si rien n'y arrive, la meilleure version à 8 part ; jamais moins
+ENVIE_VOULUE = 7           # en dessous, on raconte aussi l'histoire suivante et on garde la plus forte
+ENVIE_MIN = 5              # une histoire claire qui n'intéresse personne : jamais publiée
+ENVIE_CHAUD = 6            # un post « à chaud » est un post en plus : il doit vraiment intéresser
+TITRES_CHAUD = 40          # titres relus à chaque vérification de l'actu chaude (jusqu'à 30 par jour)
+SONDAGES_SEMAINE = 4       # un sondage tous les deux jours au plus
 RESUME_MAX = 120           # caractères du résumé montrés sous un titre
 VIDEO_POST_MAX = 240       # le post qui porte une vidéo
 FIL_MIN, FIL_MAX = 4, 7    # posts d'un fil
 HISTOIRES_SEMAINE = 6      # la semaine en revue
+POLL_DURATION_MIN = 1440   # un sondage reste ouvert un jour
 SEMAINE_MIN = 4            # … jamais avec moins de nouvelles que ça
 
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
@@ -87,7 +92,11 @@ class Essai:
     facon: str = ""
     probleme: str | None = None        # refus des contrôles du code
     avis: Avis | None = None
-    sondage: list[str] = field(default_factory=list)
+
+    @property
+    def force(self) -> float:
+        """Pour départager des versions claires : l'envie de lire d'abord, la clarté ensuite."""
+        return self.avis.envie + 0.5 * self.avis.clarte if self.avis else 0.0
 
 
 def _txt(obj: dict, key: str) -> str:
@@ -167,8 +176,10 @@ class RedactionFR:
 
     def __init__(self, writer) -> None:
         self.w = writer
-        self.probleme = ""       # pourquoi la dernière histoire n'a rien donné ("" : Claude indisponible)
+        self.probleme = ""       # pourquoi rien n'est sorti ("" : Claude n'a pas répondu, on peut réessayer)
+        self.envie = 0           # l'envie de lire du dernier texte accepté
         self._raison = ""        # pourquoi les gens liront le dernier texte écrit, selon le rédacteur
+        self._sondage: list[str] = []
 
     # ------------------------------------------------------------------
     # Consignes
@@ -208,9 +219,10 @@ class RedactionFR:
     def choisir(self, genre: str, pool: list[NewsItem], n: int, eviter: str = "") -> tuple[list[Histoire], str]:
         """Les `n` meilleures histoires pour les gens en France, la meilleure d'abord ; ([], raison) quand
         rien ne vaut un post, ou quand Claude n'a pas répondu."""
-        from .writer import _ids, _whole_lines, EDITOR_CONTEXT_MAX
+        from .writer import EDITOR_CONTEXT_MAX, _ids, _whole_lines
+        self.probleme = "aucune actu"
         if not pool:
-            return [], "aucune actu"
+            return [], self.probleme
         francais = [it for it in pool if it.lang == "fr"]
         ailleurs = [it for it in pool if it.lang != "fr"]
         pool = francais + ailleurs
@@ -231,8 +243,10 @@ class RedactionFR:
         obj = self.w._ask(f"pick-{genre}", self._consigne(C.CHOIX), user, _CHOIX_SCHEMA,
                           effort="low" if genre == "reactive" else "medium")
         if obj is None:
+            self.probleme = ""
             return [], "rédaction en chef indisponible"
         raison = _txt(obj, "raison")[:200]
+        self.probleme = f"aucune histoire retenue : {raison or 'sans raison'}"
         histoires, pris = [], set()
         for h in (obj.get("histoires") or [])[:max(0, n)]:
             if not isinstance(h, dict):
@@ -320,13 +334,25 @@ class RedactionFR:
     # ------------------------------------------------------------------
     # 3. Le post
     # ------------------------------------------------------------------
+    def _derniere_ligne(self, kind: str) -> str:
+        """Ce que le post a le droit de faire à la fin : une question seulement si les deux derniers posts
+        n'en ont pas posé, un sondage de temps en temps (voter, c'est la réponse la plus facile)."""
+        derniers = [t.strip() for t in self.w.recent_all()[-2:] if isinstance(t, str)]
+        if any(t.endswith("?") for t in derniers):
+            return "Pas de question à la fin cette fois : le compte vient d'en poser une. sondage reste vide.\n\n"
+        if kind == "reactive" or self.w.polls_left(SONDAGES_SEMAINE) <= 0:
+            return "Pas de sondage cette fois : sondage reste vide.\n\n"
+        return C.SONDAGE + "\n\n"
+
     def _versions(self, kind: str, fiche: dict, retour: str) -> list[str] | None:
-        user = f"LA FICHE\n\n{self.fiche_texte(fiche)}\n\nNous sommes le {date_fr()}.\n\n{retour}Écris le post."
-        obj = self.w._ask(f"post-{kind}", self._consigne(C.POST), user, schema({"versions": STR_LIST, "raison": STR}),
+        user = (f"LA FICHE\n\n{self.fiche_texte(fiche)}\n\nNous sommes le {date_fr()}.\n\n"
+                f"{self._derniere_ligne(kind)}{retour}Écris le post.")
+        obj = self.w._ask(f"post-{kind}", self._consigne(C.POST), user,
+                          schema({"versions": STR_LIST, "sondage": STR_LIST, "raison": STR}),
                           effort=self.w._post_effort(kind))
         if obj is None:
             return None
-        self._raison = _txt(obj, "raison")[:200]
+        self._raison, self._sondage = _txt(obj, "raison")[:200], _lignes(obj, "sondage")
         return [str(v) for v in (obj.get("versions") or []) if str(v or "").strip()][:3]
 
     def _controle(self, texte: str, cites: list[NewsItem], recents: list[str]) -> Essai:
@@ -350,7 +376,7 @@ class RedactionFR:
                 "reprends la fiche et raconte la nouvelle autrement, plus simplement.\n\n" + "\n\n".join(blocs)
                 + "\n\n")
 
-    def raconter(self, kind: str, h: Histoire, essais_max: int = ESSAIS) -> Draft | None:
+    def raconter(self, kind: str, h: Histoire, essais_max: int = ESSAIS, envie_min: int = ENVIE_MIN) -> Draft | None:
         """Le post d'une histoire : fiche, versions, lecteur, relecteur des faits. None si rien n'est à la
         fois clair, juste et permis (`self.probleme` dit pourquoi ; "" si Claude n'a pas répondu)."""
         from .writer import PROBLEM_SEP
@@ -358,52 +384,70 @@ class RedactionFR:
         if prep is None:
             return None
         fiche, cites = prep
+        titre = (h.articles[0].title or "")[:80]
         recents = self.w.recent_all()
-        retour, vus = "", 0
+        retour, secours = "", []
         for essai in range(1, essais_max + 1):
             versions = self._versions(kind, fiche, retour)
             if versions is None:
                 self.probleme = ""
                 return None
+            sondage = self._sondage
             essais = [self._controle(v, cites, recents) for v in versions]
             for i, e in enumerate(essais):
                 e.facon = FACONS[i] if i < len(FACONS) else ""
-            vus += len(essais)
             bons = [e for e in essais if e.probleme is None]
-            if bons:
-                avis = self.lire(kind, [e.texte for e in bons])
-                if avis is None:
-                    self.probleme = ""
-                    return None
-                seuil = CLARTE_MIN if essai >= essais_max else CLARTE_VOULUE
-                for e, a in zip(bons, avis, strict=True):
-                    e.avis = a
-                    if a.clarte < seuil:
-                        e.probleme = self._pas_clair(a)
-                # La clarté est acquise : entre deux versions claires, celle qui donne le plus envie.
-                clairs = sorted((e for e in bons if e.probleme is None),
-                                key=lambda e: e.avis.envie + 0.5 * e.avis.clarte, reverse=True)
-                if clairs and clairs[0].avis.envie < ENVIE_MIN:
-                    self.probleme = (f"histoire claire mais sans intérêt pour le lecteur test (envie "
-                                     f"{clairs[0].avis.envie}/10 : {clairs[0].avis.pourquoi[:100]})")
-                    log.info("Post %s : %s | %s", kind, self.probleme, (h.articles[0].title or "")[:80])
-                    return None
-                for e in clairs:
-                    ok, souci = self.w._factcheck([e.texte], cites, [], compris=e.avis.compris)
-                    if ok is None:
-                        log.warning("Post %s : relecture des faits indisponible, rien n'est proposé", kind)
-                        self.probleme = ""
-                        return None
-                    if ok:
-                        return self._draft(kind, e, cites, essai, vus)
-                    e.probleme = souci
+            avis = self.lire(kind, [e.texte for e in bons]) if bons else []
+            if avis is None:
+                self.probleme = ""
+                return None
+            for e, a in zip(bons, avis, strict=True):
+                e.avis = a
+                if a.clarte < CLARTE_VOULUE:
+                    e.probleme = self._pas_clair(a)
+                    if a.clarte >= CLARTE_MIN:
+                        secours.append((e, essai, sondage))
+            # Une histoire claire qui ne donne envie à personne : la réécrire n'y changera rien.
+            if bons and max(e.avis.envie for e in bons) < envie_min and any(e.probleme is None for e in bons):
+                e = max(bons, key=lambda e: e.force)
+                self.probleme = f"claire, mais sans intérêt pour le lecteur test ({e.avis.envie}/10 : {e.avis.pourquoi[:100]})"
+                log.info("Post %s : histoire %s | %s", kind, self.probleme, titre)
+                return None
+            clairs = [(e, essai, sondage) for e in bons if e.probleme is None]
+            draft = self._premier_juste(kind, clairs, cites, envie_min)
+            if draft is not None or not self.probleme:
+                return draft
             for e in essais:
                 log.info("Post %s : version refusée (essai %d/%d, clarté %s) : %s | %r", kind, essai, essais_max,
                          e.avis.clarte if e.avis else "-", (e.probleme or "")[:180], e.texte[:120])
             self.probleme = next((e.probleme for e in essais if e.probleme), "aucune version")
             retour = self._retour([(e.texte, e.probleme) for e in essais if e.probleme])
+        # Rien au-dessus de 9 : la meilleure version à 8 (l'histoire est comprise, un détail a gêné).
+        dernier = self.probleme
+        draft = self._premier_juste(kind, secours, cites, envie_min)
+        if draft is not None or not self.probleme:
+            return draft
+        self.probleme = dernier
         log.warning("Post %s : histoire abandonnée après %d essais (%s) | %s", kind, essais_max,
-                    self.probleme.split(PROBLEM_SEP)[0][:160], (h.articles[0].title or "")[:80])
+                    self.probleme.split(PROBLEM_SEP)[0][:160], titre)
+        return None
+
+    def _premier_juste(self, kind: str, versions: list[tuple[Essai, int, list[str]]], cites: list[NewsItem],
+                       envie_min: int) -> Draft | None:
+        """Parmi des versions claires, (version, essai, sondage), la plus forte dont les faits sont justes.
+        None sinon ; `self.probleme` vide si la relecture des faits n'a pas pu se faire."""
+        self.probleme = "aucune version claire et juste"
+        for e, essai, sondage in sorted(versions, key=lambda v: v[0].force, reverse=True):
+            if e.avis.envie < envie_min:
+                continue
+            ok, souci = self.w._factcheck([e.texte], cites, [], compris=e.avis.compris)
+            if ok is None:
+                log.warning("Post %s : relecture des faits indisponible, rien n'est proposé", kind)
+                self.probleme = ""
+                return None
+            if ok:
+                return self._draft(kind, e, cites, essai, sondage)
+            e.probleme = souci
         return None
 
     @staticmethod
@@ -417,34 +461,43 @@ class RedactionFR:
         cible = self.w._photo_target("", cites, cites)
         return Visual("photo", cible) if cible else None
 
-    def _draft(self, kind: str, e: Essai, cites: list[NewsItem], essai: int, vus: int) -> Draft:
-        photo = self._photo(cites)
-        log.info("Post %s rédigé (essai %d, %d version(s) lues, façon %s) : clarté %d/10, envie %d/10 (%s) | %r | "
-                 "compris : %s | sources=%d | photo=%s", kind, essai, vus, e.facon or "-", e.avis.clarte,
-                 e.avis.envie, e.avis.pourquoi[:80], e.texte[:160], e.avis.compris[:160], len(cites),
-                 "oui" if photo else "non")
+    def _draft(self, kind: str, e: Essai, cites: list[NewsItem], essai: int, sondage: list[str]) -> Draft:
+        self.envie = e.avis.envie
+        choix, pourquoi = self.w._poll_options(sondage) if e.texte.rstrip().endswith("?") else (None, "")
+        if pourquoi:
+            log.info("Post %s : %s", kind, pourquoi)
+        photo = None if choix else self._photo(cites)              # X n'accepte pas les deux
+        log.info("Post %s rédigé (essai %d, façon %s) : clarté %d/10, envie %d/10 (%s) | %r | compris : %s | "
+                 "sources=%d | photo=%s | sondage=%s", kind, essai, e.facon or "-", e.avis.clarte, e.avis.envie,
+                 e.avis.pourquoi[:80], e.texte[:160], e.avis.compris[:160], len(cites), "oui" if photo else "non",
+                 " / ".join(choix) if choix else "non")
         raison = f"{self._raison or 'pour les gens en France'} · clarté {e.avis.clarte}/10, " \
                  f"envie {e.avis.envie}/10 au lecteur test"
-        return Draft(kind=kind, texts=[e.texte], visual=photo, sources=cites, reason=raison[:400], hook=e.facon)
+        return Draft(kind=kind, texts=[e.texte], visual=photo, sources=cites, reason=raison[:400], hook=e.facon,
+                     poll={"options": choix, "duration_minutes": POLL_DURATION_MIN} if choix else None)
 
     def post(self, kind: str, news: list[NewsItem]) -> Draft | None:
-        """Le post d'un créneau : la meilleure histoire qui se raconte clairement, sinon la suivante."""
+        """Le post d'un créneau. La meilleure histoire d'abord ; si elle ne passionne pas le lecteur, on raconte
+        aussi la suivante et on garde celle qui lui donne le plus envie."""
         from .writer import MAX_ITEMS_PICK
         pool = self.w._usable_items(news, MAX_ITEMS_PICK)
-        if not pool:
-            log.warning("Post %s : aucune actu exploitable, rien n'est rédigé", kind)
-            return None
         histoires, pourquoi = self.choisir(kind, pool, HISTOIRES_MAX)
         if not histoires:
             log.info("Post %s : la rédaction en chef ne retient aucune histoire (%s)", kind, pourquoi or "-")
             return None
+        meilleur, envie = None, 0
         for rang, h in enumerate(histoires, start=1):
             draft = self.raconter(kind, h, ESSAIS if rang == 1 else ESSAIS - 1)
-            if draft is not None:
-                return draft
-            if not self.probleme:            # Claude indisponible : inutile d'essayer l'histoire suivante
-                return None
-        return None
+            if draft is None and not self.probleme:         # Claude ne répond plus : inutile d'insister
+                break
+            if draft is not None and (meilleur is None or self.envie > envie):
+                meilleur, envie = draft, self.envie
+            if envie >= ENVIE_VOULUE:
+                break
+        if meilleur is not None and rang > 1:
+            log.info("Post %s : %d histoire(s) racontée(s), la plus forte gardée (envie %d/10) | %r", kind, rang, envie,
+                     meilleur.texts[0][:100])
+        return meilleur
 
     def a_chaud(self, news: list[NewsItem], deja: list[dict]) -> tuple[Draft | None, list[NewsItem]]:
         """Un post en plus, tout de suite, si une nouvelle le mérite : (post ou None, articles de l'histoire
@@ -453,11 +506,11 @@ class RedactionFR:
         if deja:
             eviter = ("DÉJÀ ESSAYÉ AUJOURD'HUI, sans arriver à un post clair et juste (ni ces histoires, ni les mêmes "
                       "racontées par un autre site) :\n" + "\n".join(f"- {d.get('title')}" for d in deja))
-        histoires, pourquoi = self.choisir("reactive", news, 1, eviter)
+        histoires, pourquoi = self.choisir("reactive", news[:TITRES_CHAUD], 1, eviter)
         if not histoires:
             log.info("Réactif : NON — %s", pourquoi or "pas de raison donnée")
             return None, []
-        draft = self.raconter("reactive", histoires[0])
+        draft = self.raconter("reactive", histoires[0], envie_min=ENVIE_CHAUD)
         if draft is not None:
             log.info("Réactif : OUI — %s | %r", draft.reason, draft.texts[0][:120])
         return draft, histoires[0].articles
@@ -485,10 +538,8 @@ class RedactionFR:
     def _un_fil(self, genre: str, pool: list[NewsItem]) -> Draft | None:
         semaine = genre == "weekly"
         label = f"thread-{genre}"
-        self.probleme = ""
-        histoires, pourquoi = self.choisir(label, pool, HISTOIRES_SEMAINE if semaine else HISTOIRES_MAX - 1)
+        histoires, _ = self.choisir(label, pool, HISTOIRES_SEMAINE if semaine else HISTOIRES_MAX - 1)
         if not histoires:
-            self.probleme = f"aucune histoire retenue : {pourquoi or 'sans raison'}"
             return None
         if semaine:
             fiches = [p for p in (self._preparer(label, h) for h in histoires) if p is not None]
@@ -499,55 +550,90 @@ class RedactionFR:
             return self._ecrire_fil(genre, texte, [a for _f, c in fiches for a in c])
         for h in histoires:
             prep = self._preparer(label, h, longue=True)
-            if prep is not None:
-                draft = self._ecrire_fil(genre, self.fiche_texte(prep[0]), prep[1])
-                if draft is not None:
-                    return draft
-            if not self.probleme:                            # Claude indisponible
-                return None
+            draft = self._ecrire_fil(genre, self.fiche_texte(prep[0]), prep[1]) if prep else None
+            if draft is not None or not self.probleme:       # trouvé, ou Claude ne répond plus
+                return draft
         return None
 
     def _ecrire_fil(self, genre: str, fiche: str, cites: list[NewsItem]) -> Draft | None:
         from .writer import _numbered
-        label, retour = f"thread-{genre}", ""
-        for essai in range(1, ESSAIS + 1):
+        label = f"thread-{genre}"
+
+        def ecrire(retour: str) -> tuple[list[str], str | None, dict] | None:
             user = (f"{C.GENRES[genre]}\n\nLA FICHE\n\n{fiche}\n\nNous sommes le {date_fr()}.\n\n{retour}"
                     "Écris le fil.")
             obj = self.w._ask(label, self._consigne(C.FIL), user, schema({"posts": STR_LIST, "raison": STR}),
                               effort=self.w.settings.llm_effort_thread)
             if obj is None:
-                self.probleme = ""
                 return None
             posts, probleme = self._controle_fil(obj.get("posts"), cites)
-            avis: list[Avis] | None = None
+            return posts, probleme, {"posts": posts, "raison": _txt(obj, "raison")[:200]}
+
+        bon = self._essais(
+            label, ecrire, brouillon=_numbered,
+            # Le premier post, seul (c'est ce que la plupart des gens verront), puis le fil entier.
+            textes=lambda posts: [posts[0], "\n\n".join(posts)], noms=("le premier post", "le fil"),
+            quoi="textes : le premier post d'un fil, seul, puis le fil entier (plusieurs posts qui se suivent)",
+            verifier=lambda posts, compris: self.w._factcheck(posts, cites, [], genre=genre, compris=compris))
+        if bon is None:
+            return None
+        garde, avis, essai = bon
+        raison = (f"{GENRES_FIL.get(genre, genre)} : {garde['raison']} · clarté {avis[0].clarte}/10 (premier post), "
+                  f"{avis[1].clarte}/10 (le fil), envie {avis[1].envie}/10")
+        log.info("Fil [%s] rédigé (essai %d, %d posts) : %s | %r", genre, essai, len(garde["posts"]), raison[:240],
+                 garde["posts"][0][:120])
+        return Draft(kind="thread", texts=garde["posts"], visual=self._photo(cites), sources=cites,
+                     reason=raison[:400], angle=genre)
+
+    def _essais(self, label: str, ecrire, *, brouillon, textes, noms: tuple[str, str], quoi: str, verifier):
+        """Le travail commun d'un fil et d'une vidéo : écrire, contrôler, faire lire (deux textes : ce qu'on voit
+        d'abord, puis le tout), vérifier les faits, réécrire si besoin. Rend (résultat, avis, essai) ou None
+        (`self.probleme` dit pourquoi ; "" si Claude n'a pas répondu)."""
+        retour, secours = "", []
+        for essai in range(1, ESSAIS + 1):
+            jet = ecrire(retour)
+            if jet is None:
+                self.probleme = ""
+                return None
+            corps, probleme, garde = jet
+            avis: list[Avis] = []
             if probleme is None:
-                # Le premier post, seul (c'est ce que la plupart des gens verront), puis le fil entier.
-                avis = self.lire(label, [posts[0], "\n\n".join(posts)],
-                                 "textes : le premier post d'un fil, seul, puis le fil entier (plusieurs posts qui se "
-                                 "suivent)")
-                if avis is None:
+                lus = self.lire(label, textes(corps), quoi)
+                if lus is None:
                     self.probleme = ""
                     return None
-                seuil = CLARTE_MIN if essai >= ESSAIS else CLARTE_VOULUE
-                for quoi, a in zip(("le premier post", "le fil"), avis, strict=True):
+                avis = lus
+                if max(a.envie for a in avis) < ENVIE_MIN and min(a.clarte for a in avis) >= CLARTE_MIN:
+                    self.probleme = f"clair, mais sans intérêt pour le lecteur test ({avis[1].pourquoi[:100]})"
+                    log.info("%s : %s", label, self.probleme)
+                    return None
+                # Ce qu'on voit d'abord doit toujours être limpide. Sur un texte entier, un lecteur trouve toujours
+                # un mot à redire : après une réécriture, « compris, un détail m'a gêné » suffit.
+                seuils = (CLARTE_VOULUE, CLARTE_VOULUE if essai == 1 else CLARTE_MIN)
+                for nom, a, seuil in zip(noms, avis, seuils, strict=True):
                     if probleme is None and a.clarte < seuil:
-                        probleme = f"{quoi} : {self._pas_clair(a)}"
+                        probleme = f"{nom} : {self._pas_clair(a)}"
+                if probleme is not None and min(a.clarte for a in avis) >= CLARTE_MIN:
+                    secours.append((corps, garde, avis, essai))
             if probleme is None:
-                ok, souci = self.w._factcheck(posts, cites, [], genre=genre, compris=avis[1].compris)
+                ok, souci = verifier(corps, avis[1].compris)
                 if ok is None:
                     self.probleme = ""
                     return None
-                probleme = None if ok else souci
-            if probleme is None:
-                raison = (f"{GENRES_FIL.get(genre, genre)} : {_txt(obj, 'raison')[:200]} · clarté {avis[0].clarte}/10 "
-                          f"(premier post), {avis[1].clarte}/10 (le fil), envie {avis[1].envie}/10")
-                log.info("Fil [%s] rédigé (essai %d, %d posts) : %s | %r", genre, essai, len(posts), raison[:200],
-                         posts[0][:120])
-                return Draft(kind="thread", texts=posts, visual=self._photo(cites), sources=cites,
-                             reason=raison[:400], angle=genre)
-            log.info("Fil [%s] refusé (essai %d/%d) : %s", genre, essai, ESSAIS, probleme[:220])
+                if ok:
+                    return garde, avis, essai
+                probleme = souci
+            log.info("%s : refusé (essai %d/%d) : %s", label, essai, ESSAIS, probleme[:220])
             self.probleme = probleme
-            retour = self._retour([(_numbered(posts), probleme)])
+            retour = self._retour([(brouillon(corps), probleme)])
+        # Compris, avec un détail qui a gêné : mieux que rien, si les faits sont justes.
+        for corps, garde, avis, essai in sorted(secours, key=lambda x: -sum(a.clarte + a.envie for a in x[2])):
+            ok, souci = verifier(corps, avis[1].compris)
+            if ok is None:
+                self.probleme = ""
+                return None
+            if ok:
+                return garde, avis, essai
         return None
 
     def _controle_fil(self, brut, cites: list[NewsItem]) -> tuple[list[str], str | None]:
@@ -577,67 +663,53 @@ class RedactionFR:
     def video(self, news: list[NewsItem]) -> Draft | None:
         """Le script d'une vidéo (titre, écrans, fin) et le post qui la porte. bot/explainer.py l'anime."""
         from .writer import MAX_ITEMS_PICK
-        pool = self.w._usable_items(news, MAX_ITEMS_PICK)
-        if not pool:
-            log.warning("Vidéo explicative : aucune actu exploitable")
-            return None
-        histoires, pourquoi = self.choisir("explainer", pool, HISTOIRES_MAX - 1)
+        histoires, pourquoi = self.choisir("explainer", self.w._usable_items(news, MAX_ITEMS_PICK), HISTOIRES_MAX - 1)
         if not histoires:
             log.info("Vidéo explicative : la rédaction en chef ne retient aucune histoire (%s)", pourquoi or "-")
             return None
         for h in histoires:
             prep = self._preparer("explainer", h, longue=True)
-            if prep is not None:
-                draft = self._ecrire_video(*prep)
-                if draft is not None:
-                    return draft
-            if not self.probleme:                            # Claude indisponible
-                return None
+            draft = self._ecrire_video(*prep) if prep else None
+            if draft is not None or not self.probleme:       # trouvé, ou Claude ne répond plus
+                return draft
         return None
 
     def _ecrire_video(self, fiche: dict, cites: list[NewsItem]) -> Draft | None:
-        from .writer import EXPLAINER_ATTEMPTS, _EXPLAINER_SCENE, _item_text
+        from .writer import _EXPLAINER_SCENE, _item_text
         sch = schema({"title": STR, "scenes": {"type": "array", "items": _EXPLAINER_SCENE}, "ending": STR, "text": STR,
                       "raison": STR})
-        retour = ""
-        for essai in range(1, EXPLAINER_ATTEMPTS + 1):
+
+        def ecrire(retour: str) -> tuple[dict, str | None, dict] | None:
             user = f"LA FICHE\n\n{self.fiche_texte(fiche)}\n\nNous sommes le {date_fr()}.\n\n{retour}Écris la vidéo."
             obj = self.w._ask("explainer", self._consigne(C.VIDEO), user, sch, effort=self.w._post_effort("explainer"))
             if obj is None:
-                self.probleme = ""
                 return None
             # Les contrôles de chaque écran sont ceux d'avant (longueur, interdits, mise en page réelle).
             plan, cand, probleme = self.w._parse_explainer(
                 {**obj, "source_ids": list(range(1, len(cites) + 1)), "reason": _txt(obj, "raison")}, cites,
                 [_item_text(i) for i in cites], post_max=VIDEO_POST_MAX)
-            ecrans = self.w._screen_texts(plan)
-            avis: list[Avis] | None = None
-            if probleme is None:
-                avis = self.lire("explainer", [cand.texts[0], "\n\n".join(ecrans)],
-                                 "textes : un post, puis les écrans d'une vidéo qui se suivent, lus par une voix")
-                if avis is None:
-                    self.probleme = ""
-                    return None
-                seuil = CLARTE_MIN if essai >= EXPLAINER_ATTEMPTS else CLARTE_VOULUE
-                for quoi, a in zip(("le post", "la vidéo"), avis, strict=True):
-                    if probleme is None and a.clarte < seuil:
-                        probleme = f"{quoi} : {self._pas_clair(a)}"
-            if probleme is None:
-                ok, souci = self.w._factcheck(ecrans + cand.texts, cites, [], compris=avis[1].compris)
-                if ok is None:
-                    self.probleme = ""
-                    return None
-                probleme = None if ok else souci
-            if probleme is None:
-                raison = (f"vidéo explicative : {_txt(obj, 'raison')[:200]} · clarté {avis[0].clarte}/10 (post), "
-                          f"{avis[1].clarte}/10 (vidéo), envie {avis[1].envie}/10")
-                log.info("Vidéo explicative retenue (essai %d, %d scènes) : %s | %r", essai, len(plan["scenes"]),
-                         raison[:200], plan["title"])
-                return Draft(kind="explainer", texts=cand.texts, visual=self._photo(cites), sources=cites,
-                             reason=raison[:400], video_plan=plan)
-            log.info("Vidéo explicative refusée (essai %d/%d) : %s", essai, EXPLAINER_ATTEMPTS, probleme[:220])
-            self.probleme = probleme
-            script = "\n".join([_txt(obj, "title"), *(ecrans[1:-1] or [str(obj.get("scenes"))[:900]]), _txt(obj, "ending"),
-                                "Le post : " + _txt(obj, "text")])
-            retour = self._retour([(script, probleme)])
-        return None
+            corps = {"post": cand.texts[0], "ecrans": self.w._screen_texts(plan), "obj": obj}
+            return corps, probleme, {"plan": plan, "texts": cand.texts, "raison": _txt(obj, "raison")[:200]}
+
+        def brouillon(c: dict) -> str:
+            """Le script refusé, tel que le rédacteur l'avait écrit (le contrôle s'arrête parfois en route)."""
+            o = c["obj"]
+            scenes = [" / ".join(x for x in (_txt(sc, "big"), _txt(sc, "text"), *_lignes(sc, "items"), _txt(sc, "left"),
+                                             _txt(sc, "right"), _txt(sc, "who")) if x)
+                      for sc in (o.get("scenes") or []) if isinstance(sc, dict)]
+            return "\n".join([_txt(o, "title"), *scenes, _txt(o, "ending"), "Le post : " + _txt(o, "text")])
+
+        bon = self._essais(
+            "explainer", ecrire, brouillon=brouillon, textes=lambda c: [c["post"], "\n\n".join(c["ecrans"])],
+            noms=("le post", "la vidéo"),
+            quoi="textes : un post, puis les écrans d'une vidéo qui se suivent, lus par une voix",
+            verifier=lambda c, compris: self.w._factcheck([*c["ecrans"], c["post"]], cites, [], compris=compris))
+        if bon is None:
+            return None
+        garde, avis, essai = bon
+        raison = (f"vidéo explicative : {garde['raison']} · clarté {avis[0].clarte}/10 (post), {avis[1].clarte}/10 "
+                  f"(vidéo), envie {avis[1].envie}/10")
+        log.info("Vidéo explicative retenue (essai %d, %d scènes) : %s | %r", essai, len(garde["plan"]["scenes"]),
+                 raison[:240], garde["plan"]["title"])
+        return Draft(kind="explainer", texts=garde["texts"], visual=self._photo(cites), sources=cites,
+                     reason=raison[:400], video_plan=garde["plan"])

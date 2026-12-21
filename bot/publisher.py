@@ -243,8 +243,17 @@ class Publisher:
             if live:
                 return [live]
         media_ids, ai = self._media(item)
-        tid = self.x.post(texts[0], media_ids=media_ids or None, poll=item.get("poll") or None,
-                          made_with_ai=ai)
+        poll = item.get("poll") or None
+        try:
+            tid = self.x.post(texts[0], media_ids=media_ids or None, poll=poll, made_with_ai=ai)
+        except XError as e:
+            # Un sondage refusé par X ne doit pas retenir le post : il part avec sa question, sans vote.
+            if not poll or e.kind != "invalid":
+                raise
+            log.warning("Item %s : sondage refusé par X (%s), publication sans sondage", item["id"], e)
+            item["poll"] = None
+            self.state.update_item(item["id"], poll=None)
+            tid = self.x.post(texts[0], made_with_ai=ai)
         return [str(tid)]
 
     def _send_thread(self, item: dict, texts: list[str]) -> list[str]:
