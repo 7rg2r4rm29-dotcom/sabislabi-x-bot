@@ -58,6 +58,7 @@ from .filters import (
 )
 from .llm import BOOL, INT, INT_LIST, STR, STR_LIST, schema
 from .models import Draft, NewsItem, Visual
+from .redaction_fr import RedactionFR
 from .utils import iso, now_local, parse_iso, today_str
 from .x_api import contains_url
 
@@ -1798,6 +1799,8 @@ class Writer:
         self.fr = french.is_french(settings)      # compte en français (POST_LANGUAGE=fr)
         # Sujets ouverts (OPEN_TOPICS) : seulement pour le compte en français.
         self.open_topics = self.fr and bool(getattr(settings, "open_topics", False))
+        # Le compte en français écrit avec ses propres consignes, de l'histoire au post (21/12/2026).
+        self.redaction = RedactionFR(self) if self.fr else None
 
     def _p(self, name: str):
         """La consigne `name` dans la langue du compte : sa version française quand le compte est
@@ -2206,7 +2209,7 @@ class Writer:
             (old if dt is not None and dt < limit else fresh).add(p["text"].strip()[:500])
         return old - fresh
 
-    def _week_block(self, shown: set[str]) -> str:
+    def week_lines(self, shown: set[str] | None = None) -> list[str]:
         """Les posts publiés ou programmés ces 7 derniers jours, une ligne chacun (le début du
         post, ses lignes jointes par « / », 140 caractères au plus : le nom de l'entreprise ou du
         produit est souvent en 2e ligne), du plus ancien au plus récent. La rédaction en chef ne
@@ -2214,6 +2217,7 @@ class Writer:
         après (l'alerte arnaque de WhatsApp les 08 et 12/12/2026). Ceux déjà montrés en entier
         (`shown` : leurs 500 premiers caractères) n'y sont pas. Borné en lignes et en
         caractères : les plus anciens sautent."""
+        shown = shown or set()
         limit = now_local() - timedelta(days=WEEK_DAYS)
         rows: list[tuple[str, str]] = []
         for p in self.state.data.get("published") or []:
@@ -2243,10 +2247,15 @@ class Writer:
             if len(lines) >= WEEK_LINES_MAX or sum(len(x) + 1 for x in lines) + len(line) > WEEK_CHARS_MAX:
                 break
             lines.append(line)
+        return lines[::-1]
+
+    def _week_block(self, shown: set[str]) -> str:
+        """Les histoires de la semaine, pour la rédaction en chef (voir `week_lines`)."""
+        lines = self.week_lines(shown)
         if not lines:
             return ""
         return ("Stories this account already told this week (published or scheduled in the last "
-                f"{WEEK_DAYS} days, oldest first, start of each post):\n" + "\n".join(reversed(lines)) + "\n\n")
+                f"{WEEK_DAYS} days, oldest first, start of each post):\n" + "\n".join(lines) + "\n\n")
 
     def recent_all(self) -> list[str]:
         """Textes récents de TOUS les types de posts + ceux en attente ou programmés,
@@ -2319,12 +2328,15 @@ class Writer:
 
     # ---- Relecture : faits + mots simples -----------------------------
     def _factcheck(self, texts: list[str], sources: list[NewsItem],
-                   used_notes: list[str], genre: str | None = None) -> tuple[bool | None, str]:
+                   used_notes: list[str], genre: str | None = None,
+                   compris: str = "") -> tuple[bool | None, str]:
         """(True, "") si tout est sourcé ET écrit avec des mots simples ;
         (False, problème) sinon — « vérification factuelle : … » et/ou « trop
         technique : … » ; (None, …) si la relecture n'a pas pu se faire.
         `genre` : genre du thread relu (compte en français : le relecteur sait qu'un thread
-        « formation » peut proposer au lecteur une phrase à taper et un premier pas)."""
+        « formation » peut proposer au lecteur une phrase à taper et un premier pas).
+        `compris` : ce qu'un lecteur qui n'a vu que le texte en a retenu (compte en français) : un
+        texte exact mot à mot peut quand même faire comprendre autre chose que l'article."""
         draft = texts[0] if len(texts) == 1 else _numbered(texts)
         notes = "\n".join(f"- {n.strip()}" for n in used_notes) or "- (none)"
         items_b = self._items_block(sources) if sources else \
@@ -2337,8 +2349,10 @@ class Writer:
         if genre and self.fr:
             lesson = " — a LESSON thread" if genre in LESSON_KINDS else ""
             genre_b = f"THREAD GENRE: {genre}{lesson}.\n\n"
+        read_b = (f"WHAT AN ORDINARY READER UNDERSTOOD (they saw only the draft): « {compris.strip()} »\n\n"
+                  if self.fr and (compris or "").strip() else "")
         user = (
-            f"{genre_b}DRAFT:\n\"\"\"\n{draft}\n\"\"\"\n\n"
+            f"{genre_b}DRAFT:\n\"\"\"\n{draft}\n\"\"\"\n\n{read_b}"
             f"CITED SOURCE ITEMS:\n{items_b}\n\n"
             f"TODAY'S DATE: {today}.\n\n"
             f"{PERSONAL_FACTS}\n\nOWNER'S NOTES USED IN THE DRAFT (true):\n{notes}\n\n"
@@ -2469,6 +2483,8 @@ class Writer:
     def _draft_post(self, kind: str, news: list[NewsItem], notes: list[str], perf: str) -> Draft | None:
         if kind == "gm":
             return self._write_post(kind, [], notes, perf)
+        if self.redaction is not None:
+            return self.redaction.post(kind, news)
         pool = self._usable_items(news, MAX_ITEMS_PICK)
         if not pool:
             # Sans actu, pas de fait vrai à raconter : mieux vaut pas de post.
@@ -2844,6 +2860,8 @@ class Writer:
             return None
         recent_kinds = self.recent_thread_kinds()
         picks = self.thread_plan(recent_kinds)
+        if self.redaction is not None:
+            return self.redaction.fil(news, picks)
         log.info("Thread : %d candidat(s) %s (derniers genres : %s)", len(picks), picks,
                  recent_kinds[-3:] or "aucun")
         candidates: list[_Candidate] = []
@@ -3087,6 +3105,11 @@ class Writer:
         if not fresh:
             log.info("Réactif : aucune actu fraîche (< %.0f h) exploitable", REACTIVE_MAX_AGE_H)
             return None
+        if self.redaction is not None:
+            draft, tried = self.redaction.a_chaud(fresh, dropped)
+            if draft is None and tried and self.redaction.probleme:
+                self._remember_reactive_dropped(tried, self.redaction.probleme)
+            return draft
         avoid = ""
         if dropped:
             avoid = ("ALREADY TRIED TODAY (dropped: no draft could pass the checks — never pick these again "
@@ -3121,6 +3144,8 @@ class Writer:
             return None
 
     def _draft_explainer(self, news: list[NewsItem], perf: str) -> Draft | None:
+        if self.redaction is not None:
+            return self.redaction.video(news)
         pool = self._usable_items(news, MAX_ITEMS_PICK)
         if not pool:
             log.warning("Vidéo explicative : aucune actu exploitable")
@@ -3189,11 +3214,11 @@ class Writer:
         out.append(plan.get("ending", ""))
         return [t for t in out if t]
 
-    def _parse_explainer(self, obj: dict, items: list[NewsItem],
-                         source_texts: list[str]) -> tuple[dict, _Candidate, str | None]:
+    def _parse_explainer(self, obj: dict, items: list[NewsItem], source_texts: list[str],
+                         post_max: int = EXPLAINER_POST_MAX) -> tuple[dict, _Candidate, str | None]:
         cited = [items[i - 1] for i in _ids(obj.get("source_ids"), len(items))]
         reason = _s(obj, "reason")[:200] or "vidéo explicative"
-        post, problem = self._vet(_s(obj, "text"), max_len=EXPLAINER_POST_MAX, sources=source_texts,
+        post, problem = self._vet(_s(obj, "text"), max_len=post_max, sources=source_texts,
                                   recent=self.recent_all()[-20:], plain=True)
         cand = _Candidate(texts=[post], sources=cited, reason=reason, hook=hook_shape(obj.get("hook")))
         plan: dict = {"title": "", "scenes": [], "ending": ""}

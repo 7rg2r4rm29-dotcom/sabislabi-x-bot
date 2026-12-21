@@ -299,57 +299,68 @@
     {
       "name": "Numerama",
       "url": "https://www.numerama.com/feed/",
-      "weight": 1
+      "weight": 1,
+      "lang": "fr"
     },
     {
       "name": "Journal du Geek",
       "url": "https://www.journaldugeek.com/feed/",
-      "weight": 1
+      "weight": 1,
+      "lang": "fr"
     },
     {
       "name": "Presse-citron",
       "url": "https://www.presse-citron.net/feed/",
-      "weight": 1
+      "weight": 1,
+      "lang": "fr"
     },
     {
       "name": "Siècle Digital",
       "url": "https://siecledigital.fr/feed/",
-      "weight": 1
+      "weight": 1,
+      "lang": "fr"
     },
     {
       "name": "Blog du Modérateur",
       "url": "https://www.blogdumoderateur.com/feed/",
-      "weight": 2
+      "weight": 2,
+      "lang": "fr"
     },
     {
       "name": "Clubic",
       "url": "https://www.clubic.com/feed/news.rss",
-      "weight": 1
+      "weight": 1,
+      "lang": "fr"
     },
     {
       "name": "Les Numériques",
       "url": "https://www.lesnumeriques.com/rss.xml",
-      "weight": 1
+      "weight": 1,
+      "lang": "fr"
     },
     {
       "name": "ZDNet France",
       "url": "https://www.zdnet.fr/feeds/rss/actualites/",
-      "weight": 1
+      "weight": 1,
+      "lang": "fr"
     },
     {
       "name": "BFM Tech",
       "url": "https://www.bfmtv.com/rss/tech/",
-      "weight": 1
+      "weight": 1,
+      "lang": "fr"
     },
     {
       "name": "20 Minutes",
       "url": "https://www.20minutes.fr/feeds/rss-high-tech.xml",
-      "weight": 1
+      "weight": 1,
+      "lang": "fr"
     },
     {
       "name": "Le Parisien",
       "url": "https://feeds.leparisien.fr/leparisien/rss/high-tech",
-      "weight": 1
+      "weight": 1,
+      "lang": "fr"
     },
     {
       "name": "Business Insider",
@@ -398,6 +409,162 @@
       "url": "https://www.digitaltrends.com/feed/",
       "weight": 1,
       "filter": "ai"
+    },
+    {
+      "name": "Franceinfo",
+      "url": "https://www.francetvinfo.fr/internet.rss",
+      "weight": 2,
+      "lang": "fr"
+    },
+    {
+      "name": "Franceinfo",
+      "url": "https://www.francetvinfo.fr/titres.rss",
+      "weight": 2,
+      "lang": "fr",
+      "filter": "quotidien"
+    },
+    {
+      "name": "TF1 Info",
+      "url": "https://www.tf1info.fr/feeds/rss-une.xml",
+      "weight": 2,
+      "lang": "fr",
+      "filter": "quotidien"
+    },
+    {
+      "name": "HuffPost",
+      "url": "https://www.huffingtonpost.fr/rss/all_headline.xml",
+      "weight": 2,
+      "lang": "fr",
+      "filter": "quotidien"
+    },
+    {
+      "name": "Europe 1",
+      "url": "https://www.europe1.fr/rss.xml",
+      "weight": 1,
+      "lang": "fr",
+      "filter": "quotidien"
+    },
+    {
+      "name": "Midi Libre",
+      "url": "https://www.midilibre.fr/rss.xml",
+      "weight": 1,
+      "lang": "fr",
+      "filter": "quotidien"
+    },
+    {
+      "name": "BFM Conso",
+      "url": "https://www.bfmtv.com/rss/economie/consommation/",
+      "weight": 2,
+      "lang": "fr"
+    },
+    {
+      "name": "Le Monde",
+      "url": "https://www.lemonde.fr/pixels/rss_full.xml",
+      "weight": 2,
+      "lang": "fr"
+    },
+    {
+      "name": "CommentCaMarche",
+      "url": "https://www.commentcamarche.net/rss/",
+      "weight": 2,
+      "lang": "fr"
+    },
+    {
+      "name": "Phonandroid",
+      "url": "https://www.phonandroid.com/feed",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Frandroid",
+      "url": "https://www.frandroid.com/feed",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "KultureGeek",
+      "url": "https://kulturegeek.fr/feed",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Génération NT",
+      "url": "https://www.generation-nt.com/export/rss.xml",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Tom's Guide France",
+      "url": "https://www.tomsguide.fr/feed/",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Next",
+      "url": "https://next.ink/feed/",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Neozone",
+      "url": "https://www.neozone.org/feed/",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Automobile Propre",
+      "url": "https://www.automobile-propre.com/feed/",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Numerama",
+      "url": "https://www.numerama.com/vroom/feed/",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Futura",
+      "url": "https://www.futura-sciences.com/rss/high-tech/actualites.xml",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Futura",
+      "url": "https://www.futura-sciences.com/rss/actualites.xml",
+      "weight": 1,
+      "lang": "fr",
+      "filter": "quotidien"
+    },
+    {
+      "name": "Sciences et Avenir",
+      "url": "https://www.sciencesetavenir.fr/high-tech/rss.xml",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Jeuxvideo.com",
+      "url": "https://www.jeuxvideo.com/rss/rss.xml",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Gamekult",
+      "url": "https://www.gamekult.com/feed.xml",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "ActuGaming",
+      "url": "https://www.actugaming.net/feed/",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Gameblog",
+      "url": "https://www.gameblog.fr/rssmap/rss_all.xml",
+      "weight": 1,
+      "lang": "fr"
     }
   ],
   "blacklist": {

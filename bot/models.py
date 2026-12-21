@@ -24,6 +24,7 @@ class NewsItem:
     score: float = 0.0
     appeal: float = 0.0      # intérêt hors fraîcheur (poids du flux × engagement × public), calculé par NewsHub
     body: str = ""           # texte de l'article, lu seulement pour les histoires retenues
+    lang: str = ""           # « fr » : flux en français (réglage "lang" du flux) ; "" : anglais ou inconnu
 
     def brief(self) -> dict:
         return {"title": self.title, "url": self.url, "source": self.source}

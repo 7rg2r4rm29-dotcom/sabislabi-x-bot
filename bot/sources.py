@@ -72,6 +72,7 @@ DEFAULT_WEIGHT = 1.0
 DEFAULT_OFFICIAL_WEIGHT = 2.0   # flux officiel sans poids explicite
 DUP_TITLE_THRESHOLD = 0.8
 FRESH_HOURS = 24                # « frais » pour l'actu et le réactif
+FRENCH_SHARE = 0.7              # compte en français : part des titres français dans la liste de la rédaction en chef
 
 # --- Flux ---
 MAX_ENTRIES_PER_FEED = 30
@@ -89,6 +90,7 @@ USER_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHT
 # --- Caches ---
 RESULT_TTL = timedelta(minutes=20)
 FEED_TTL = timedelta(minutes=20)
+VERDICTS_MAX = 6000             # articles dont le verdict des filtres est gardé en mémoire
 CACHE_TTL_MIN = timedelta(minutes=5)       # jamais moins : on ne relit pas tous les flux à chaque tour
 CACHE_TTL_MARGIN = timedelta(minutes=2)    # le cache expire un peu avant la vérification suivante
 FEED_STALE_OK = timedelta(hours=6)
@@ -610,6 +612,45 @@ SHOPPING_PENALTY = 0.3
 
 
 
+# Le quotidien des gens en France (compte en français, 21/12/2026) : le téléphone, internet, les
+# réseaux sociaux, la banque, les achats, les arnaques, les jeux, la voiture, les services publics en
+# ligne. Deux usages, pour les flux en français seulement ("lang": "fr") : le filtre des flux
+# généralistes ("filter": "quotidien") et un coup de pouce au classement (audience_factor), qui ne
+# connaissait presque que des mots anglais : aucun titre français n'arrivait dans les vingt premiers.
+_QUOTIDIEN_RE = re.compile(r"(?<![\w-])(?:" + "|".join([
+    r"IA", r"intelligences? artificielles?", r"ChatGPT", r"Gemini", r"Copilot", r"Siri", r"Alexa", r"deepfakes?",
+    r"robots?", r"drones?", r"humanoïdes?", r"voitures? (?:électriques?|autonomes?|sans chauffeur|connectées?)",
+    r"taxis? (?:autonomes?|sans chauffeur|volants?)", r"Tesla", r"bornes? de recharge", r"Waze", r"GPS",
+    r"trottinettes?", r"vélos? électriques?", r"permis de conduire", r"contrôle technique",
+    r"téléphones?", r"smartphones?", r"iPhones?", r"Android", r"Samsung", r"Apple", r"Google", r"applis?",
+    r"application mobile", r"internet", r"wi-?fi", r"fibre", r"box internet", r"forfaits? (?:mobiles?|téléphon\w+)",
+    r"opérateurs?", r"SFR", r"Bouygues", r"SMS", r"e-?mails?", r"courriels?", r"démarchage", r"messageries?",
+    r"WhatsApp", r"Instagram", r"TikTok", r"Snapchat", r"Facebook", r"YouTube", r"Netflix", r"Disney\+", r"Spotify",
+    r"Deezer", r"Twitch", r"réseaux? sociaux?", r"réseau social", r"streaming", r"abonnements?", r"télé(?:viseurs?|s)?",
+    r"TNT", r"jeux? vidéo", r"GTA", r"Fortnite", r"Pokémon", r"Nintendo", r"PlayStation", r"Xbox", r"Minecraft", r"Roblox",
+    r"consoles?", r"banques?", r"bancaires?", r"virements?", r"paiements?", r"sans contact", r"distributeurs? de billets",
+    r"nouveaux billets", r"faux (?:conseillers?|sites?|SMS|appels?|e-?mails?)", r"arnaques?", r"arnaqués?", r"escrocs?",
+    r"escroqueries?", r"fraudes?", r"piratages?", r"piratée?s?", r"pirates? informatiques?", r"hackers?", r"cyberattaques?",
+    r"fuites? de données", r"données (?:personnelles|volées|bancaires)", r"mots? de passe", r"hameçonnage", r"phishing",
+    r"impôts en ligne", r"impots\.gouv", r"Ameli", r"Assurance[- ]maladie", r"[Cc]artes? [Vv]itales?", r"Doctolib",
+    r"France Travail", r"France Identité", r"identité numérique", r"Mon espace santé", r"Pronote", r"Parcoursup",
+    r"SNCF", r"RATP", r"Navigo", r"colis", r"La Poste", r"Amazon", r"Leboncoin", r"Vinted", r"Temu", r"Shein",
+    r"commerces? en ligne", r"achats? en ligne", r"soldes", r"factures?", r"EDF", r"Linky", r"panneaux solaires",
+    r"pompes? à chaleur", r"lunettes connectées", r"montres? connectées?", r"objets? connectés?", r"vidéosurveillance",
+    r"caméras?", r"écrans", r"télétravail", r"satellites?", r"fusées?", r"Starlink", r"SpaceX",
+]) + r")(?![\w-])", re.I)
+# Une promo déguisée en actu, dans les flux français : classée en bas de liste, jamais écartée (la
+# rédaction en chef les refuse d'elle-même ; ici, elles prennent la place des vraies histoires).
+_PROMO_FR_RE = re.compile(
+    r"\d\s?(?:€|euros?) (?:de (?:remise|réduction|rabais|moins)|d['’]économies)|"
+    r"\b(?:chute|passe|tombe|descend|dégringole|s['’]effondre|proposée?s?|affichée?s?|vendue?s?) "
+    r"(?:à|sous|pour)(?: moins de| seulement| la barre des| les| à peine)* ?\d[\d\s,.]*(?:€|euros?)|"
+    r"\bà moins de \d[\d\s,.]*(?:€|euros?)|\bà prix (?:cassé|mini|réduit|sacrifié|fou)|\bbons? plans?\b|\bpromos?\b|"
+    r"\b(?:Black Friday|Cyber Monday|French Days)\b|\bcode promo\b|\bpépite\b.{0,40}\b(?:du jour|à)\b|\bvite !",
+    re.I)
+PROMO_FR_PENALTY = 0.3
+
+
 def _wow(text: str, french: bool) -> bool:
     """Un mot qui intrigue ; pour le compte en français, aussi une histoire du second pilier."""
     return bool(_WOW_RE.search(text) or (french and _pillar_in(text)))
@@ -630,7 +671,8 @@ def audience_factor(item: NewsItem, french: bool | None = None) -> float:
         french = filters.french_account()
     title = (getattr(item, "title", "") or "").replace("’", "'")
     lead = (getattr(item, "summary", "") or "")[:300].replace("’", "'")
-    wow_t, ins_t = _wow(title, french), bool(_INSIDER_RE.search(title))
+    ici = french and getattr(item, "lang", "") == "fr"      # un titre français, sur le compte en français
+    wow_t, ins_t = _wow(title, french) or (ici and bool(_QUOTIDIEN_RE.search(title))), bool(_INSIDER_RE.search(title))
     if wow_t or ins_t:
         factor = 1.0 if (wow_t and ins_t) else (WOW_BOOST if wow_t else INSIDER_PENALTY)
     else:
@@ -638,16 +680,20 @@ def audience_factor(item: NewsItem, french: bool | None = None) -> float:
         factor = 1.0 if wow_s == ins_s else (WOW_BOOST if wow_s else INSIDER_SUMMARY_PENALTY)
     if _deal_hit(_SHOPPING_RE, f"{title} {lead}"):
         factor *= SHOPPING_PENALTY
+    if ici and _PROMO_FR_RE.search(title):
+        factor *= PROMO_FR_PENALTY
     return factor
 
 
 def topic_filter(feed: dict):
-    """Filtre d'un flux généraliste (settings.json : "filter": "ai" ou "tech"), ou None."""
+    """Filtre d'un flux généraliste (settings.json : "filter": "ai", "tech" ou "quotidien"), ou None."""
     name = str(feed.get("filter") or "").strip().lower()
     if name == "ai":
         return lambda text: bool(_AI_TOPIC_RE.search(text))
     if name == "tech":
         return lambda text: bool(_TECH_TOPIC_RE.search(text) or _AI_TOPIC_RE.search(text))
+    if name == "quotidien":         # journaux généralistes en français
+        return lambda text: bool(_QUOTIDIEN_RE.search(text))
     return None
 
 
@@ -1315,6 +1361,7 @@ def parse_rss(text: str, feed: dict) -> list[NewsItem]:
             published=published,
             official=official,
             kind="rss",
+            lang=str(feed.get("lang") or "").strip().lower(),
         ))
     return items
 
@@ -1391,11 +1438,14 @@ def score_item(item: NewsItem, weight: float, now: datetime | None = None) -> fl
     return round(freshness * max(0.1, float(weight)) * engagement, 6)
 
 
-def appeal_of(item: NewsItem, weight: float, french: bool | None = None) -> float:
+def appeal_of(item: NewsItem, weight: float, french: bool | None = None, factor: float | None = None) -> float:
     """L'intérêt d'une actu SANS la fraîcheur : poids du flux × engagement × public visé.
-    Sert à classer les histoires des derniers jours (« le futur arrive », threads)."""
+    Sert à classer les histoires des derniers jours (« le futur arrive », threads).
+    `factor` : le facteur de public, s'il est déjà calculé."""
     engagement = 1.0 + math.log1p(max(0, int(item.engagement or 0))) / 3.0
-    return round(max(0.1, float(weight)) * engagement * audience_factor(item, french), 6)
+    if factor is None:
+        factor = audience_factor(item, french)
+    return round(max(0.1, float(weight)) * engagement * factor, 6)
 
 
 def _words(text: str) -> set[str]:
@@ -1479,9 +1529,30 @@ def _slow_rank(item: NewsItem, now: datetime, half_life_h: float | None) -> floa
     return base * 0.5 ** (age_h / half_life_h)
 
 
-def top_for(kind: str, items: list[NewsItem], n: int = 15) -> list[NewsItem]:
-    """Les actus proposées à la rédaction en chef (Claude) pour un type de contenu,
-    la plus prometteuse d'abord.
+def top_for(kind: str, items: list[NewsItem], n: int = 15, french: bool | None = None) -> list[NewsItem]:
+    """Les actus proposées à la rédaction en chef (Claude) pour un type de contenu (voir `_ranked`).
+
+    Compte en français (`french`, par défaut ce qu'a dit filters.configure) : les titres des flux
+    français d'abord, FRENCH_SHARE de la liste, puis les autres. Classés ensemble, les titres
+    français n'arrivaient jamais dans les vingt premiers, et le compte racontait des histoires
+    américaines à des gens qui vivent en France (21/12/2026)."""
+    if n <= 0 or not items:
+        return []
+    if french is None:
+        french = filters.french_account()
+    here = [i for i in items if getattr(i, "lang", "") == "fr"] if french else []
+    if not here:
+        return _ranked(kind, items, n)
+    abroad = [i for i in items if getattr(i, "lang", "") != "fr"]
+    first = _ranked(kind, here, max(1, round(n * FRENCH_SHARE)))
+    rest = _ranked(kind, abroad, n - len(first))
+    if len(first) + len(rest) < n:          # pas assez d'actus étrangères : la place revient aux françaises
+        first = _ranked(kind, here, n - len(rest))
+    return first + rest
+
+
+def _ranked(kind: str, items: list[NewsItem], n: int) -> list[NewsItem]:
+    """Les `n` actus les plus prometteuses pour un type de contenu, la meilleure d'abord.
 
     - news : d'abord le frais (< 24 h), classé par intérêt (l'histoire la plus forte de
       la journée d'abord, pas la dernière parue), complété par le reste ;
@@ -1556,6 +1627,9 @@ class NewsHub:
         # url -> {"at": datetime, "items": [NewsItem]} (dernière lecture réussie)
         self._feed_cache: dict[str, dict] = {}
         self._unresolved: dict[str, datetime] = {}
+        # (titre, résumé, langue) -> (raison d'écarter ou None, facteur de public) : les mêmes articles
+        # reviennent à chaque relevé, toutes les 15 minutes, et ces filtres sont le plus gros du calcul.
+        self._verdicts: dict[tuple[str, str, str], tuple[str | None, float]] = {}
         self.last_stats: dict[str, Any] = {}
 
     # Accès pratique : NewsHub.top_for(kind, items, n)
@@ -1638,17 +1712,29 @@ class NewsHub:
             if it.published is not None and it.published < cutoff:
                 stats["old"] += 1
                 continue
-            reason = self._blocked_reason(it)
+            reason, factor = self._verdict(it, fr)
             if reason:
                 stats["blocked"] += 1
                 log.debug("Actu écartée (%s) : %s — %s", reason, it.source, it.title[:80])
                 continue
-            it.score = round(score_item(it, weight, now) * audience_factor(it, fr), 6)
-            it.appeal = appeal_of(it, weight, fr)
+            it.score = round(score_item(it, weight, now) * factor, 6)
+            it.appeal = appeal_of(it, weight, fr, factor)
             kept.append(it)
         out = dedupe(kept)
         stats["dupes"] = len(kept) - len(out)
         return out
+
+    def _verdict(self, it: NewsItem, french: bool) -> tuple[str | None, float]:
+        """(raison d'écarter ou None, facteur de public) d'une actu, gardé en mémoire."""
+        key = (it.title or "", it.summary or "", it.lang)
+        known = self._verdicts.get(key)
+        if known is None:
+            reason = self._blocked_reason(it)
+            known = (reason, 0.0 if reason else audience_factor(it, french))
+            if len(self._verdicts) >= VERDICTS_MAX:
+                self._verdicts.clear()
+            self._verdicts[key] = known
+        return known
 
     def _blocked_reason(self, it: NewsItem) -> str | None:
         text = f"{it.title}\n{it.summary}"
