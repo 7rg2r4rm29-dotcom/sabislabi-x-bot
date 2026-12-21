@@ -879,7 +879,11 @@ class Bot:
 
     def _perf(self, test: bool = False) -> str:
         """Pour le rédacteur : les notes de performance, puis nos meilleurs posts comme
-        modèles de style (ou, pour un post d'essai, la liberté d'essayer autre chose)."""
+        modèles de style (ou, pour un post d'essai, la liberté d'essayer autre chose). Rien pour
+        le compte en français : imiter nos anciens posts entretenait les fins à décoder que
+        personne ne comprenait (21/12/2026) ; ce qui marche ne guide plus que le choix du sujet."""
+        if french.is_french(self.settings):
+            return ""
         parts: list[str] = []
         try:
             parts.append(self.analytics.performance_notes() or "")

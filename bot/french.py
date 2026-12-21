@@ -725,10 +725,14 @@ NEWS_OUTLETS = (
     "Le HuffPost", "Konbini", "Usbek & Rica", "Les Échos Start", "La Tribune", "ZDNet France", "Journal du Net",
     "JDN", "Gamekult", "Jeuxvideo.com", "Radio-Canada", "RTBF", "RTS", "LCI", "CNews", "France 24", "Mediapart",
     "L'Obs", "Télérama", "Courrier international",
+    # Flux ajoutés le 21/12/2026.
+    "TF1 Info", "BFM Conso", "BFM Auto", "Midi Libre", "CommentCaMarche", "Comment Ça Marche", "KultureGeek",
+    "Génération NT", "Tom's Guide France", "Neozone", "Automobile Propre", "Futura", "ActuGaming", "Gameblog",
+    "La Dépêche", "Sud Ouest", "La Voix du Nord", "Nice-Matin", "Le Dauphiné libéré", "Actu.fr",
 )
 # Des noms qui sont aussi des mots de tous les jours : reconnus seulement juste après « selon »,
 # « d'après », « a confié à »… jamais comme sujet d'une phrase.
-OUTLETS_AFTER_ONLY = ("Fortune", "Capital", "Challenges", "Le Temps", "Le Soir", "Marianne", "JV", "Slate")
+OUTLETS_AFTER_ONLY = ("Fortune", "Capital", "Challenges", "Le Temps", "Le Soir", "Marianne", "JV", "Slate", "Next")
 # « L'ADN révèle… » (la molécule), « L'IGN a testé… » (l'institut), « Le Parisien explique sa méthode »
 # (un habitant de Paris) : suivis d'un verbe, ces noms ne désignent le média que devant « que ».
 OUTLETS_ALSO_WORDS = ("L'ADN", "IGN", "Le Parisien")

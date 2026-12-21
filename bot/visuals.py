@@ -123,6 +123,9 @@ PRESS_SITES = (
     "challenges.fr", "journaldunet.com", "slate.fr", "phonandroid.com", "jeuxvideo.com",
     "gamekult.com", "begeek.fr", "tomsguide.fr", "lci.fr", "europe1.fr", "rtl.fr", "radiofrance.fr",
     "franceculture.fr", "sciencesetavenir.fr", "cnews.fr", "actu.fr", "maddyness.com",
+    "midilibre.fr", "commentcamarche.net", "kulturegeek.fr", "generation-nt.com", "next.ink", "neozone.org",
+    "automobile-propre.com", "actugaming.net", "gameblog.fr", "ladepeche.fr", "sudouest.fr", "lavoixdunord.fr",
+    "nicematin.com", "ledauphine.com",
 )
 # Jamais une source d'image non plus : réseaux sociaux et vidéos (dont YouTube : télécharger
 # y est interdit), revues scientifiques, boutiques, raccourcisseurs, encyclopédies, moteurs.

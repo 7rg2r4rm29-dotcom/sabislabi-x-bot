@@ -458,6 +458,53 @@
       "lang": "fr"
     },
     {
+      "name": "BFM Auto",
+      "url": "https://www.bfmtv.com/rss/auto/",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Franceinfo",
+      "url": "https://www.francetvinfo.fr/economie.rss",
+      "weight": 2,
+      "lang": "fr",
+      "filter": "quotidien"
+    },
+    {
+      "name": "Franceinfo",
+      "url": "https://www.francetvinfo.fr/decouverte.rss",
+      "weight": 1,
+      "lang": "fr",
+      "filter": "quotidien"
+    },
+    {
+      "name": "20 Minutes",
+      "url": "https://www.20minutes.fr/feeds/rss-economie.xml",
+      "weight": 2,
+      "lang": "fr",
+      "filter": "quotidien"
+    },
+    {
+      "name": "20 Minutes",
+      "url": "https://www.20minutes.fr/feeds/rss-insolite.xml",
+      "weight": 1,
+      "lang": "fr"
+    },
+    {
+      "name": "Ouest-France",
+      "url": "https://www.ouest-france.fr/rss/une",
+      "weight": 1,
+      "lang": "fr",
+      "filter": "quotidien"
+    },
+    {
+      "name": "Cybermalveillance.gouv.fr",
+      "url": "https://www.cybermalveillance.gouv.fr/feed/atom-flux-complet",
+      "weight": 2,
+      "official": true,
+      "lang": "fr"
+    },
+    {
       "name": "Le Monde",
       "url": "https://www.lemonde.fr/pixels/rss_full.xml",
       "weight": 2,
@@ -500,7 +547,7 @@
       "lang": "fr"
     },
     {
-      "name": "Next",
+      "name": "Next.ink",
       "url": "https://next.ink/feed/",
       "weight": 1,
       "lang": "fr"

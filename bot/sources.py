@@ -614,7 +614,7 @@ SHOPPING_PENALTY = 0.3
 
 # Le quotidien des gens en France (compte en français, 21/12/2026) : le téléphone, internet, les
 # réseaux sociaux, la banque, les achats, les arnaques, les jeux, la voiture, les services publics en
-# ligne. Deux usages, pour les flux en français seulement ("lang": "fr") : le filtre des flux
+# ligne, les prix, les transports, l'école, les règles qui changent. Deux usages, pour les flux en français seulement ("lang": "fr") : le filtre des flux
 # généralistes ("filter": "quotidien") et un coup de pouce au classement (audience_factor), qui ne
 # connaissait presque que des mots anglais : aucun titre français n'arrivait dans les vingt premiers.
 _QUOTIDIEN_RE = re.compile(r"(?<![\w-])(?:" + "|".join([
@@ -637,7 +637,24 @@ _QUOTIDIEN_RE = re.compile(r"(?<![\w-])(?:" + "|".join([
     r"SNCF", r"RATP", r"Navigo", r"colis", r"La Poste", r"Amazon", r"Leboncoin", r"Vinted", r"Temu", r"Shein",
     r"commerces? en ligne", r"achats? en ligne", r"soldes", r"factures?", r"EDF", r"Linky", r"panneaux solaires",
     r"pompes? à chaleur", r"lunettes connectées", r"montres? connectées?", r"objets? connectés?", r"vidéosurveillance",
-    r"caméras?", r"écrans", r"télétravail", r"satellites?", r"fusées?", r"Starlink", r"SpaceX",
+    r"caméras?", r"écrans", r"télétravail", r"satellites?", r"fusées?", r"Starlink", r"SpaceX", r"applications?",
+    # La vie pratique : ce que les grands comptes d'actu français racontent et que tout le monde partage
+    # (relevé du 21/12/2026 : une taxe sur les vols, les soldes prolongés d'une semaine).
+    r"prix", r"tarifs?", r"taxes?", r"pouvoir d['’]achat", r"inflation", r"moins cher", r"plus cher", r"gratuite?s?",
+    r"essence", r"carburants?", r"péages?", r"autoroutes?", r"radars?", r"stationnement", r"parkings?", r"amendes?",
+    r"contraventions?", r"automobilistes?", r"conducteurs?", r"voitures?", r"passages? à niveau",
+    r"trains?", r"TGV", r"TER", r"Ouigo", r"avions?", r"aéroports?", r"vols (?:annulés?|secs?|vers|au départ|pour)",
+    r"bagages?", r"métro", r"tramways?", r"supermarchés?", r"courses", r"Leclerc", r"Carrefour", r"Lidl", r"Fnac",
+    r"rappels? de (?:produits?|véhicules?|voitures?)", r"rappelée?s? (?:en urgence|dans toute la France)", r"cadeaux?",
+    r"jouets?", r"colis", r"cantines?", r"écoles?", r"collèges?", r"lycées?", r"élèves?", r"vacances(?: scolaires)?",
+    r"calendrier scolaire", r"médicaments?", r"pharmacies?", r"ordonnances?", r"téléconsultations?", r"rembours\w+",
+    r"gaz", r"électricité", r"chauffage", r"coupures? (?:de courant|d['’]électricité|d['’]eau)", r"pannes?",
+    r"loyers?", r"logements?", r"locataires?", r"propriétaires?", r"Airbnb", r"salaires?", r"SMIC", r"retraites?",
+    r"congés", r"jours? fériés?", r"chômage", r"impôts?", r"timbres?", r"passeports?", r"cartes? d['’]identité",
+    r"permis", r"neige", r"verglas", r"canicules?", r"super Lune", r"éclipses?", r"aurores? boréales?",
+    r"étoiles? filantes?", r"1er (?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|"
+    r"décembre)", r"ce qui change", r"va changer", r"vont changer", r"interdite?s?", r"obligatoires?",
+    r"record du monde", r"du jamais[- ]vu", r"insolite",
 ]) + r")(?![\w-])", re.I)
 # Une promo déguisée en actu, dans les flux français : classée en bas de liste, jamais écartée (la
 # rédaction en chef les refuse d'elle-même ; ici, elles prennent la place des vraies histoires).

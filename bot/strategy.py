@@ -1776,6 +1776,13 @@ class Strategist:
             return None
         kept: dict[str, list[dict]] = {"editor": [], "writer": []}
         dropped = 0
+        if french.is_french(self.settings) and proposal.get("writer"):
+            # Compte en français : la façon d'écrire est fixée par le propriétaire (bot/consignes_fr.py), et
+            # l'agent ne décide que des histoires. Ses conseils d'écriture d'avant le 21/12/2026 (« ouvre sur
+            # ceci, finis sur cela ») poussaient vers les formules que personne ne comprenait.
+            log.info("Analyse : %d consigne(s) d'écriture ignorée(s) (la façon d'écrire ne dépend plus de l'agent)",
+                     len(proposal.get("writer") or []))
+            proposal = {**proposal, "writer": []}
         for side in ("editor", "writer"):
             for d in (proposal.get(side) or [])[:MAX_DIRECTIVES]:
                 why = directive_problem(d)

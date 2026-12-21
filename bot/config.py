@@ -41,6 +41,9 @@ DEFAULT_EXPLAINER_SLOTS = ""
 # Veille du marché (23/11/2026) : de gros comptes qui racontent la tech et l'IA à tout le monde,
 # lus une fois par jour (lectures payantes : coupée par défaut, allumée sur le serveur).
 DEFAULT_MARKET_ACCOUNTS = ("minchoi", "rowancheung", "kimmonismus", "Rainmaker1973", "TheHumanoidHub")
+# Compte en français : les grands comptes d'actu que lisent les Français (relevé du 21/12/2026 par l'API :
+# des milliers de « j'aime » par post, quand Numerama, Frandroid ou TF1 Info en font moins de cinq).
+MARKET_ACCOUNTS_FR = ("AlertesInfos", "CerfiaFR", "Mediavenir", "HugoDecrypte")
 DEFAULT_LEADS = {"gm": 660, "tip": 150, "news": 120, "thread": 240, "explainer": 240}
 # Vidéo explicative : script, photo, fabrication de la vidéo (quelques minutes sur le serveur).
 AUTO_LEAD_MINUTES = {"thread": 90, "explainer": 90}   # mode automatique : 45 min avant pour un post, 90 pour un thread
@@ -484,7 +487,9 @@ def load_settings() -> Settings:
         image_quality=_env("IMAGE_QUALITY", "medium") or "medium",
         radar_accounts=_handles(js.get("radar_accounts"), w),
         x_news_accounts=_handles(js.get("x_news_accounts"), w),
-        market_accounts=_handles(js.get("market_accounts"), w) or list(DEFAULT_MARKET_ACCOUNTS),
+        market_accounts=_handles(js.get("market_accounts"), w) or list(
+            MARKET_ACCOUNTS_FR if _env("POST_LANGUAGE", "en").strip().lower().startswith("fr")
+            else DEFAULT_MARKET_ACCOUNTS),
         news_feeds=[f for f in (js.get("news_feeds") or []) if isinstance(f, dict) and f.get("url")],
         blacklist_users=[u.lower().lstrip("@") for u in (js.get("blacklist", {}).get("users") or [])],
         blacklist_keywords=[k.lower() for k in (js.get("blacklist", {}).get("keywords") or [])],

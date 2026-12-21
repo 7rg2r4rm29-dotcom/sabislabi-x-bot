@@ -116,6 +116,9 @@ HOOK_LEGEND = ("(What the names mean — IT CAN DO WHAT?: line 1 states a new ab
                "SCENE: a scene from the reader's life; SCIENCE FICTION, FOR REAL: \"this sounds like science "
                "fiction\"; SOMEONE DID IT: a real person or account and the number they reached with AI; HOW TO: "
                "one useful thing the reader can do with an AI, said as a result.)")
+# Le compte en français n'a plus d'accroches : trois façons simples de raconter (consignes_fr.POST, 21/12/2026).
+HOOK_LEGEND_FR = ("(What the names mean — JOURNAL: the news told straight, as on the evening news; GENS: it starts from "
+                  "the people the news touches; PROCHE: as you would tell it to a relative.)")
 
 
 # ---------------------------------------------------------------------------
@@ -212,12 +215,6 @@ def _local(p: dict):
 
 # Un texte qui renvoie à la suite d'un thread : jamais un modèle de post simple (style_notes).
 _POINTS_BELOW = re.compile(r"ci-dessous|\bmore (?:stories )?below\b|👇|🧵", re.IGNORECASE)
-
-
-# Compte en français : ce qu'on prend des modèles de style, et ce qu'on n'en prend jamais (15/12/2026).
-CLEAR_MODELS_FR = ("Take from them what made them work (the kind of story, the first line, one striking detail, "
-                   "plain words), never a fragment, a pun or a closing line that the reader has to decode, even "
-                   "where one of them has it: clear before clever.")
 
 
 class Analytics:
@@ -591,6 +588,8 @@ class Analytics:
             "- By kind of post (tip = \"the future is coming\", news = story of the day, reactive = breaking, "
             "explainer = animated video): " + table(lambda p: p.get("kind")) + ".",
             "- By media: " + table(lambda p: fmt_of(p).get("media")) + ".",
+            "- By way of telling it: " + table(lambda p: fmt_of(p).get("hook")) + ". " + HOOK_LEGEND_FR
+            if french.is_french(self.settings) else
             "- By shape of the first line: " + table(lambda p: fmt_of(p).get("hook")) + ". " + HOOK_LEGEND,
             "- By time of day (Paris time; New York is 6 hours earlier): " + table(hour_bucket) + ".",
             "- By day: " + table(lambda p: ("weekend" if _local(p).weekday() >= 5 else "weekday")
@@ -869,10 +868,6 @@ class Analytics:
                 if len(text) > STYLE_TEXT_MAX:
                     text = text[: STYLE_TEXT_MAX - 1].rstrip() + "…"
                 lines.append(f"  • ({en_int(b['impressions'])} views{extra}) {text}")
-            if french.is_french(self.settings):
-                # Les modèles marchaient pour leur histoire, pas pour leurs fins à décoder : « Patience,
-                # colosse. », copié de modèle en modèle, rendait les posts obscurs (lecteurs, 15/12/2026).
-                lines.append(CLEAR_MODELS_FR)
         hooks = self._winners(ww["hooks"])[:2]
         if hooks:
             lines.append("First-line shapes that work best here: " + ", ".join(

@@ -41,7 +41,7 @@ CHOIX = """Tu es rédacteur en chef d'un compte X français. Il raconte, en fran
 On te donne des titres d'actualité. Trouve l'histoire que ces gens auront envie de lire, de commenter ou d'envoyer à quelqu'un.
 
 CE QU'ILS ONT ENVIE DE LIRE, dans l'ordre :
-1. Ce qui les touche, ici, maintenant : leur téléphone, leur banque, leurs achats, leurs factures, leur voiture, l'école, leur travail, une arnaque qui circule, leurs données volées, un service qu'ils utilisent qui change, augmente ou disparaît, une règle nouvelle.
+1. Ce qui les touche, ici, maintenant : leur téléphone, leur banque, leurs courses, leurs factures, leurs trajets, leur voiture, l'école, leur travail, une arnaque qui circule, leurs données volées, un service qu'ils utilisent qui change, augmente ou disparaît, un prix, une règle nouvelle.
 2. Une histoire étonnante qui tient en une phrase et qu'on voit tout de suite : un robot qui bat un champion, une intelligence artificielle qui lit sur les lèvres de Zidane, un taxi sans chauffeur sur la plage.
 3. Des noms que tout le monde connaît : GTA, Nintendo, Netflix, TikTok, WhatsApp, YouTube, l'iPhone, Tesla, le PSG, Zidane.
 4. L'intelligence artificielle dont ils se servent déjà, quand il y a quelque chose à essayer, à savoir ou à surveiller.
@@ -52,6 +52,7 @@ CE QUI LES ENNUIE OU LES PERD, à laisser :
 - les affaires entre entreprises : rivalités, rachats sans effet pour les clients, levées de fonds, Bourse, procès entre géants, déclarations de patrons ;
 - ce qui n'existe qu'à l'étranger, sauf si c'est spectaculaire à voir ;
 - les outils pour informaticiens et pour professionnels ;
+- les faits divers, les drames, les querelles et les petites phrases politiques : d'autres comptes les racontent ;
 - les rumeurs, les avis, les tests de produits, les promotions, les guides d'achat, les astuces de jeu.
 
 L'ESSAI : dis la nouvelle à voix haute, à table, en une phrase. Tout le monde comprend tout de suite de quoi tu parles ? Quelqu'un réagit ? Alors c'est la bonne. S'il faut d'abord expliquer le décor, prends-en une autre.
@@ -188,7 +189,7 @@ COMMENT EST FAIT UN POST
 1. La première phrase dit toute la nouvelle : qui a fait quoi, à qui, et où quand ça compte. Celui qui ne lit qu'elle peut déjà la raconter à quelqu'un.
 2. Une à trois phrases répondent ensuite aux questions que la première fait naître : comment ? pourquoi ? combien ? depuis quand ? et en France ?
 3. Si la nouvelle touche le lecteur, finis par ce qu'il peut faire ou par ce qui change pour lui. Sinon, arrête-toi quand tout est dit.
-Entre 180 et {MAX} caractères, espaces compris. Deux petits paragraphes séparés par une ligne vide, trois au plus.
+De 100 à {MAX} caractères, espaces compris : aussi court que possible, tant que tout est clair. Un ou deux petits paragraphes, séparés par une ligne vide.
 Une question à la fin est permise quand les gens ont vraiment un avis à donner et peuvent répondre en deux mots (« Vous l'utiliseriez ? », « Ça vous rassure ? »). Jamais après un malheur.
 
 """ + ECRITURE + """
@@ -202,7 +203,7 @@ Une question à la fin est permise quand les gens ont vraiment un avis à donner
 """ + EXEMPLES + """
 
 RÉPONSE. versions : trois versions du même post, chacune complète et prête à partir :
-1. comme au journal du matin : la nouvelle, droit au but ;
+1. comme au journal du matin : la nouvelle, droit au but, en une ou deux phrases ;
 2. en partant des gens que ça touche (« Si vous avez un compte chez… », « Les parents dont… ») ; si la nouvelle ne touche pas le lecteur, pars de la personne ou du lieu ;
 3. comme tu la raconterais à un proche au téléphone, simplement.
 Chaque version respecte tout ce qui précède. sondage : les réponses à voter, seulement quand le message le permet, sinon une liste vide. raison : en quelques mots, pourquoi les gens liront ce post."""

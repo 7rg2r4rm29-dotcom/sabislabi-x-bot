@@ -40,7 +40,7 @@ log = logging.getLogger("xbot.trends")
 TRENDS_EVERY_MIN = 60            # un relevé par heure au plus
 SOURCE_MAX_AGE_H = 24            # au-delà, une source en panne disparaît du bloc
 GOOGLE_GEOS = (("US", "the US"), ("GB", "the UK"))
-GOOGLE_GEOS_FR = (("FR", "France"), ("US", "the US"))        # compte en français : ce que cherche la France
+GOOGLE_GEOS_FR = (("FR", "France"),)          # compte en français : ce que cherche la France, elle seule
 GOOGLE_URL = "https://trends.google.com/trending/rss?geo={geo}"
 GOOGLE_NS = {"ht": "https://trends.google.com/trending/rss"}
 WIKI_URL = ("https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia.org/all-access/"
@@ -61,6 +61,7 @@ MARKET_POSTS_PER_ACCOUNT = 10
 MARKET_KEEP_HOURS = 48
 MARKET_KEEP = 60
 MAX_MARKET = 6
+MAX_MARKET_FR = 10               # compte en français : les grands comptes d'actu français, leur meilleur guide
 MARKET_STOP_KINDS = {"budget", "rate_limited", "credits", "auth", "network", "server", "dry_run"}
 
 # Pages de Wikipédia qui ne sont pas des articles (accueil, recherche, images du jour…).
@@ -373,7 +374,9 @@ class TrendWatch:
         found: list[str] = []
         sources: list[tuple[str, Callable[[], list[dict] | None]]] = [
             (f"google_{geo.lower()}", (lambda g=geo: self._google(g))) for geo, _name in self._geos()]
-        sources += [("wiki", lambda: self._wiki(now)), ("hn", self._hn)]
+        sources.append(("wiki", lambda: self._wiki(now)))
+        if not self.french:              # le compte en français parle à des gens qui n'ont jamais lu Hacker News
+            sources.append(("hn", self._hn))
         for key, fn in sources:
             try:
                 rows = fn()
@@ -531,15 +534,18 @@ class TrendWatch:
         if wiki:
             lines.append(f"- Most-read {'French' if self.french else 'English'} Wikipedia pages yesterday: " + "; ".join(
                 f"{_short(r.get('title', ''), 50)} ({_num(r.get('views') or 0)} views)" for r in wiki))
-        hn = self._rows("hn", now)[:MAX_HN]
+        hn = [] if self.french else self._rows("hn", now)[:MAX_HN]
         if hn:
             lines.append("- Hacker News front page (the tech crowd): " + "; ".join(
                 f"\"{_short(r.get('title', ''), 80)}\" ({_num(r.get('points') or 0)} points)" for r in hn))
-        market = self._market_rows(now)[:MAX_MARKET]
+        market = self._market_rows(now)[:MAX_MARKET_FR if self.french else MAX_MARKET]
         if market:
-            lines.append(f"- What gets people reacting in our niche on X (big accounts telling tech and AI news to "
-                         f"everyone, last {MARKET_KEEP_HOURS} h, most reactions first — learn what kind of story "
-                         "and what angle works, never copy them): " + "; ".join(
+            lines.append((f"- What people in France react to on X (the big French news accounts, last "
+                          f"{MARKET_KEEP_HOURS} h, most reactions first — learn which subjects move people, never "
+                          "copy them): " if self.french else
+                          f"- What gets people reacting in our niche on X (big accounts telling tech and AI news to "
+                          f"everyone, last {MARKET_KEEP_HOURS} h, most reactions first — learn what kind of story "
+                          "and what angle works, never copy them): ") + "; ".join(
                              f"@{r['handle']} \"{_short(r['text'], 110)}\" ({_num(r.get('likes') or 0)} likes, "
                              f"{_num(r.get('reposts') or 0)} reposts)" for r in market))
         liked = x_most_liked(self.state.data.get("news_x_cache"), now)
