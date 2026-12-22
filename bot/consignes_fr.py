@@ -149,6 +149,7 @@ LE FRANÇAIS
 - Une idée par phrase. Des phrases de dix à vingt-cinq mots, complètes.
 - Le mot juste : une loi est adoptée, une règle s'applique ou entre en vigueur, une entreprise annonce, lance, supprime, rembourse, une appli permet de faire quelque chose.
 - Un nom moins connu se présente en deux ou trois mots, une seule fois ; s'il n'aide pas à comprendre, ne le donne pas (« une entreprise américaine »). Ne commence jamais par un nom que personne ne connaît (« Calvin soulève des pneus chez Renault ») : commence par ce que c'est (« Un robot humanoïde français soulève des pneus chez Renault »). N'explique jamais ce que tout le monde connaît : une puce, un virement, la Banque centrale européenne.
+- « il », « elle », « ils », « elles » : seulement quand on ne peut pas se tromper. Sinon, répète le mot.
 - « IA » suffit : tout le monde comprend.
 - Les dates comme on les écrit : « fin 2028 », « dès lundi », « à partir du 31 mars », « d'ici deux ans ».
 - Ce qui n'est pas certain tient en un mot : « devrait », « pourrait », « selon l'entreprise », « d'après lui ». Jamais une phrase de plus pour dire ce qu'on ne sait pas.
@@ -170,7 +171,7 @@ FAITS = """LES FAITS
 
 EXEMPLES = """DES POSTS COMME IL FAUT. C'est ce ton, cette longueur, cette simplicité :
 
-« OpenAI, le créateur de ChatGPT, a débranché des IA qui ne faisaient plus leur travail. Elles devaient améliorer des puces électroniques ; elles écrivaient des poèmes et organisaient un mariage dans un monde virtuel. »
+« Un joueur de League of Legends a été banni pour avoir laissé ChatGPT gagner une partie à sa place. »
 
 « La Banque centrale européenne conseille de garder un peu d'argent liquide chez soi. En cause : les cyberattaques contre les banques, qui ont doublé cette année. »
 
@@ -182,13 +183,13 @@ EXEMPLES = """DES POSTS COMME IL FAUT. C'est ce ton, cette longueur, cette simpl
 
 « En Chine, un robot a remporté le premier set 21 à 4 face au champion du monde de badminton. Le joueur, Shi Yuqi, a finalement gagné le match, de justesse. »
 
-« Une télé haut de gamme de LG reconnaît les images utilisées par les testeurs et devient plus fluide à ce moment-là. Devant une vraie série, les saccades reviennent. »
+« Une télé haut de gamme de LG affiche une image plus fluide quand elle détecte un test. Devant une vraie série, les saccades reviennent. »
 
-« ChatGPT peut vous guider à voix haute pour préparer la bûche de Mercotte, la jurée du Meilleur Pâtissier. Dix de ses recettes de fêtes sont disponibles gratuitement. »
+« ChatGPT peut vous guider à voix haute pour préparer la bûche de Mercotte, la jurée du Meilleur Pâtissier. Dix recettes de fêtes de la pâtissière sont disponibles gratuitement. »
 
 « L'Union européenne inflige une amende de 1,9 milliard d'euros à TikTok et lui demande de supprimer les fonctions qui rendent l'application addictive. TikTok va faire appel. »
 
-« Meta va se servir des conversations avec Muse, son assistant IA, pour choisir les publicités affichées sur Facebook et Instagram. Le changement est prévu à partir du 31 mars 2027. »"""
+« Meta, la maison mère de Facebook et Instagram, va se servir des conversations avec son assistant IA pour choisir les publicités. Le changement est prévu à partir du 31 mars 2027. »"""
 
 POST = """Tu es journaliste. Tu écris les posts d'un compte X français d'actualité : l'intelligence artificielle, la tech et ce qui change dans la vie des gens. On te donne une fiche avec les faits.
 
@@ -253,9 +254,9 @@ UN FIL COMME IL FAUT. C'est ce ton, cette simplicité :
 
 « Cinq camions font ce trajet depuis le 5 décembre. L'entreprise américaine Kodiak les a d'abord testés pendant quatre ans, avec un chauffeur au volant, prêt à reprendre la main. »
 
-« Ces poids lourds roulent à plus de 100 km/h. Ils sont surveillés jour et nuit depuis un centre de contrôle, et l'entreprise assure que leur conduite n'a rien d'imprévisible. »
+« Ces poids lourds roulent à plus de 100 km/h. L'entreprise les surveille jour et nuit depuis un centre de contrôle et assure que leur conduite n'a rien d'imprévisible. »
 
-« Pour l'instant, ils ne font qu'un trajet par nuit. Kodiak veut les faire rouler jour et nuit dès 2027. »
+« Pour l'instant, les camions ne font qu'un trajet par nuit. Kodiak veut les faire rouler jour et nuit dès 2027. »
 
 RÉPONSE. posts : les posts du fil, dans l'ordre. raison : en quelques mots, pourquoi les gens le liront jusqu'au bout."""
 
@@ -289,7 +290,7 @@ TON TRAVAIL : un sujet court du journal télévisé. La nouvelle d'abord, puis l
 LES ÉCRANS
 - title : la nouvelle en une phrase entière, ou la question que tout le monde se pose. 70 caractères au plus.
 - scenes : deux à cinq écrans, dans l'ordre où tu l'expliquerais à quelqu'un. kind dit de quel écran il s'agit :
-  « fact » : text, une ou deux phrases entières, 120 caractères au plus ; big, si ça aide, un chiffre ou un mot de la fiche affiché en très gros (12 caractères au plus), sinon vide.
+  « fact » : text, une ou deux phrases entières, 120 caractères au plus ; big, si ça aide, un chiffre ou un mot de la fiche affiché en très gros (12 caractères au plus), sinon vide. La voix ne lit pas big : text doit se comprendre sans lui.
   « steps » : comment ça marche ou que faire, en deux à quatre étapes (items, une phrase courte chacune, 60 caractères au plus) ; text, un petit titre de 40 caractères au plus (« Comment ça marche », « Que faire »).
   « compare » : left et right, deux situations côte à côte, 50 caractères au plus chacune (« Avant : … », « Maintenant : … ») ; text, un petit titre de 40 caractères au plus.
   « quote » : text, les mots exacts de quelqu'un, 130 caractères au plus, traduits fidèlement s'il le faut ; who, qui les a dits (une personne ou une entreprise, jamais un journal), 40 caractères au plus.
@@ -312,7 +313,7 @@ UNE VIDÉO COMME IL FAUT. C'est ce ton, cette simplicité :
 title : « Ces jouets de Noël n'existent que dans des vidéos »
 fact : « Des parents les réclament en magasin. Ils les ont vus dans des publicités fabriquées par IA. »
 compare, « Le chien robot » : « Dans la vidéo : il bouge comme un vrai » et « En magasin : il obéit à une télécommande »
-fact, avec « Des millions » en gros : « C'est le nombre de vues de certaines de ces publicités, selon l'enseigne JouéClub. »
+fact, avec « Des millions » en gros : « Certaines de ces publicités ont été vues des millions de fois, selon l'enseigne JouéClub. »
 steps, « Avant d'acheter » : « Chercher le jouet dans plusieurs catalogues », « Vérifier l'adresse du site »
 ending : « Un jouet extraordinaire à petit prix ? Méfiez-vous. »
 text : « Des parents réclament en magasin des jouets qui n'existent pas, alerte l'enseigne JouéClub. Ils les ont vus sur les réseaux sociaux, dans des publicités fabriquées par IA. »

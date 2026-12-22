@@ -271,6 +271,37 @@ def test_badly_numbered_corrections_are_never_guessed(fr, state, nums):
     assert llm.labels().count("correcteur-news") == 2 * llm.labels().count("post-news")
 
 
+def test_a_serious_fault_without_a_correction_is_a_refusal(fr, state):
+    """Revue du 22/12/2026 : noté 10, puis 6 au passage suivant sans correction proposée, le texte partait."""
+    vus = {"n": 0}
+    def repondre(label, system, user, schema):
+        vus["n"] += 1
+        if vus["n"] == 1:
+            return correcteur({"si ça vaut": NOUVELLE})(label, system, user, schema)
+        t = textes_recus(user)
+        return {"textes": [{"n": 1, "defauts": [], "note": 10, "corrige": t[0]},
+                           {"n": 2, "defauts": ["contredit le premier"], "note": 6, "corrige": t[1]}]}
+    w, _ = make_writer(fr, state, flux("news", versions(BANCAL, POST_FR_2), relu=repondre, lu=lecteur([(9, 6), (10, 9)])))
+    assert w.draft_post("news", [actu(1)], [], "").texts == [propre(NOUVELLE)]
+
+
+@pytest.mark.parametrize("retouche", ["Aucun défaut.", "", POST_FR_3])
+def test_a_text_without_a_fault_is_never_replaced(fr, state, retouche):
+    """Un commentaire à la place du texte corrigé, ou une retouche de goût : le post jugé bon reste tel quel."""
+    bon = {"textes": [{"n": 1, "defauts": [], "note": 10, "corrige": retouche}]}
+    w, llm = make_writer(fr, state, flux("news", versions(POST_FR_2), relu=lambda *a: bon))
+    assert w.draft_post("news", [actu(1)], [], "").texts == [propre(POST_FR_2)]
+    assert llm.labels().count("correcteur-news") == 1
+
+
+def test_the_proofreader_sees_the_text_after_the_cleaning(fr, state):
+    """« Selon @OpenAI, les banques… » : la mention retirée après lui laissait « Selon , les banques… »."""
+    w, llm = make_writer(fr, state, flux("news", versions(f"Selon @OpenAI, {NOUVELLE}")))
+    w.draft_post("news", [actu(1)], [], "")
+    vu = textes_recus(next(c for c in llm.calls if c["label"] == "correcteur-news")["user"])[0]
+    assert "@" not in vu and vu.startswith("Selon")
+
+
 def test_the_proofreader_stops_what_the_owner_saw_and_leaves_newspaper_style():
     for refuse in ("On ne sait pas encore si ça vaut en France", "Mais pas avant fin 2028 environ",
                    "Les députés européens ont voté : si un escroc", "ces petites pièces qui font marcher les ordinateurs"):
@@ -441,7 +472,10 @@ def test_a_channel_the_story_is_about_may_be_named(fr, texte):
 def test_the_fact_checker_knows_the_french_exceptions():
     ouvert = wmod._FRENCH_OPEN_SET["FACTCHECK_PROMPT"]
     for texte in (wmod.FACTCHECK_PROMPT_FR, ouvert):
-        assert "On ne sait pas encore quand ce sera possible en France" in texte
+        assert "« OpenAI, le créateur de ChatGPT »" in texte and "« Meta, la maison mère de Facebook et Instagram »" in texte
+        # « pas avant fin 2028 environ » : il réclamait une précaution de plus, et la phrase devenait bancale.
+        assert "« devrait », « pourrait », « serait »" in texte and "Never ask for « environ »" in texte
+        assert "si ça vaut en France" not in texte
         assert "NEVER THE NAME OF WHERE THE STORY WAS READ" in texte
         assert "a short list, in simple French" in texte and "in English, of each unsupported" not in texte
     assert "a few plain French words" in ouvert and "in English, of each unsupported" in wmod.FACTCHECK_PROMPT
@@ -575,7 +609,10 @@ def test_a_badly_written_question_is_dropped_not_the_post(fr, state):
 
 @pytest.mark.parametrize("texte, attendu", [
     (f"{NOUVELLE} Bonne ou mauvaise idée ?", NOUVELLE), (f"{NOUVELLE}\n\n{DEMANDE}", NOUVELLE), (NOUVELLE, NOUVELLE),
-    ("Un joueur a été banni. Riot a-t-il raison ?", "Un joueur a été banni. Riot a-t-il raison ?"),       # trop court sans elle
+    ("Un joueur a été banni. Riot a-t-il raison ?",) * 2,                                                  # trop court sans elle
+    (f"{NOUVELLE} Pratique ? Inquiétant ?", NOUVELLE),
+    ("Netflix augmente encore ses prix en France dès lundi. Vous restez abonné ?",
+     "Netflix augmente encore ses prix en France dès lundi."),
     ("« Où sont passées nos données ? » : Leclerc répond à ses clients après la cyberattaque de samedi.",) * 2,
     (f"{NOUVELLE} Vous connaissez M. Dupont ?", NOUVELLE), (f"{NOUVELLE} Et vous, J. K. Rowling ?", NOUVELLE),
     ("Le constructeur a présenté ce mardi à Paris une voiture de 3.5 mètres, et M. Dupont ?",) * 2,          # une seule phrase
@@ -886,12 +923,23 @@ def test_every_screen_of_a_video_is_proofread_but_never_a_quote(fr, state):
     assert plan["scenes"][1]["items"] == ["Raccrochez", "Appelez votre banque"]
     assert "si ça vaut la peine" in plan["scenes"][3]["text"]                    # les mots exacts de quelqu'un restent
     premiere = next(c for c in llm.calls if c["label"] == "correcteur-explainer")["user"]
-    assert "Les banques vont payer" not in premiere and "TEXTE 1 : le titre" in premiere
+    assert "TEXTE 1 : le titre" in premiere and "écran 4, citation" in premiere and "sauf les mots en gros" in premiere
     assert "écran 2, étape 1" in premiere and "écran 3, à gauche" in premiere and "le post qui porte la vidéo" in premiere
     w, llm = make_writer(fr, state, flux_video(script, video(), relu=correcteur(notes={"si ça vaut": 5})))
     assert w.draft_explainer([actu(2)], [], "") is not None
     refus = [c for c in llm.calls if c["label"] == "explainer"][1]["user"]
     assert "écran 2, étape 1 : le correcteur l'a refusé" in refus
+
+
+def test_a_quote_nobody_understands_stops_the_video(fr, state):
+    """Les mots de quelqu'un ne se corrigent pas : si le correcteur doit les changer, il faut une autre citation."""
+    script = video(scenes=[scene("fact", "Les banques vont rembourser.", big="15 jours"),
+                           scene("quote", "On ne sait pas encore si ça vaut en France.", who="Une députée")])
+    w, llm = make_writer(fr, state, flux_video(script, video(), relu=correcteur({"si ça vaut": "Autre chose."})))
+    assert w.draft_explainer([actu(1, corps="Les banques auront 15 jours.")], [], "").video_plan["scenes"][0]["kind"] == "fact"
+    refus = [c for c in llm.calls if c["label"] == "explainer"][1]["user"]
+    assert "écran 2, citation : le correcteur l'a refusé : cette citation ne se comprend pas" in refus
+    assert "écran 1 sous « 15 jours » en gros" in next(c for c in llm.calls if c["label"] == "correcteur-explainer")["user"]
 
 
 @pytest.mark.parametrize("abime, dit", [

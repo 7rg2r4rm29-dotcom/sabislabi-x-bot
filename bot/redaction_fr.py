@@ -164,9 +164,12 @@ def _sans_question(texte: str) -> str:
     """Le post donne la nouvelle ; une question collée à la fin par habitude est retirée. Celle d'un sondage arrive à
     part (`_essayer`)."""
     t = texte.rstrip()
-    fins = [m.end() for m in _FIN_DE_PHRASE_RE.finditer(t)] if t.endswith("?") else []
-    court = t[:fins[-1]].rstrip() if fins else ""
-    return court if len(court) >= 60 else texte
+    while t.endswith("?"):
+        fins = [m.end() for m in _FIN_DE_PHRASE_RE.finditer(t)]
+        if not fins or len(t[:fins[-1]].rstrip()) < 40:
+            return texte                                 # rien, ou presque, ne resterait sans elle
+        t = t[:fins[-1]].rstrip()
+    return t if t != texte.rstrip() else texte
 
 
 def compte_juste(posts: list[str]) -> list[str]:
@@ -255,7 +258,7 @@ def retour_fr(probleme: str) -> str:
     if PROBLEM_SEP in (probleme or ""):
         return " Et aussi : ".join(retour_fr(p) for p in probleme.split(PROBLEM_SEP) if p.strip())
     ou = re.match(r"^((?:post \d+|le premier post|le fil|le post(?: qui porte la vidéo)?|la vidéo|post|titre|le titre|fin|"
-                  r"le dernier écran|(?:scène|écran) \d+(?:, [^:]{2,40})?) : )(.*)$", probleme or "", re.S)
+                  r"le dernier écran|(?:scène|écran) \d+(?:(?:,| sous) [^:]{2,40})?) : )(.*)$", probleme or "", re.S)
     if ou:
         return ou.group(1) + retour_fr(ou.group(2))
     for motif, texte in _RETOURS:
@@ -490,10 +493,16 @@ class RedactionFR:
                 return None
             rang = self._numerotes(obj.get("textes"), len(textes))
             if rang is not None:
-                return [Correction(str(c.get("corrige") or "").strip() or t, _note(c.get("note")), tuple(_lignes(c, "defauts")))
-                        for t, c in zip(textes, rang, strict=True)]
+                return [self._correction(t, c) for t, c in zip(textes, rang, strict=True)]
             log.warning("Correcteur [%s] : corrections mal numérotées pour %d texte(s), on redemande", genre, len(textes))
         return [Correction(t) for t in textes]           # pas d'avis sûr : note 0, aucun de ces textes ne part
+
+    @staticmethod
+    def _correction(texte: str, c: dict) -> Correction:
+        """Un texte jugé bon, sans défaut, reste tel quel : sa « correction » n'est alors qu'une retouche de goût, ou
+        un commentaire (« Aucun défaut. ») qui aurait pris la place du post."""
+        note, defauts, neuf = _note(c.get("note")), tuple(_lignes(c, "defauts")), str(c.get("corrige") or "").strip()
+        return Correction(texte if not neuf or (note >= FRANCAIS_VOULU and not defauts) else neuf, note, defauts)
 
     def relire(self, genre: str, textes: list[str], quoi: str = "") -> list[Correction] | None:
         """Les textes tels qu'ils peuvent partir, chacun avec SA note. Ce que le correcteur a changé lui est remontré,
@@ -513,7 +522,7 @@ class RedactionFR:
                 if c.texte.split() != r.texte.split() and not dernier:
                     rendus[i] = Correction(c.texte)                   # note 0 tant qu'il n'est pas relu
                     changes.add(i)
-                elif i in a_juger:
+                else:
                     rendus[i] = Correction(r.texte, c.note, c.defauts)
             if not changes:
                 break
@@ -614,6 +623,7 @@ class RedactionFR:
                 if lignes else "")
 
     def _versions(self, kind: str, fiche: dict, retour: str) -> list[str] | None:
+        from .writer import clean_output
         user = (f"LA FICHE\n\n{self.fiche_texte(fiche)}\n\nNous sommes le {date_fr()}.\n\n"
                 f"{self._derniere_ligne(kind)}{self._deja_pris()}{retour}Écris le post.")
         obj = self.w._ask(f"post-{kind}", self._consigne(C.POST), user,
@@ -623,8 +633,8 @@ class RedactionFR:
             return None
         self._raison, self._question, self._sondage = _txt(obj, "raison")[:200], _txt(obj, "question"), _lignes(obj, "sondage")
         brut = obj.get("versions")
-        return [_sans_question(v) for v in (brut if isinstance(brut, list) else [])
-                if isinstance(v, str) and v.strip()][:3]
+        propres = [clean_output(v) for v in (brut if isinstance(brut, list) else []) if isinstance(v, str)]
+        return [_sans_question(v) for v in propres if v.strip()][:3]
 
     def _essayer(self, kind: str, versions: list[str], cites: list[NewsItem], recents: list[str]) -> list[Essai] | None:
         """Les versions passées par le correcteur, puis par les contrôles du code. La question d'un sondage n'est
@@ -885,7 +895,7 @@ class RedactionFR:
         return None
 
     def _ecrire_fil(self, genre: str, fiche: str, cites: list[NewsItem]) -> Draft | None:
-        from .writer import _numbered
+        from .writer import _numbered, clean_output
         label = f"thread-{genre}"
 
         def ecrire(retour: str) -> tuple[list[str], str | None, dict] | None:
@@ -895,7 +905,8 @@ class RedactionFR:
                               effort=self.w.settings.llm_effort_thread)
             if obj is None:
                 return None
-            brut = [str(t) for t in (obj.get("posts") if isinstance(obj.get("posts"), list) else []) if str(t or "").strip()]
+            brut = [clean_output(str(t or "")) for t in (obj.get("posts") if isinstance(obj.get("posts"), list) else [])]
+            brut = [t for t in brut if t.strip()]
             relus = self.relire(label, brut, "Voici les posts d'un même fil, dans l'ordre où on les lit.") if brut else []
             if relus is None:
                 return None
@@ -1016,15 +1027,19 @@ class RedactionFR:
         return None
 
     def _relire_video(self, obj: dict) -> tuple[dict | None, str | None]:
-        """Le script relu par le correcteur, champ par champ : (script corrigé, ce qui reste mal écrit). Les mots
-        exacts d'une citation ne se corrigent pas. (None, None) si Claude n'a pas répondu."""
+        """Le script relu par le correcteur, champ par champ : (script corrigé, ce qui reste mal écrit). Une citation
+        est jugée, jamais corrigée : ce sont les mots de quelqu'un. (None, None) si Claude n'a pas répondu."""
+        from .writer import clean_output
         o = copy.deepcopy(obj)
         places: list[tuple[dict | list, str | int, str]] = [(o, "title", "le titre")]
         for n, sc in enumerate((s for s in (o.get("scenes") or []) if isinstance(s, dict)), start=1):
-            if str(sc.get("kind") or "").strip().lower() == "quote":
+            genre = str(sc.get("kind") or "").strip().lower()
+            if genre == "quote":
+                places.append((sc, "text", f"écran {n}, citation"))
                 continue
-            petit = "" if str(sc.get("kind") or "").strip().lower() == "fact" else ", petit titre"
-            places.append((sc, "text", f"écran {n}{petit}"))
+            gros = _txt(sc, "big") if genre == "fact" else ""
+            places.append((sc, "text", f"écran {n}" + (f" sous « {gros} » en gros" if gros else "" if genre == "fact"
+                                                         else ", petit titre")))
             items = sc.get("items") if isinstance(sc.get("items"), list) else []
             places += [(items, i, f"écran {n}, étape {i + 1}") for i in range(len(items))]
             places += [(sc, k, f"écran {n}, {nom}") for k, nom in (("left", "à gauche"), ("right", "à droite"))]
@@ -1033,16 +1048,24 @@ class RedactionFR:
                   and p[0][p[1]].strip()]
         if not places:
             return o, None
-        quoi = ("Voici les textes d'une petite vidéo, dans l'ordre, puis le post qui la porte. Sur un écran, un titre ou "
-                "une étape est court exprès : ce n'est pas un défaut.\n"
+        for boite, cle, _nom in places:
+            boite[cle] = clean_output(boite[cle]) or boite[cle]
+        quoi = ("Voici les textes d'une petite vidéo, dans l'ordre, puis le post qui la porte. Une voix lit chaque texte, "
+                "sauf les mots en gros. Sur un écran, un titre ou une étape est court exprès : ce n'est pas un défaut. Une "
+                "citation garde les mots de celui qui parle, même familiers : ne signale que ce qu'on ne comprend pas ou "
+                "une mauvaise traduction.\n"
                 + "\n".join(f"TEXTE {i} : {nom}" for i, (_o, _k, nom) in enumerate(places, start=1)))
         relus = self.relire("explainer", [boite[cle] for boite, cle, _nom in places], quoi)
         if relus is None:
             return None, None
         mal = None
         for (boite, cle, nom), c in zip(places, relus, strict=True):
-            boite[cle] = c.texte
-            mal = mal or (f"{nom} : {m}" if (m := self._mal_ecrit(c)) else None)
+            m = self._mal_ecrit(c)
+            if nom.endswith("citation") and c.texte.split() != boite[cle].split():
+                m = "mal écrit : cette citation ne se comprend pas telle quelle : choisis-en une autre, ou raconte-la"
+            else:
+                boite[cle] = c.texte
+            mal = mal or (f"{nom} : {m}" if m else None)
         return o, mal
 
     def _ecrire_video(self, fiche: dict, cites: list[NewsItem]) -> Draft | None:
