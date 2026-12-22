@@ -849,8 +849,16 @@ Point de départ, pour comparer plus tard : 2 875 abonnés, 1 909 abonnements, 3
   vus : `RiskyHighVizReply`) ; refaire les comptes après deux semaines. Pas de compte neuf pour l'instant : il
   repartirait de zéro lui aussi, sans l'ancienneté ni Premium. Pas de publicité : 1 à 4 $ par abonné, d'après des
   chiffres mondiaux d'agences. Les « communautés » de X ont fermé en mai 2026.
-- **L'assistant peut préparer ces commentaires dans la conversation, à sa demande** (lire les derniers posts des
-  comptes de la veille : 0,10 $) ; jamais les poster, ni le bot : les règles de X et les siennes l'interdisent.
+- **Il a demandé que le bot commente seul** (22/12/2026 : « laisse le bot commenter les comptes français qui ont
+  beaucoup d'engagement comme Cerfia […] ou AlertesInfos ou les grosses pages actu foot, des commentaires
+  humoristiques, interactifs »). **Impossible, revérifié ce jour-là** : depuis le 23/02/2026, l'API de X refuse (403)
+  toute réponse envoyée par un programme, sauf si l'auteur du post nous a mentionnés ou cités ; et piloter le site avec
+  un robot expose à un bannissement définitif. Ne pas chercher de contournement.
+- **À la place** : l'assistant écrit les commentaires (drôles, courts, sur des posts légers de moins d'une heure ;
+  jamais la politique, un malheur, un pari) et donne un lien qui ouvre X avec le texte déjà écrit
+  (`https://x.com/intent/tweet?in_reply_to=…&text=…`, documenté par X) ; lui appuie sur « Répondre ». Comptes foot lus
+  ce jour-là : ActuFoot_ (9,0 M d'abonnés), footmercato (4,7 M), lnstantFoot avec un L minuscule (2,5 M), Footballogue
+  (1,9 M). Une lecture des derniers posts coûte 0,10 à 0,25 $.
 
 ### Décisions du propriétaire et faits acquis : ne pas les redemander
 
