@@ -10,7 +10,7 @@ from bot import filters, french, sources
 from bot import writer as wmod
 from bot.models import NewsItem
 from bot.utils import now_local
-from tests.fr_flow import choix, fiche, flux, lecteur, versions
+from tests.fr_flow import choix, fiche, flux, correcteur, lecteur, versions
 from tests.test_writer import FC_OK, explainer_flow, explainer_resp, items, make_writer, scene  # noqa: F401
 
 NB, NNB, THIN = " ", " ", " "
@@ -237,7 +237,7 @@ def test_video_screens_are_never_fused_into_one_number():
 
 def _video_flow(scripts, **notes) -> dict:
     """La vidéo du compte en français : choix, fiche, script (autant d'essais que donnés), lecteur, relecteur."""
-    return {"pick-": choix(1), "fiche-": fiche(**notes), "explainer": list(scripts), "lecteur-": lecteur(),
+    return {"pick-": choix(1), "fiche-": fiche(**notes), "explainer": list(scripts), "correcteur-": correcteur(), "lecteur-": lecteur(),
             "factcheck": dict(FC_OK)}
 
 
@@ -256,7 +256,8 @@ class TestFrenchVideoFigures:
         w, llm = make_writer(fr, state, _video_flow([script]))
         d = w.draft_explainer(story, [], "")
         assert d is not None, w.redaction.probleme
-        assert llm.labels() == ["pick-explainer", "fiche-explainer", "explainer", "lecteur-explainer", "factcheck"]
+        assert llm.labels() == ["pick-explainer", "fiche-explainer", "explainer", "correcteur-explainer",
+                                "lecteur-explainer", "factcheck"]
 
     def test_a_euro_slip_in_a_video_is_refused(self, fr, state):
         story = [NewsItem(id="1", title="A teen made $250,000 with an AI app", summary="He is 17.",

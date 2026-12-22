@@ -130,7 +130,7 @@ def _frozen_clock(clock):
 def test_the_video_script_gives_the_reviewer_one_pair_of_quotes(settings, state, items, _frozen_clock):  # noqa: F811
     """Le chemin réel : le script de Claude → Writer.draft_explainer → ce que lit le relecteur."""
     from bot import writer as wmod
-    from tests.fr_flow import choix, fiche, lecteur
+    from tests.fr_flow import choix, fiche, correcteur, lecteur
     from tests.test_writer import FC_OK, explainer_resp, make_writer, scene
     settings.post_language = "fr"
     script = explainer_resp(
@@ -141,7 +141,7 @@ def test_the_video_script_gives_the_reviewer_one_pair_of_quotes(settings, state,
         ending="Vous lui parleriez de quoi ?",
         text="Parler à voix haute avec ChatGPT devient gratuit pour tout le monde.")
     w, llm = make_writer(settings, state, {"pick-": choix(1), "fiche-": fiche(), "explainer": script,
-                                           "lecteur-": lecteur(), "factcheck": dict(FC_OK)})
+                                           "correcteur-": correcteur(), "lecteur-": lecteur(), "factcheck": dict(FC_OK)})
     d = w.draft_explainer(items, [], "")
     assert d is not None
     quote = next(sc for sc in d.video_plan["scenes"] if sc["kind"] == "quote")

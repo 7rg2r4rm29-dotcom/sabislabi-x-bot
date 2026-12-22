@@ -1,7 +1,8 @@
 """Réponses de Claude simulées pour l'écriture en français (bot/redaction_fr.py) : le choix, la fiche,
-les versions, le lecteur qui n'a que le texte. Partagé par les tests du compte en français."""
+les versions, le correcteur, le lecteur qui n'a que le texte. Partagé par les tests du compte en français."""
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 
 from bot.models import NewsItem
@@ -36,6 +37,7 @@ def choix(*groupes, raison: str = "ça touche tout le monde") -> dict:
 
 def fiche(sources=(1,), a_raconter: bool = True, **over) -> dict:
     f = {"nouvelle": "L'Europe oblige les banques à rembourser les victimes de faux conseillers.",
+         "le_plus_fort": "Les banques devront rembourser.",
          "presentations": ["Le Parlement européen : il vote les lois de l'Union européenne"],
          "faits": ["Beaucoup de banques refusent aujourd'hui."], "questions": ["Quand ? Les articles ne le disent pas."],
          "pour_les_gens": "Prévenir vite sa banque.", "prudence": "Pas encore appliqué.", "sources": list(sources),
@@ -44,8 +46,26 @@ def fiche(sources=(1,), a_raconter: bool = True, **over) -> dict:
     return f
 
 
-def versions(*textes, sondage=(), raison: str = "tout le monde a une banque") -> dict:
-    return {"versions": list(textes), "sondage": list(sondage), "raison": raison}
+def versions(*textes, question: str = "", sondage=(), raison: str = "tout le monde a une banque") -> dict:
+    return {"versions": list(textes), "question": question, "sondage": list(sondage), "raison": raison}
+
+
+def textes_recus(user: str) -> list[str]:
+    """Les textes montrés au correcteur, dans l'ordre."""
+    return re.findall(r'TEXTE \d+\n"""\n(.*?)\n"""', user, re.S)
+
+
+def correcteur(corrige: dict | None = None, notes: dict | None = None, defaut: str = "« ça vaut » ne se dit pas ainsi"):
+    """Le correcteur : rend chaque texte tel quel avec 10, sauf ceux qui contiennent une clé de `corrige` (note 5, et
+    le texte donné en échange) ou de `notes` (cette note, sans correction)."""
+    def repondre(_label, _system, user, _schema):
+        out = []
+        for i, t in enumerate(textes_recus(user), start=1):
+            neuf = next((v for k, v in (corrige or {}).items() if k in t), None)
+            note = next((v for k, v in (notes or {}).items() if k in t), 5 if neuf else 10)
+            out.append({"n": i, "defauts": [defaut] if note < 9 else [], "note": note, "corrige": neuf or t})
+        return {"textes": out}
+    return repondre
 
 
 def lecteur(*tours, bloque: str = "« le Parlement » : lequel ?", compris: str = "Les banques vont rembourser."):
@@ -66,10 +86,10 @@ def lecteur(*tours, bloque: str = "« le Parlement » : lequel ?", compris: str 
     return repondre
 
 
-def flux(genre: str, *jets, choisi=None, lu=None, faits=None, factcheck=None) -> dict:
+def flux(genre: str, *jets, choisi=None, lu=None, faits=None, factcheck=None, relu=None) -> dict:
     """Toute la chaîne d'un post (`genre` : news, tip, reactive…) : les jets se consomment l'un après l'autre."""
     return {"pick-": choisi or choix(1), "fiche-": faits or fiche(), f"post-{genre}": list(jets),
-            "lecteur-": lu or lecteur(), "factcheck": factcheck if factcheck is not None else dict(FAITS_OK)}
+            "correcteur-": relu or correcteur(), "lecteur-": lu or lecteur(), "factcheck": factcheck if factcheck is not None else dict(FAITS_OK)}
 
 
 FIL_FR = ["Les banques devront rembourser les victimes de faux conseillers. L'Europe vient de le voter. On vous "

@@ -9,7 +9,7 @@ from bot import consignes_fr as C
 from bot import filters
 from bot import prompts_fr as FR
 from bot import writer as wmod
-from tests.fr_flow import FAITS_OK, actu, choix, fiche, fil, lecteur
+from tests.fr_flow import FAITS_OK, actu, choix, fiche, fil, correcteur, lecteur
 from tests.test_writer import items, make_writer, only, thread_flow, thread_resp  # noqa: F401
 
 MY_POST_FR = ("Un lycéen gagne 12 000 dollars par mois avec une appli faite avec ChatGPT, d'après lui.\n"
@@ -112,7 +112,7 @@ class TestLessonThreadFactcheck:
     @pytest.mark.parametrize("genre,lesson", [("method", True), ("howto", True), ("timely", False)])
     def test_the_thread_genre_is_in_the_fact_check_message(self, open_fr, state, genre, lesson):
         w, llm = make_writer(open_fr, state, {"pick-": choix(1), "fiche-": fiche(), "thread-": fil(),
-                                              "lecteur-": lecteur(), "factcheck": FAITS_OK})
+                                              "correcteur-": correcteur(), "lecteur-": lecteur(), "factcheck": FAITS_OK})
         only(w, genre)
         assert w.draft_thread([actu(1)], [], "") is not None
         fc = next(c for c in llm.calls if c["label"] == "factcheck")

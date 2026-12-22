@@ -18,7 +18,7 @@ from bot.config import load_settings
 from bot.models import NewsItem
 from bot.strategy import Strategist
 from bot.utils import iso, line_start, now_local
-from tests.fr_flow import FAITS_OK, actu, choix, fiche, lecteur, video
+from tests.fr_flow import FAITS_OK, actu, choix, fiche, correcteur, lecteur, video
 from tests.test_voice import FakeRun
 from tests.test_writer import flow, items, make_writer, post_resp  # noqa: F401
 
@@ -223,7 +223,7 @@ class TestFrenchWriter:
 
     def test_the_video_plan_is_read_and_said_in_french(self, open_fr, state):
         w, _ = make_writer(open_fr, state, {"pick-": choix(1), "fiche-": fiche(), "explainer": video(),
-                                            "lecteur-": lecteur(), "factcheck": dict(FAITS_OK)})
+                                            "correcteur-": correcteur(), "lecteur-": lecteur(), "factcheck": dict(FAITS_OK)})
         d = w.draft_explainer([actu(1)], [], "")
         assert d is not None and d.video_plan["lang"] == "fr"
         scenes = explainer.scenes_of(d.video_plan)

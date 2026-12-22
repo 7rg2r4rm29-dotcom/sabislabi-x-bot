@@ -116,9 +116,9 @@ HOOK_LEGEND = ("(What the names mean — IT CAN DO WHAT?: line 1 states a new ab
                "SCENE: a scene from the reader's life; SCIENCE FICTION, FOR REAL: \"this sounds like science "
                "fiction\"; SOMEONE DID IT: a real person or account and the number they reached with AI; HOW TO: "
                "one useful thing the reader can do with an AI, said as a result.)")
-# Le compte en français n'a plus d'accroches : trois façons simples de raconter (consignes_fr.POST, 21/12/2026).
-HOOK_LEGEND_FR = ("(What the names mean — JOURNAL: the news told straight, as on the evening news; GENS: it starts from "
-                  "the people the news touches; PROCHE: as you would tell it to a relative.)")
+# Le compte en français n'a plus d'accroches : trois versions de la nouvelle (consignes_fr.POST, 22/12/2026).
+HOOK_LEGEND_FR = ("(What the names mean — ALERTE: the news alone, in one sentence; DÉTAIL: the news, then the detail "
+                  "people will repeat; PRATIQUE: the news, then what it changes for the reader.)")
 
 
 # ---------------------------------------------------------------------------

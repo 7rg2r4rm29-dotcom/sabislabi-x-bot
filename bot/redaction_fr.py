@@ -5,13 +5,16 @@ posts en français directement et pas traduire depuis l'anglais ». Le travail s
 des consignes courtes écrites en français (bot/consignes_fr.py) :
 
 1. `choisir` : une histoire qui parle aux gens en France, sur des titres français d'abord ;
-2. `fiche` : les articles lus une fois, les faits notés en français simple. Le rédacteur n'aura que ça :
-   il n'écrit jamais d'après une phrase anglaise ;
-3. `ecrire` : trois façons de raconter la même nouvelle ;
-4. `lire` : un lecteur qui ne voit QUE les posts dit ce qu'il a compris et ce qui l'a bloqué. En dessous
+2. `fiche` : les articles lus une fois, les faits notés en français de journal. Le rédacteur n'aura que
+   ça : il n'écrit jamais d'après une phrase anglaise ;
+3. `ecrire` : trois versions de la même nouvelle, dans le ton d'un compte d'actualité français ;
+4. `corriger` : un correcteur de journal, qui n'a que les textes, arrête tout ce qui n'est pas du bon
+   français, corrige, puis relit ce qu'il a changé (22/12/2026, le propriétaire devant « On ne sait pas
+   encore si ça vaut en France » : « c'est même pas français ») ;
+5. `lire` : un lecteur qui ne voit QUE les posts dit ce qu'il a compris et ce qui l'a bloqué. En dessous
    de `CLARTE_VOULUE`, on réécrit ; et si ça ne vient pas, on passe à une autre histoire plutôt que de
    publier une devinette ;
-5. le relecteur des faits (Writer._factcheck), articles sous les yeux, comme avant ; il sait aussi ce que
+6. le relecteur des faits (Writer._factcheck), articles sous les yeux, comme avant ; il sait aussi ce que
    le lecteur a compris, pour arrêter un texte exact qui ferait croire autre chose.
 
 Un fil (`fil`) et une vidéo (`video`) suivent le même chemin, avec une fiche plus longue.
@@ -20,6 +23,7 @@ Le compte anglais (bot/writer.py) ne passe jamais par ici.
 """
 from __future__ import annotations
 
+import copy
 import logging
 import re
 from dataclasses import dataclass
@@ -39,6 +43,9 @@ ARTICLES_MAX = 3           # articles lus pour une histoire
 ESSAIS = 3                 # le premier jet, puis deux réécritures guidées
 # Note du lecteur, sur 10. Étalonnée le 21/12/2026 : 6,8 en moyenne pour les 34 posts que le propriétaire
 # ne comprenait pas (24 sous 8), 9,2 pour douze posts clairs écrits à la main (un seul sous 8).
+# Note du correcteur, sur 10. Étalonnée le 22/12/2026 : 5 en moyenne pour les phrases que le propriétaire a
+# refusées ou que je juge bancales, 9,7 pour de vrais posts de comptes d'actualité français.
+FRANCAIS_VOULU = 9         # en dessous, le texte ne part pas : on réécrit, sinon une autre histoire
 CLARTE_VOULUE = 9          # en dessous, on réécrit…
 CLARTE_MIN = 8             # … et si rien n'y arrive, la meilleure version à 8 part ; jamais moins
 ENVIE_VOULUE = 7           # en dessous, on raconte aussi l'histoire suivante et on garde la plus forte
@@ -60,8 +67,8 @@ SEMAINE_MIN = 4            # … jamais avec moins de nouvelles que ça
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
         "novembre", "décembre")
-# Les trois façons de raconter, notées avec chaque post (fmt.hook) : les chiffres diront laquelle plaît.
-FACONS = ("JOURNAL", "GENS", "PROCHE")
+# Les trois versions d'une nouvelle, notées avec chaque post (fmt.hook) : les chiffres diront laquelle plaît.
+FACONS = ("ALERTE", "DÉTAIL", "PRATIQUE")
 GENRES_FIL = {"timely": "une histoire racontée en entier", "future": "un changement qui arrive",
               "howto": "mode d'emploi", "method": "la méthode de quelqu'un", "weekly": "la semaine en revue"}
 
@@ -70,7 +77,9 @@ _AVIS = schema({"n": INT, "compris": STR, "bloque": STR, "en_plus": STR, "clarte
 _AVIS_SCHEMA = schema({"avis": {"type": "array", "items": _AVIS}, "classement": INT_LIST})
 _CHOIX_SCHEMA = schema({"histoires": {"type": "array", "items": schema(
     {"titres": INT_LIST, "a_table": STR, "pourquoi": STR})}, "raison": STR})
-_FICHE_SCHEMA = schema({"nouvelle": STR, "presentations": STR_LIST, "faits": STR_LIST, "questions": STR_LIST,
+_CORRECTIONS_SCHEMA = schema({"textes": {"type": "array", "items": schema(
+    {"n": INT, "defauts": STR_LIST, "note": INT, "corrige": STR})}})
+_FICHE_SCHEMA = schema({"nouvelle": STR, "le_plus_fort": STR, "presentations": STR_LIST, "faits": STR_LIST, "questions": STR_LIST,
                         "pour_les_gens": STR, "prudence": STR, "sources": INT_LIST, "a_raconter": BOOL,
                         "pourquoi": STR})
 
@@ -93,11 +102,20 @@ class Avis:
 
 
 @dataclass
+class Correction:
+    """Un texte relu par le correcteur : sa note, ce qui n'allait pas, et le texte prêt à publier."""
+    texte: str
+    note: int = 0
+    defauts: tuple[str, ...] = ()
+
+
+@dataclass
 class Essai:
     texte: str
     facon: str = ""
     probleme: str | None = None        # refus des contrôles du code
     avis: Avis | None = None
+    sondage: list[str] | None = None   # les réponses à voter, quand le texte finit par une question
 
     @property
     def force(self) -> float:
@@ -134,6 +152,16 @@ def _sensible(texte: str) -> bool:
     quand ils sont ouverts)."""
     texte = _VICTIME_ARNAQUE_RE.sub("", texte)
     return bool(off_limits_term(texte, strict=True) or blocked_topic(texte, strict=True))
+
+
+_DERNIERE_QUESTION_RE = re.compile(r"\s+[^\s.!?…»][^.!?…»]*\?\s*$")
+
+
+def _sans_question(texte: str) -> str:
+    """Le post donne la nouvelle ; une question collée à la fin par habitude est retirée. Celle d'un sondage arrive à
+    part (`_essayer`)."""
+    court = _DERNIERE_QUESTION_RE.sub("", texte.rstrip())
+    return court.rstrip() if len(court) >= 60 and re.search(r"[.!?…»]$", court.rstrip()) else texte
 
 
 def compte_juste(posts: list[str]) -> list[str]:
@@ -210,6 +238,7 @@ _RETOURS = (
     (r"^vérification factuelle : (.*)", "des faits que les articles ne disent pas : {0}. Enlève-les, ou dis "
                                         "seulement ce que dit la fiche"),
     (r"^pas clair : (.*)", "{0}"),
+    (r"^mal écrit : (.*)", "le correcteur l'a refusé : {0}"),
     (r"^ne tient pas à l'écran \((.*)\)", "un texte est trop long pour l'écran ({0}) : raccourcis-le"),
     (r"^(\d+) scène\(s\) : il en faut (.*)", "il y a {0} écran(s), il en faut {1}"),
     (r"^(\d+) posts : il en faut (.*)", "il y a {0} posts, il en faut {1}"),
@@ -220,8 +249,8 @@ def retour_fr(probleme: str) -> str:
     from .writer import PROBLEM_SEP
     if PROBLEM_SEP in (probleme or ""):
         return " Et aussi : ".join(retour_fr(p) for p in probleme.split(PROBLEM_SEP) if p.strip())
-    ou = re.match(r"^((?:post \d+|le premier post|le fil|le post|la vidéo|post|titre|fin|scène \d+(?:, [^:]{2,40})?) : )(.*)$",
-                  probleme or "", re.S)
+    ou = re.match(r"^((?:post \d+|le premier post|le fil|le post(?: qui porte la vidéo)?|la vidéo|post|titre|le titre|fin|"
+                  r"le dernier écran|(?:scène|écran) \d+(?:, [^:]{2,40})?) : )(.*)$", probleme or "", re.S)
     if ou:
         return ou.group(1) + retour_fr(ou.group(2))
     for motif, texte in _RETOURS:
@@ -240,7 +269,8 @@ class RedactionFR:
         self.probleme = ""       # pourquoi rien n'est sorti ("" : Claude n'a pas répondu, on peut réessayer)
         self.envie = 0           # l'envie de lire du dernier texte accepté
         self._raison = ""        # pourquoi les gens liront le dernier texte écrit, selon le rédacteur
-        self._sondage: list[str] = []
+        self._question = ""      # la question d'un sondage, proposée par le rédacteur avec ses versions…
+        self._sondage: list[str] = []                    # … et les réponses à voter
 
     # ------------------------------------------------------------------
     # Consignes
@@ -430,6 +460,7 @@ class RedactionFR:
         def liste(titre: str, lignes: list[str]) -> str:
             return f"{titre}\n" + "\n".join(f"- {x}" for x in lignes) if lignes else ""
         blocs = [f"LA NOUVELLE\n{_txt(f, 'nouvelle')}",
+                 f"CE QUE LES GENS RÉPÉTERONT\n{_txt(f, 'le_plus_fort')}" if _txt(f, "le_plus_fort") else "",
                  liste("QUI EST QUI, CE QUE C'EST", _lignes(f, "presentations")),
                  liste("LES FAITS", _lignes(f, "faits")),
                  liste("CE QUE LES GENS DEMANDERAIENT", _lignes(f, "questions")),
@@ -438,7 +469,63 @@ class RedactionFR:
         return "\n\n".join(b for b in blocs if b)
 
     # ------------------------------------------------------------------
-    # 4. Le lecteur
+    # 4. Le correcteur
+    # ------------------------------------------------------------------
+    def corriger(self, genre: str, textes: list[str], quoi: str = "") -> list[Correction] | None:
+        """Chaque texte relu par un correcteur de journal : (texte corrigé, note du texte reçu, défauts). None si
+        Claude n'a pas répondu. Demande du propriétaire, 22/12/2026 : « on ne sait pas encore si ça vaut en
+        France, ça veut dire quoi ? c'est même pas français » ; le lecteur test, lui, avait mis 9 sur 10."""
+        corps = "\n\n".join(f"TEXTE {i}\n\"\"\"\n{t}\n\"\"\"" for i, t in enumerate(textes, start=1))
+        intro = f"{quoi}\n\n" if quoi else ""
+        user = f"{intro}{corps}\n\nRelis et corrige."
+        for _ in (1, 2):
+            obj = self.w._ask(f"correcteur-{genre}", self._consigne(C.CORRECTEUR), user, _CORRECTIONS_SCHEMA,
+                              effort="medium")
+            if obj is None:
+                return None
+            rang = self._numerotes(obj.get("textes"), len(textes))
+            if rang is not None:
+                return [Correction(str(c.get("corrige") or "").strip() or t, _note(c.get("note")), tuple(_lignes(c, "defauts")))
+                        for t, c in zip(textes, rang, strict=True)]
+            log.warning("Correcteur [%s] : corrections mal numérotées pour %d texte(s), on redemande", genre, len(textes))
+        return [Correction(t) for t in textes]           # pas d'avis sûr : note 0, aucun de ces textes ne part
+
+    def relire(self, genre: str, textes: list[str], quoi: str = "") -> list[Correction] | None:
+        """Les textes tels qu'ils peuvent partir. Ce que le correcteur a changé lui est montré une deuxième fois,
+        sans lui dire que ça vient de lui : la note est celle du texte rendu. None si Claude n'a pas répondu."""
+        relus = self.corriger(genre, textes, quoi)
+        if relus is None:
+            return None
+        changes = [i for i, (t, c) in enumerate(zip(textes, relus, strict=True)) if c.texte.split() != t.split()]
+        if changes:
+            encore = self.corriger(genre, [relus[i].texte for i in changes], quoi)
+            if encore is None:
+                return None
+            for i, c in zip(changes, encore, strict=True):
+                relus[i] = Correction(relus[i].texte, c.note, c.defauts)
+        return relus
+
+    @staticmethod
+    def _mal_ecrit(c: Correction) -> str | None:
+        """Pourquoi ce texte ne part pas, d'après le correcteur. None quand il est bon."""
+        if c.note >= FRANCAIS_VOULU:
+            return None
+        return "mal écrit : " + (" ; ".join(c.defauts)[:600] or "ce n'est pas du bon français")
+
+    @staticmethod
+    def _numerotes(brut, n: int) -> list[dict] | None:
+        """Une réponse par texte, dans l'ordre des textes. None si les numéros ne sont pas exactement 1 à `n`, une
+        fois chacun : on ne saurait pas de quel texte parle « 10 sur 10 »."""
+        avis = [a for a in (brut if isinstance(brut, list) else []) if isinstance(a, dict)]
+        if n == 1 and len(avis) == 1:
+            return avis                                  # un seul texte, un seul avis : pas de doute possible
+        nums = [a.get("n") for a in avis]
+        if any(isinstance(x, bool) or not isinstance(x, int) for x in nums) or sorted(nums) != list(range(1, n + 1)):
+            return None
+        return sorted(avis, key=lambda a: a["n"])
+
+    # ------------------------------------------------------------------
+    # 5. Le lecteur
     # ------------------------------------------------------------------
     def lire(self, genre: str, textes: list[str], quoi: str = "versions du même post") -> list[Avis] | None:
         """L'avis d'un lecteur ordinaire, qui n'a que les textes. None si Claude n'a pas répondu."""
@@ -461,14 +548,9 @@ class RedactionFR:
         """Un avis par texte, dans l'ordre des textes. None si les numéros ne sont pas exactement 1 à `n`, une
         fois chacun : on ne saurait pas de quel texte parle « 10 sur 10 », et c'est la version obscure qui
         partait (revue du 22/12/2026)."""
-        avis = [a for a in (brut if isinstance(brut, list) else []) if isinstance(a, dict)]
-        if n == 1 and len(avis) == 1:
-            ranges = avis                                # un seul texte, un seul avis : pas de doute possible
-        else:
-            nums = [a.get("n") for a in avis]
-            if any(isinstance(x, bool) or not isinstance(x, int) for x in nums) or sorted(nums) != list(range(1, n + 1)):
-                return None
-            ranges = sorted(avis, key=lambda a: a["n"])
+        ranges = RedactionFR._numerotes(brut, n)
+        if ranges is None:
+            return None
         return [Avis(_note(a.get("clarte")), _note(a.get("envie")), _txt(a, "compris"), _txt(a, "bloque"),
                      _txt(a, "pourquoi")) for a in ranges]
 
@@ -479,17 +561,14 @@ class RedactionFR:
         return any(t.strip().endswith("?") for t in self.w.recent_all()[-2:] if isinstance(t, str))
 
     def _sondage_permis(self, kind: str) -> bool:
-        """Un sondage de temps en temps, jamais pour un post « à chaud » ni juste après une question."""
+        """Un sondage de temps en temps, jamais pour un post « à chaud » ni juste après un autre."""
         return kind != "reactive" and not self._question_recente() and self.w.polls_left(SONDAGES_SEMAINE) > 0
 
     def _derniere_ligne(self, kind: str) -> str:
-        """Ce que le post a le droit de faire à la fin : une question seulement si les deux derniers posts
-        n'en ont pas posé, un sondage de temps en temps (voter, c'est la réponse la plus facile)."""
-        if self._question_recente():
-            return "Pas de question à la fin cette fois : le compte vient d'en poser une. sondage reste vide.\n\n"
-        if not self._sondage_permis(kind):
-            return "Pas de sondage cette fois : sondage reste vide.\n\n"
-        return C.SONDAGE + "\n\n"
+        """Un sondage de temps en temps (voter, c'est la réponse la plus facile) ; sinon, pas de question. Le
+        22/12/2026, « Bonne ou mauvaise idée ? » finissait presque tous les essais, même sur un robot d'usine."""
+        return (C.SONDAGE if self._sondage_permis(kind) else
+                "Pas de sondage cette fois : question et sondage restent vides.") + "\n\n"
 
     def _sondage_sur(self, kind: str, texte: str, reponses: list[str]) -> list[str] | None:
         """Les réponses à voter, ou None : au moindre doute, le post part sans sondage. Personne ne relit ces
@@ -523,13 +602,39 @@ class RedactionFR:
         user = (f"LA FICHE\n\n{self.fiche_texte(fiche)}\n\nNous sommes le {date_fr()}.\n\n"
                 f"{self._derniere_ligne(kind)}{self._deja_pris()}{retour}Écris le post.")
         obj = self.w._ask(f"post-{kind}", self._consigne(C.POST), user,
-                          schema({"versions": STR_LIST, "sondage": STR_LIST, "raison": STR}),
+                          schema({"versions": STR_LIST, "question": STR, "sondage": STR_LIST, "raison": STR}),
                           effort=self.w._post_effort(kind))
         if obj is None:
             return None
-        self._raison, self._sondage = _txt(obj, "raison")[:200], _lignes(obj, "sondage")
+        self._raison, self._question, self._sondage = _txt(obj, "raison")[:200], _txt(obj, "question"), _lignes(obj, "sondage")
         brut = obj.get("versions")
-        return [v for v in (brut if isinstance(brut, list) else []) if isinstance(v, str) and v.strip()][:3]
+        return [_sans_question(v) for v in (brut if isinstance(brut, list) else [])
+                if isinstance(v, str) and v.strip()][:3]
+
+    def _essayer(self, kind: str, versions: list[str], cites: list[NewsItem], recents: list[str]) -> list[Essai] | None:
+        """Les versions passées par le correcteur, puis par les contrôles du code. La question d'un sondage n'est
+        ajoutée que si tout la permet ; sinon le post part sans elle. None si Claude n'a pas répondu."""
+        if not versions:
+            return []
+        question = self._question if self._sondage_permis(kind) and self._question.endswith("?") else ""
+        quoi = f"Voici {len(versions)} versions du même post." if len(versions) > 1 else ""
+        if question:
+            quoi += f" Le texte {len(versions) + 1} est la question posée aux lecteurs sous le post."
+        relus = self.relire(kind, versions + ([question] if question else []), quoi.strip())
+        if relus is None:
+            return None
+        bonne_question = question and self._mal_ecrit(relus[-1]) is None
+        essais = []
+        for i, c in enumerate(relus[:len(versions)]):
+            e = self._controle(c.texte, cites, recents)
+            e.probleme = e.probleme or self._mal_ecrit(c)
+            if e.probleme is None and bonne_question:
+                avec = self._controle(f"{e.texte}\n\n{relus[-1].texte}", cites, recents)
+                avec.sondage = self._sondage_sur(kind, avec.texte, self._sondage) if avec.probleme is None else None
+                e = avec if avec.sondage else e
+            e.facon = FACONS[i] if i < len(FACONS) else ""
+            essais.append(e)
+        return essais
 
     def _controle(self, texte: str, cites: list[NewsItem], recents: list[str]) -> Essai:
         """Le texte passé par les contrôles du code (longueur, interdits, chiffres, redites)."""
@@ -553,8 +658,8 @@ class RedactionFR:
                 + "\n\n")
 
     def raconter(self, kind: str, h: Histoire, essais_max: int = ESSAIS, envie_min: int = ENVIE_MIN) -> Draft | None:
-        """Le post d'une histoire : fiche, versions, lecteur, relecteur des faits. None si rien n'est à la
-        fois clair, juste et permis (`self.probleme` dit pourquoi ; "" si Claude n'a pas répondu)."""
+        """Le post d'une histoire : fiche, versions, correcteur, lecteur, relecteur des faits. None si rien n'est
+        à la fois bien écrit, clair, juste et permis (`self.probleme` dit pourquoi ; "" si Claude n'a pas répondu)."""
         from .writer import PROBLEM_SEP
         prep = self._preparer(kind, h)
         if prep is None:
@@ -568,10 +673,10 @@ class RedactionFR:
             if versions is None:
                 self.probleme = ""
                 return None
-            sondage = self._sondage
-            essais = [self._controle(v, cites, recents) for v in versions]
-            for i, e in enumerate(essais):
-                e.facon = FACONS[i] if i < len(FACONS) else ""
+            essais = self._essayer(kind, versions, cites, recents)
+            if essais is None:
+                self.probleme = ""
+                return None
             bons = [e for e in essais if e.probleme is None]
             avis = self.lire(kind, [e.texte for e in bons]) if bons else []
             if avis is None:
@@ -582,14 +687,14 @@ class RedactionFR:
                 if a.clarte < CLARTE_VOULUE:
                     e.probleme = self._pas_clair(a)
                     if a.clarte >= CLARTE_MIN:
-                        secours.append((e, essai, sondage))
+                        secours.append((e, essai))
             # Une histoire claire qui ne donne envie à personne : la réécrire n'y changera rien.
             if bons and max(e.avis.envie for e in bons) < envie_min and any(e.probleme is None for e in bons):
                 e = max(bons, key=lambda e: e.force)
                 self.probleme = f"claire, mais sans intérêt pour le lecteur test ({e.avis.envie}/10 : {e.avis.pourquoi[:100]})"
                 log.info("Post %s : histoire %s | %s", kind, self.probleme, titre)
                 return None
-            clairs = [(e, essai, sondage) for e in bons if e.probleme is None]
+            clairs = [(e, essai) for e in bons if e.probleme is None]
             draft = self._premier_juste(kind, clairs, cites, envie_min)
             if draft is not None or not self.probleme:
                 return draft
@@ -608,12 +713,12 @@ class RedactionFR:
                     self.probleme.split(PROBLEM_SEP)[0][:160], titre)
         return None
 
-    def _premier_juste(self, kind: str, versions: list[tuple[Essai, int, list[str]]], cites: list[NewsItem],
+    def _premier_juste(self, kind: str, versions: list[tuple[Essai, int]], cites: list[NewsItem],
                        envie_min: int) -> Draft | None:
-        """Parmi des versions claires, (version, essai, sondage), la plus forte dont les faits sont justes.
-        None sinon ; `self.probleme` vide si la relecture des faits n'a pas pu se faire."""
+        """Parmi des versions claires, (version, essai), la plus forte dont les faits sont justes. None sinon ;
+        `self.probleme` vide si la relecture des faits n'a pas pu se faire."""
         self.probleme = "aucune version claire et juste"
-        for e, essai, sondage in sorted(versions, key=lambda v: v[0].force, reverse=True):
+        for e, essai in sorted(versions, key=lambda v: v[0].force, reverse=True):
             if e.avis.envie < envie_min:
                 continue
             ok, souci = self.w._factcheck([e.texte], cites, [], compris=e.avis.compris)
@@ -622,7 +727,7 @@ class RedactionFR:
                 self.probleme = ""
                 return None
             if ok:
-                return self._draft(kind, e, cites, essai, sondage)
+                return self._draft(kind, e, cites, essai)
             e.probleme = souci
         return None
 
@@ -637,9 +742,8 @@ class RedactionFR:
         cible = self.w._photo_target("", cites, cites)
         return Visual("photo", cible) if cible else None
 
-    def _draft(self, kind: str, e: Essai, cites: list[NewsItem], essai: int, sondage: list[str]) -> Draft:
-        self.envie = e.avis.envie
-        choix = self._sondage_sur(kind, e.texte, sondage)
+    def _draft(self, kind: str, e: Essai, cites: list[NewsItem], essai: int) -> Draft:
+        self.envie, choix = e.avis.envie, e.sondage
         photo = None if choix else self._photo(cites)              # X n'accepte pas les deux
         log.info("Post %s rédigé (essai %d, façon %s) : clarté %d/10, envie %d/10 (%s) | %r | compris : %s | "
                  "sources=%d | photo=%s | sondage=%s", kind, essai, e.facon or "-", e.avis.clarte, e.avis.envie,
@@ -776,7 +880,14 @@ class RedactionFR:
                               effort=self.w.settings.llm_effort_thread)
             if obj is None:
                 return None
-            posts, probleme = self._controle_fil(obj.get("posts"), cites)
+            brut = [str(t) for t in (obj.get("posts") if isinstance(obj.get("posts"), list) else []) if str(t or "").strip()]
+            relus = self.relire(label, brut, "Voici les posts d'un même fil, dans l'ordre où on les lit.") if brut else []
+            if relus is None:
+                return None
+            posts, probleme = self._controle_fil([c.texte for c in relus], cites)
+            faux = next(((n, m) for n, c in enumerate(relus, start=1) if (m := self._mal_ecrit(c))), None)
+            if probleme is None and faux:
+                probleme = f"post {faux[0]} : {faux[1]}"
             return posts, probleme, {"posts": posts, "raison": _txt(obj, "raison")[:200]}
 
         bon = self._essais(
@@ -889,6 +1000,36 @@ class RedactionFR:
         self._bilan(soucis)
         return None
 
+    def _relire_video(self, obj: dict) -> tuple[dict | None, str | None]:
+        """Le script relu par le correcteur, champ par champ : (script corrigé, ce qui reste mal écrit). Les mots
+        exacts d'une citation ne se corrigent pas. (None, None) si Claude n'a pas répondu."""
+        o = copy.deepcopy(obj)
+        places: list[tuple[dict | list, str | int, str]] = [(o, "title", "le titre")]
+        for n, sc in enumerate((s for s in (o.get("scenes") or []) if isinstance(s, dict)), start=1):
+            if str(sc.get("kind") or "").strip().lower() == "quote":
+                continue
+            petit = "" if str(sc.get("kind") or "").strip().lower() == "fact" else ", petit titre"
+            places.append((sc, "text", f"écran {n}{petit}"))
+            items = sc.get("items") if isinstance(sc.get("items"), list) else []
+            places += [(items, i, f"écran {n}, étape {i + 1}") for i in range(len(items))]
+            places += [(sc, k, f"écran {n}, {nom}") for k, nom in (("left", "à gauche"), ("right", "à droite"))]
+        places += [(o, "ending", "le dernier écran"), (o, "text", "le post qui porte la vidéo")]
+        places = [p for p in places if isinstance(p[0][p[1]] if isinstance(p[0], list) else p[0].get(p[1]), str)
+                  and p[0][p[1]].strip()]
+        if not places:
+            return o, None
+        quoi = ("Voici les textes d'une petite vidéo, dans l'ordre, puis le post qui la porte. Sur un écran, un titre ou "
+                "une étape est court exprès : ce n'est pas un défaut.\n"
+                + "\n".join(f"TEXTE {i} : {nom}" for i, (_o, _k, nom) in enumerate(places, start=1)))
+        relus = self.relire("explainer", [boite[cle] for boite, cle, _nom in places], quoi)
+        if relus is None:
+            return None, None
+        mal = None
+        for (boite, cle, nom), c in zip(places, relus, strict=True):
+            boite[cle] = c.texte
+            mal = mal or (f"{nom} : {m}" if (m := self._mal_ecrit(c)) else None)
+        return o, mal
+
     def _ecrire_video(self, fiche: dict, cites: list[NewsItem]) -> Draft | None:
         from .writer import _EXPLAINER_SCENE, _item_text
         sch = schema({"title": STR, "scenes": {"type": "array", "items": _EXPLAINER_SCENE}, "ending": STR, "text": STR,
@@ -899,12 +1040,15 @@ class RedactionFR:
             obj = self.w._ask("explainer", self._consigne(C.VIDEO), user, sch, effort=self.w._post_effort("explainer"))
             if obj is None:
                 return None
+            obj, mal = self._relire_video(obj)
+            if obj is None:
+                return None
             # Les contrôles de chaque écran sont ceux d'avant (longueur, interdits, mise en page réelle).
             plan, cand, probleme = self.w._parse_explainer(
                 {**obj, "source_ids": list(range(1, len(cites) + 1)), "reason": _txt(obj, "raison")}, cites,
                 [_item_text(i) for i in cites], post_max=VIDEO_POST_MAX)
             corps = {"post": cand.texts[0], "ecrans": self.w._screen_texts(plan), "obj": obj}
-            return corps, probleme, {"plan": plan, "texts": cand.texts, "raison": _txt(obj, "raison")[:200]}
+            return corps, probleme or mal, {"plan": plan, "texts": cand.texts, "raison": _txt(obj, "raison")[:200]}
 
         def brouillon(c: dict) -> str:
             """Le script refusé, tel que le rédacteur l'avait écrit (le contrôle s'arrête parfois en route)."""

@@ -43,7 +43,7 @@ def test_helping_machines_keep_the_usual_voice_but_never_a_joke_or_a_cure():
 
 def test_a_misfortune_is_told_soberly():
     assert "Pas d'humour, pas de mot fort, pas de question à la fin" in C.INTERDITS_OUVERTS
-    assert "Jamais après un malheur" in C.POST and "ce n'est ni un malheur, ni de la politique, ni de la religion" in C.SONDAGE
+    assert "Jamais de question à la fin" in C.POST and "ce n'est ni un malheur, ni de la politique, ni de la religion" in C.SONDAGE
 
 
 def test_closed_and_english_prompts_do_not_change_for_p1():

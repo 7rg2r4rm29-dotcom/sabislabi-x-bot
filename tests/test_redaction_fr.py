@@ -1,7 +1,8 @@
 """L'écriture directe en français (21/12/2026 ; le propriétaire : « on ne comprend rien aux posts, on dirait
 des devinettes, il faut faire les posts en français directement et pas traduire depuis l'anglais »).
 Ce qui est verrouillé ici : des consignes en français ; un rédacteur qui n'a que la fiche, jamais l'article
-anglais ; un lecteur qui n'a que le post ; rien de flou, de faux ou d'interdit ne part. Aucun appel réseau."""
+anglais ; un correcteur qui arrête ce qui n'est pas du bon français (22/12/2026 : « c'est même pas français ») ;
+un lecteur qui n'a que le post ; rien de flou, de faux ou d'interdit ne part. Aucun appel réseau."""
 from __future__ import annotations
 
 import re
@@ -15,8 +16,8 @@ from bot import redaction_fr as R
 from bot import writer as wmod
 from bot.models import NewsItem
 from bot.utils import iso, now_local
-from tests.fr_flow import (FAITS_OK, FIL_FR, POST_FR, POST_FR_2, POST_FR_3, actu, choix, fiche, fil, flux, lecteur,
-                           versions, video)
+from tests.fr_flow import (FAITS_OK, FIL_FR, POST_FR, POST_FR_2, POST_FR_3, actu, choix, correcteur, fiche, fil, flux,
+                           lecteur, textes_recus, versions, video)
 from tests.test_writer import FC_OK, fc_fail, make_writer, scene
 
 NB = french.NBSP
@@ -43,7 +44,8 @@ def propre(texte: str) -> str:
 # 1. Les consignes : en français, courtes, complètes
 # ---------------------------------------------------------------------------
 ECRIRE = {"CHOIX": C.CHOIX, "POST": C.POST, "FIL": C.FIL, "VIDEO": C.VIDEO}
-TOUTES = {**ECRIRE, "FICHE": C.FICHE, "LECTEUR": C.LECTEUR, "SONDAGE": C.SONDAGE, **C.BESOINS, **C.GENRES}
+TOUTES = {**ECRIRE, "FICHE": C.FICHE, "CORRECTEUR": C.CORRECTEUR, "LECTEUR": C.LECTEUR, "SONDAGE": C.SONDAGE,
+          **C.BESOINS, **C.GENRES}
 ANGLAIS = re.compile(r"\b(?:the|and|with|your|you|story|stories|reader|never|always|must|should|write|every|when|this|"
                      r"that|from|about|only|keep|line|words?|tweets?|hook|headline)\b", re.I)
 
@@ -80,21 +82,27 @@ def test_whoever_writes_gets_the_clear_french_and_the_money_rules(nom):
     texte = ECRIRE[nom]
     for bloc in (C.QUI_LIT, C.ECRITURE, C.FAITS, C.ARGENT):
         assert bloc in texte
-    for regle in ("Commencer par un mystère", "Finir par une formule", "Des phrases entières", "jamais le nom du journal",
-                  "Mettre un lien, un nom de site, un hashtag, une @mention", "On ne dit jamais au lecteur qu'il gagnera"):
+    for regle in ("la nouvelle, tout de suite, dans un français de journaliste", "Ni langage parlé, ni ton de professeur",
+                  "de devinette, de sous-entendu", "jamais le nom du journal", "de lien, de nom de site, de hashtag",
+                  "Jamais une phrase de plus pour dire ce qu'on ne sait pas", "On ne dit jamais au lecteur qu'il gagnera"):
         assert regle in texte, regle
 
 
-def _exemples(marque: str) -> list[str]:
-    return [m.group(1).strip() for m in re.finditer(rf"^{marque} : « (.*?) »$", C.EXEMPLES, re.S | re.M)]
+def _modeles(texte: str, debut: str) -> list[str]:
+    """Les textes donnés en modèle, un par paragraphe entre « »."""
+    return [m.group(1) for m in re.finditer(r"^« (.*) »$", texte[texte.index(debut):], re.M)]
 
 
-def test_the_examples_to_follow_pass_our_own_checks(fr):
-    bons, mauvais = _exemples("OUI"), _exemples("NON")
-    assert len(bons) == len(mauvais) == 4
-    for texte in bons:
+def test_the_models_to_follow_pass_our_own_checks(fr):
+    """Le rédacteur imite ses modèles : ceux du 21/12 étaient lourds, les posts aussi."""
+    posts, fil_modele = _modeles(C.POST, "DES POSTS COMME IL FAUT"), _modeles(C.FIL, "UN FIL COMME IL FAUT")
+    assert len(posts) == 10 and len(fil_modele) == 4
+    parle = re.compile(r"\b(?:du coup|par contre|ça|se faire avoir|en entier|on ne sait pas|environ)\b", re.I)
+    for texte in posts + fil_modele:
         assert filters.publish_problem(propre(texte), max_len=R.POST_MAX_FR, plain=True, french_text=True) is None, texte
-        assert not texte.endswith("?") and "→" not in texte
+        assert not texte.endswith("?") and "→" not in texte and not parle.search(texte), texte
+    assert all(len(t) <= 240 for t in posts)
+    assert R.compte_juste(fil_modele) == fil_modele                              # « On vous explique en 3 posts. »
 
 
 # ---------------------------------------------------------------------------
@@ -106,13 +114,15 @@ def test_a_post_from_the_story_to_the_check(fr, state):
                                          lu=lecteur([(9, 6), (10, 8), (9, 7)])))
     d = w.draft_post("news", articles, [], "")
     assert d is not None and d.texts == [propre(POST_FR_2)]                    # la plus claire et la plus lue
-    assert d.hook == "GENS" and d.sources == articles and d.visual.target == articles[0].url
+    assert d.hook == "DÉTAIL" and d.sources == articles and d.visual.target == articles[0].url
     assert "clarté 10/10" in d.reason and "envie 8/10" in d.reason
-    assert llm.labels() == ["pick-news", "fiche-news", "post-news", "lecteur-news", "factcheck"]
-    choisir, faits, ecrire, lire, verifier = llm.calls
+    assert llm.labels() == ["pick-news", "fiche-news", "post-news", "correcteur-news", "lecteur-news", "factcheck"]
+    choisir, faits, ecrire, relire, lire, verifier = llm.calls
     assert choisir["system"].startswith("Tu es rédacteur en chef") and "L'HISTOIRE DU JOUR" in choisir["user"]
     assert "Le Parlement européen a voté la règle ce mercredi" in faits["user"]
-    # Le rédacteur n'a que la fiche ; le lecteur n'a que les posts.
+    # Le rédacteur n'a que la fiche ; le correcteur et le lecteur n'ont que les posts.
+    assert textes_recus(relire["user"]) == [POST_FR, POST_FR_2, POST_FR_3] and "FICHE" not in relire["user"]
+    assert articles[0].title not in relire["user"]
     assert "LA FICHE" in ecrire["user"] and articles[0].title not in ecrire["user"]
     assert "ce mercredi" not in ecrire["user"]
     assert propre(POST_FR) in lire["user"] and articles[0].title not in lire["user"] and "FICHE" not in lire["user"]
@@ -162,6 +172,73 @@ def test_what_our_readers_watched_helps_to_choose_never_to_write(fr, state):
 
 
 # ---------------------------------------------------------------------------
+# 2 bis. Rien de mal écrit ne part
+# ---------------------------------------------------------------------------
+BANCAL = ("Les banques devront rembourser les victimes de faux conseillers. On ne sait pas encore si ça vaut en France.")
+
+
+def test_the_proofreader_corrects_and_checks_his_own_correction(fr, state):
+    """La phrase que le propriétaire a montrée le 22/12/2026 : « ça veut dire quoi ? c'est même pas français »."""
+    w, llm = make_writer(fr, state, flux("news", versions(BANCAL), relu=correcteur({"si ça vaut": NOUVELLE})))
+    d = w.draft_post("news", [actu(1)], [], "")
+    assert d.texts == [propre(NOUVELLE)]
+    relectures = [c for c in llm.calls if c["label"] == "correcteur-news"]
+    assert [textes_recus(c["user"]) for c in relectures] == [[BANCAL], [NOUVELLE]]       # il relit ce qu'il a changé
+    assert "« On ne sait pas encore si ça vaut en France. »" in relectures[0]["system"]
+    for c in llm.calls[-2:]:                                                     # le lecteur et le relecteur des faits
+        assert "si ça vaut" not in c["user"]
+
+
+@pytest.mark.parametrize("note", [0, 6, 8])
+def test_badly_written_french_never_goes_out(fr, state, note):
+    """Sous 9 sur 10 au correcteur, rien ne part : le texte est réécrit avec ses remarques, trois fois au plus."""
+    w, llm = make_writer(fr, state, flux("news", *[versions(BANCAL)] * 9, relu=correcteur(notes={"si ça vaut": note})))
+    assert w.draft_post("news", [actu(1)], [], "") is None
+    ecrits = [c["user"] for c in llm.calls if c["label"] == "post-news"]
+    assert len(ecrits) == R.ESSAIS and "le correcteur l'a refusé : « ça vaut » ne se dit pas ainsi" in ecrits[1]
+    assert "lecteur-news" not in llm.labels() and "factcheck" not in llm.labels()
+    assert w.redaction.probleme.startswith("mal écrit")
+
+
+def test_a_correction_that_is_still_clumsy_is_refused(fr, state):
+    w, _ = make_writer(fr, state, flux("news", *[versions(BANCAL)] * 3, relu=correcteur(
+        {"si ça vaut": "Les banques devront rembourser, mais pas avant fin 2028 environ."}, {"2028 environ": 5})))
+    assert w.draft_post("news", [actu(1)], [], "") is None
+
+
+def test_the_good_version_goes_out_when_another_is_badly_written(fr, state):
+    w, llm = make_writer(fr, state, flux("news", versions(BANCAL, POST_FR_2), relu=correcteur(notes={"si ça vaut": 6})))
+    assert w.draft_post("news", [actu(1)], [], "").texts == [propre(POST_FR_2)]
+    assert llm.labels().count("post-news") == 1
+
+
+@pytest.mark.parametrize("faux, dit", [
+    ("Les banques devront rembourser 4 000 € à chaque victime d'un faux conseiller.", "n'est pas dans les articles"),
+    ("Selon Franceinfo, les banques devront rembourser les victimes de faux conseillers.", "le nom d'un média"),
+])
+def test_what_the_proofreader_adds_goes_through_the_same_checks(fr, state, faux, dit):
+    w, llm = make_writer(fr, state, flux("news", *[versions(BANCAL)] * 3, relu=correcteur({"si ça vaut": faux})))
+    assert w.draft_post("news", [actu(1)], [], "") is None
+    assert dit in [c for c in llm.calls if c["label"] == "post-news"][1]["user"]
+
+
+@pytest.mark.parametrize("nums", [(0, 1), (1, 1), (None, 2), (1,), (1, 2, 3)])
+def test_badly_numbered_corrections_are_never_guessed(fr, state, nums):
+    faux = {"textes": [{"n": n, "defauts": [], "note": 10, "corrige": f"Un texte rendu {i}."} for i, n in enumerate(nums)]}
+    w, llm = make_writer(fr, state, flux("news", *[versions(BANCAL, POST_FR_2)] * 3, relu=lambda *a: faux))
+    assert w.draft_post("news", [actu(1)], [], "") is None
+    assert llm.labels().count("correcteur-news") == 2 * llm.labels().count("post-news")
+
+
+def test_the_proofreader_stops_what_the_owner_saw_and_leaves_newspaper_style():
+    for refuse in ("On ne sait pas encore si ça vaut en France", "Mais pas avant fin 2028 environ",
+                   "Les députés européens ont voté : si un escroc", "ces petites pièces qui font marcher les ordinateurs"):
+        assert refuse in C.CORRECTEUR
+    assert "CE QUI PASSE, et que tu laisses tel quel" in C.CORRECTEUR and "n'invente pas de défaut" in C.CORRECTEUR
+    assert "changeant le moins de mots possible" in C.CORRECTEUR
+
+
+# ---------------------------------------------------------------------------
 # 3. Rien de flou ne part
 # ---------------------------------------------------------------------------
 def test_an_unclear_post_is_rewritten_with_what_stopped_the_reader(fr, state):
@@ -169,7 +246,7 @@ def test_an_unclear_post_is_rewritten_with_what_stopped_the_reader(fr, state):
                                          lu=lecteur((6, 7), (9, 7), bloque="« faux conseiller » : de quoi ?")))
     d = w.draft_post("news", [actu(1)], [], "")
     assert d is not None and d.texts == [propre(POST_FR_2)]
-    reprise = llm.calls[4]
+    reprise = llm.calls[5]
     assert reprise["label"] == "post-news" and "TON JET PRÉCÉDENT A ÉTÉ REFUSÉ" in reprise["user"]
     assert "« faux conseiller » : de quoi ?" in reprise["user"] and propre(POST_FR) in reprise["user"]
     assert llm.labels().count("fiche-news") == 1                                # la fiche ne se refait pas
@@ -397,7 +474,7 @@ class TestSafety:
 # ---------------------------------------------------------------------------
 # 5. Claude ne répond pas : rien ne part, et le créneau pourra être retenté
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("etape", ["pick-", "fiche-", "post-news", "lecteur-", "factcheck"])
+@pytest.mark.parametrize("etape", ["pick-", "fiche-", "post-news", "correcteur-", "lecteur-", "factcheck"])
 def test_when_claude_is_down_nothing_goes_out_and_it_can_be_retried(fr, state, etape):
     reponses = flux("news", versions(POST_FR_2))
     reponses[etape] = lambda *a: None
@@ -424,20 +501,45 @@ def test_a_post_may_use_the_whole_length(fr, state):
     assert e._controle(long, [actu(1, "Autre titre", "Autre résumé")], []).probleme.startswith("trop long")
 
 
-QUESTION = "Les banques devront rembourser les victimes de faux conseillers. Ça vous rassure ?"
+NOUVELLE = "Les banques devront rembourser les victimes de faux conseillers."
+DEMANDE = "Votre banque vous a déjà remboursé ?"
+QUESTION = f"{NOUVELLE}\n\n{DEMANDE}"
 
 
 def test_a_poll_takes_the_place_of_the_photo(fr, state):
-    w, llm = make_writer(fr, state, flux("news", versions(QUESTION, sondage=["Oui", "non.", "Ça dépend"])))
+    w, llm = make_writer(fr, state, flux("news", versions(NOUVELLE, question=DEMANDE, sondage=["Oui", "non.", "Ça dépend"])))
     d = w.draft_post("news", [actu(1)], [], "")
     assert d.poll == {"options": ["Oui", "Non", "Ça dépend"], "duration_minutes": R.POLL_DURATION_MIN}
-    assert d.visual is None and "SONDAGE (permis aujourd'hui" in llm.calls[2]["user"]
+    assert d.texts == [propre(QUESTION)] and d.visual is None
+    assert "UN SONDAGE EST PERMIS" in llm.calls[2]["user"]
+    # Le correcteur relit aussi la question ; le lecteur et le relecteur des faits voient le post tel qu'il partira.
+    assert textes_recus(llm.calls[3]["user"]) == [NOUVELLE, DEMANDE] and "Le texte 2 est la question" in llm.calls[3]["user"]
+    assert propre(QUESTION) in llm.calls[4]["user"] and propre(DEMANDE) in llm.calls[5]["user"]
 
 
-def test_no_poll_without_a_question(fr, state):
-    w, _ = make_writer(fr, state, flux("news", versions(POST_FR_2, sondage=["Oui", "Non"])))
+@pytest.mark.parametrize("question, sondage", [("", ["Oui", "Non"]), ("Votre avis", ["Oui", "Non"]), (DEMANDE, []),
+                                               (DEMANDE + " " + "Et pourquoi ? " * 20, ["Oui", "Non"])])
+def test_no_poll_without_a_good_question_and_the_post_goes_out_alone(fr, state, question, sondage):
+    w, _ = make_writer(fr, state, flux("news", versions(NOUVELLE, question=question, sondage=sondage)))
     d = w.draft_post("news", [actu(1)], [], "")
-    assert d.poll is None and d.visual is not None
+    assert d.poll is None and d.visual is not None and d.texts == [propre(NOUVELLE)]
+
+
+def test_a_badly_written_question_is_dropped_not_the_post(fr, state):
+    w, _ = make_writer(fr, state, flux("news", versions(NOUVELLE, question=DEMANDE, sondage=["Oui", "Non"]),
+                                       relu=correcteur(notes={DEMANDE: 6})))
+    d = w.draft_post("news", [actu(1)], [], "")
+    assert d.poll is None and d.texts == [propre(NOUVELLE)]
+
+
+@pytest.mark.parametrize("texte, attendu", [
+    (f"{NOUVELLE} Bonne ou mauvaise idée ?", NOUVELLE), (f"{NOUVELLE}\n\n{DEMANDE}", NOUVELLE), (NOUVELLE, NOUVELLE),
+    ("Un joueur a été banni. Riot a-t-il raison ?", "Un joueur a été banni. Riot a-t-il raison ?"),       # trop court sans elle
+    ("« Où sont passées nos données ? » : Leclerc répond à ses clients après la cyberattaque de samedi.",) * 2,
+])
+def test_a_question_glued_to_the_news_is_removed(texte, attendu):
+    """22/12/2026 : « Bonne ou mauvaise idée ? » finissait presque tous les essais."""
+    assert R._sans_question(texte) == attendu
 
 
 @pytest.mark.parametrize("reponses", [
@@ -448,9 +550,10 @@ def test_no_poll_without_a_question(fr, state):
 ])
 def test_nobody_rereads_the_answers_so_only_neutral_ones_go_out(fr, state, reponses):
     """Revue du 22/12/2026 : ni le lecteur test ni le relecteur des faits ne voient les réponses à voter."""
-    w, _ = make_writer(fr, state, flux("news", versions(QUESTION, sondage=reponses)))
+    w, _ = make_writer(fr, state, flux("news", versions(NOUVELLE, question=DEMANDE, sondage=reponses)))
     d = w.draft_post("news", [actu(1)], [], "")
     assert d is not None and d.poll is None and d.visual is not None                      # le post part, avec sa photo
+    assert d.texts == [propre(NOUVELLE)]                                                  # … et sans la question
 
 
 def test_the_writer_is_given_the_answers_the_code_accepts(fr, state):
@@ -476,13 +579,13 @@ def test_no_vote_on_politics_religion_or_a_misfortune(fr, state, texte):
 
 def test_questions_and_polls_are_rationed(fr, state):
     r = make_writer(fr, state)[0].redaction
-    assert "SONDAGE (permis aujourd'hui" in r._derniere_ligne("news")
+    assert "UN SONDAGE EST PERMIS" in r._derniere_ligne("news")
     assert "Pas de sondage cette fois" in r._derniere_ligne("reactive")
     state.data["poll_dates"] = [iso(now_local())] * R.SONDAGES_SEMAINE
     assert "Pas de sondage cette fois" in r._derniere_ligne("news")
     state.data["poll_dates"] = []
     state.remember_text("news", "Un post qui demande un avis. Vous en pensez quoi ?")
-    assert "Pas de question à la fin cette fois" in r._derniere_ligne("news")
+    assert "Pas de sondage cette fois" in r._derniere_ligne("news")
 
 
 def test_the_limits_on_polls_are_in_the_code_too(fr, state):
@@ -628,8 +731,9 @@ def test_the_writer_knows_the_openings_and_endings_already_used(fr, state):
 # ---------------------------------------------------------------------------
 # 8. Le fil
 # ---------------------------------------------------------------------------
-def flux_fil(*jets, choisi=None, lu=None, faits=None, factcheck=None) -> dict:
-    return {"pick-": choisi or choix(1), "fiche-": faits or fiche(), "thread-": list(jets), "lecteur-": lu or lecteur(),
+def flux_fil(*jets, choisi=None, lu=None, faits=None, factcheck=None, relu=None) -> dict:
+    return {"pick-": choisi or choix(1), "fiche-": faits or fiche(), "thread-": list(jets),
+            "correcteur-": relu or correcteur(), "lecteur-": lu or lecteur(),
             "factcheck": factcheck if factcheck is not None else dict(FAITS_OK)}
 
 
@@ -637,11 +741,12 @@ def test_a_thread_is_read_like_people_read_it(fr, state):
     w, llm = make_writer(fr, state, flux_fil(fil()))
     d = w.redaction.fil([actu(1)], ["timely"])
     assert d is not None and d.kind == "thread" and d.angle == "timely" and d.texts == [propre(t) for t in FIL_FR]
-    assert llm.labels() == ["pick-thread-timely", "fiche-thread-timely", "thread-timely", "lecteur-thread-timely",
-                            "factcheck"]
-    lu = llm.calls[3]["user"]
+    assert llm.labels() == ["pick-thread-timely", "fiche-thread-timely", "thread-timely", "correcteur-thread-timely",
+                            "lecteur-thread-timely", "factcheck"]
+    assert textes_recus(llm.calls[3]["user"]) == FIL_FR
+    lu = llm.calls[4]["user"]
     assert "POST 1" in lu and "POST 2" in lu and lu.count(propre(FIL_FR[0])) == 2       # seul, puis avec la suite
-    assert "THREAD GENRE: timely" in llm.calls[4]["user"]
+    assert "THREAD GENRE: timely" in llm.calls[5]["user"]
 
 
 def test_an_unclear_first_post_is_rewritten(fr, state):
@@ -650,6 +755,17 @@ def test_an_unclear_first_post_is_rewritten(fr, state):
     d = w.redaction.fil([actu(1)], ["timely"])
     assert d is not None and d.texts[0] == propre(FIL_FR[0])
     assert "le premier post" in [c for c in llm.calls if c["label"] == "thread-timely"][1]["user"]
+
+
+def test_every_post_of_a_thread_is_proofread(fr, state):
+    bancal = fil(*FIL_FR[:3], "Si ça vous arrive, on ne sait pas encore si ça vaut en France.")
+    w, llm = make_writer(fr, state, flux_fil(bancal, relu=correcteur({"si ça vaut": FIL_FR[3]})))
+    d = w.redaction.fil([actu(1)], ["timely"])
+    assert d is not None and d.texts == [propre(t) for t in FIL_FR]
+    assert [textes_recus(c["user"]) for c in llm.calls if c["label"].startswith("correcteur-")][1] == [FIL_FR[3]]
+    w, llm = make_writer(fr, state, flux_fil(bancal, fil(), relu=correcteur(notes={"si ça vaut": 5})))
+    assert w.redaction.fil([actu(2)], ["timely"]).texts == [propre(t) for t in FIL_FR]
+    assert "post 4 : le correcteur l'a refusé" in [c for c in llm.calls if c["label"] == "thread-timely"][1]["user"]
 
 
 @pytest.mark.parametrize("n", [3, 8])
@@ -705,10 +821,32 @@ def test_a_video_is_written_and_read_the_same_way(fr, state):
     w, llm = make_writer(fr, state, flux_video(video()))
     d = w.draft_explainer([actu(1)], [], "")
     assert d is not None and d.kind == "explainer" and d.video_plan["lang"] == "fr"
-    assert llm.labels() == ["pick-explainer", "fiche-explainer", "explainer", "lecteur-explainer", "factcheck"]
-    assert "Que faire si ça vous arrive\n- Raccrochez tout de suite\n- Appelez votre banque" in llm.calls[4]["user"]
+    assert llm.labels() == ["pick-explainer", "fiche-explainer", "explainer", "correcteur-explainer", "lecteur-explainer",
+                            "factcheck"]
+    assert "Que faire si ça vous arrive\n- Raccrochez tout de suite\n- Appelez votre banque" in llm.calls[5]["user"]
     assert not ANGLAIS.search(re.sub(r"\b(?:fact|steps|compare|quote|text|title|scenes|ending|kind|items|left|right|who|"
                                      r"big)\b", "", llm.calls[2]["system"] + llm.calls[2]["user"]))
+
+
+def test_every_screen_of_a_video_is_proofread_but_never_a_quote(fr, state):
+    script = video(ending="On ne sait pas encore si ça vaut en France.",
+                   scenes=[scene("fact", "L'Europe vient de voter une règle pour les victimes de faux conseillers."),
+                           scene("steps", "Que faire", items=["Raccrochez, si ça vaut le coup", "Appelez votre banque"]),
+                           scene("compare", "Ce qui change", left="Avant : la banque refuse", right="Après : elle paie"),
+                           scene("quote", "Les banques vont payer, si ça vaut la peine.", who="Une députée")])
+    bon = {"si ça vaut en France": "Beaucoup de banques refusent encore aujourd'hui.", "si ça vaut le coup": "Raccrochez"}
+    w, llm = make_writer(fr, state, flux_video(script, relu=correcteur(bon)))
+    plan = w.draft_explainer([actu(1)], [], "").video_plan
+    assert plan["ending"] == propre("Beaucoup de banques refusent encore aujourd'hui.")
+    assert plan["scenes"][1]["items"] == ["Raccrochez", "Appelez votre banque"]
+    assert "si ça vaut la peine" in plan["scenes"][3]["text"]                    # les mots exacts de quelqu'un restent
+    premiere = next(c for c in llm.calls if c["label"] == "correcteur-explainer")["user"]
+    assert "Les banques vont payer" not in premiere and "TEXTE 1 : le titre" in premiere
+    assert "écran 2, étape 1" in premiere and "écran 3, à gauche" in premiere and "le post qui porte la vidéo" in premiere
+    w, llm = make_writer(fr, state, flux_video(script, video(), relu=correcteur(notes={"si ça vaut": 5})))
+    assert w.draft_explainer([actu(2)], [], "") is not None
+    refus = [c for c in llm.calls if c["label"] == "explainer"][1]["user"]
+    assert "écran 2, étape 1 : le correcteur l'a refusé" in refus
 
 
 @pytest.mark.parametrize("abime, dit", [
