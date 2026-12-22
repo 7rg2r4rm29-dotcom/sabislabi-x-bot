@@ -46,6 +46,7 @@ ESSAIS = 3                 # le premier jet, puis deux réécritures guidées
 # Note du correcteur, sur 10. Étalonnée le 22/12/2026 : 5 en moyenne pour les phrases que le propriétaire a
 # refusées ou que je juge bancales, 9,7 pour de vrais posts de comptes d'actualité français.
 FRANCAIS_VOULU = 9         # en dessous, le texte ne part pas : on réécrit, sinon une autre histoire
+RELECTURES = 3             # passages du correcteur : la relecture, puis celle de ses propres corrections
 CLARTE_VOULUE = 9          # en dessous, on réécrit…
 CLARTE_MIN = 8             # … et si rien n'y arrive, la meilleure version à 8 part ; jamais moins
 ENVIE_VOULUE = 7           # en dessous, on raconte aussi l'histoire suivante et on garde la plus forte
@@ -154,14 +155,17 @@ def _sensible(texte: str) -> bool:
     return bool(off_limits_term(texte, strict=True) or blocked_topic(texte, strict=True))
 
 
-_DERNIERE_QUESTION_RE = re.compile(r"\s+[^\s.!?…»][^.!?…»]*\?\s*$")
+# Une fin de phrase, suivie d'une majuscule ; « M. Dupont », « J. K. Rowling » n'en sont pas.
+_FIN_DE_PHRASE_RE = re.compile(r"(?<!\bM)(?<!\bMM)(?<!\bMme)(?<!\bMlle)(?<!\bDr)(?<!\bPr)(?<!\bSt)(?<!\b[A-Z])[.!?…»](?=\s+[«A-ZÀ-Ý0-9])")
 
 
 def _sans_question(texte: str) -> str:
     """Le post donne la nouvelle ; une question collée à la fin par habitude est retirée. Celle d'un sondage arrive à
     part (`_essayer`)."""
-    court = _DERNIERE_QUESTION_RE.sub("", texte.rstrip())
-    return court.rstrip() if len(court) >= 60 and re.search(r"[.!?…»]$", court.rstrip()) else texte
+    t = texte.rstrip()
+    fins = [m.end() for m in _FIN_DE_PHRASE_RE.finditer(t)] if t.endswith("?") else []
+    court = t[:fins[-1]].rstrip() if fins else ""
+    return court if len(court) >= 60 else texte
 
 
 def compte_juste(posts: list[str]) -> list[str]:
@@ -491,19 +495,25 @@ class RedactionFR:
         return [Correction(t) for t in textes]           # pas d'avis sûr : note 0, aucun de ces textes ne part
 
     def relire(self, genre: str, textes: list[str], quoi: str = "") -> list[Correction] | None:
-        """Les textes tels qu'ils peuvent partir. Ce que le correcteur a changé lui est montré une deuxième fois,
-        sans lui dire que ça vient de lui : la note est celle du texte rendu. None si Claude n'a pas répondu."""
-        relus = self.corriger(genre, textes, quoi)
-        if relus is None:
-            return None
-        changes = [i for i, (t, c) in enumerate(zip(textes, relus, strict=True)) if c.texte.split() != t.split()]
-        if changes:
-            encore = self.corriger(genre, [relus[i].texte for i in changes], quoi)
-            if encore is None:
+        """Les textes tels qu'ils peuvent partir, chacun avec SA note. Ce que le correcteur a changé lui est remontré,
+        au milieu des autres textes (seule, « La banque pourra encore refuser » lui faisait demander « refuser
+        quoi ? »), sans lui dire que ça vient de lui. None si Claude n'a pas répondu."""
+        rendus = [Correction(t) for t in textes]
+        a_juger = list(range(len(textes)))
+        for passage in range(1, RELECTURES + 1):
+            relus = self.corriger(genre, [r.texte for r in rendus], quoi)
+            if relus is None:
                 return None
-            for i, c in zip(changes, encore, strict=True):
-                relus[i] = Correction(relus[i].texte, c.note, c.defauts)
-        return relus
+            changes = []
+            for i in a_juger:
+                rendus[i] = Correction(rendus[i].texte, relus[i].note, relus[i].defauts)
+                if relus[i].texte.split() != rendus[i].texte.split() and passage < RELECTURES:
+                    rendus[i] = Correction(relus[i].texte)            # note 0 tant qu'il n'est pas relu
+                    changes.append(i)
+            if not changes:
+                break
+            a_juger = changes
+        return rendus
 
     @staticmethod
     def _mal_ecrit(c: Correction) -> str | None:

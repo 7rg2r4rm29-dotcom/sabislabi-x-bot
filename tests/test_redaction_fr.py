@@ -206,6 +206,39 @@ def test_a_correction_that_is_still_clumsy_is_refused(fr, state):
     assert w.draft_post("news", [actu(1)], [], "") is None
 
 
+def test_the_proofreader_may_correct_himself_twice_and_sees_the_other_texts(fr, state):
+    """Vidéo du 22/12/2026 perdue pour « La banque pourra encore refuser » (refuser quoi ?), relu seul : le texte
+    corrigé est remontré au milieu des autres, et une deuxième correction est encore relue."""
+    demi = "Les banques vont rembourser, sauf si ça vaut non."
+    relu = correcteur({"si ça vaut en France": demi, "si ça vaut non": NOUVELLE})
+    w, llm = make_writer(fr, state, flux("news", versions(BANCAL, POST_FR_2), relu=relu, lu=lecteur([(10, 9), (9, 6)])))
+    assert w.draft_post("news", [actu(1)], [], "").texts == [propre(NOUVELLE)]
+    assert [textes_recus(c["user"]) for c in llm.calls if c["label"] == "correcteur-news"] == [
+        [BANCAL, POST_FR_2], [demi, POST_FR_2], [NOUVELLE, POST_FR_2]]
+
+
+def test_the_proofreader_never_goes_round_in_circles(fr, state):
+    def jamais_content(_label, _system, user, _schema):
+        return {"textes": [{"n": i, "defauts": ["encore un mot à changer"], "note": 7, "corrige": t + " Encore."}
+                           for i, t in enumerate(textes_recus(user), start=1)]}
+    w, llm = make_writer(fr, state, flux("news", *[versions(NOUVELLE)] * 9, relu=jamais_content))
+    assert w.draft_post("news", [actu(1)], [], "") is None
+    assert llm.labels().count("correcteur-news") == R.RELECTURES * R.ESSAIS
+
+
+def test_a_text_already_accepted_is_not_judged_again(fr, state):
+    """Un texte jugé bon au premier passage n'est pas refusé parce qu'il sert de contexte au second."""
+    vus = {"n": 0}
+    def changeant(label, system, user, schema):
+        vus["n"] += 1
+        if vus["n"] == 1:
+            return correcteur({"si ça vaut": NOUVELLE})(label, system, user, schema)
+        return {"textes": [{"n": 1, "defauts": [], "note": 10, "corrige": NOUVELLE},
+                           {"n": 2, "defauts": ["change d'avis"], "note": 4, "corrige": "Autre chose."}]}
+    w, _ = make_writer(fr, state, flux("news", versions(BANCAL, POST_FR_2), relu=changeant, lu=lecteur([(9, 6), (10, 9)])))
+    assert w.draft_post("news", [actu(1)], [], "").texts == [propre(POST_FR_2)]
+
+
 def test_the_good_version_goes_out_when_another_is_badly_written(fr, state):
     w, llm = make_writer(fr, state, flux("news", versions(BANCAL, POST_FR_2), relu=correcteur(notes={"si ça vaut": 6})))
     assert w.draft_post("news", [actu(1)], [], "").texts == [propre(POST_FR_2)]
@@ -536,6 +569,9 @@ def test_a_badly_written_question_is_dropped_not_the_post(fr, state):
     (f"{NOUVELLE} Bonne ou mauvaise idée ?", NOUVELLE), (f"{NOUVELLE}\n\n{DEMANDE}", NOUVELLE), (NOUVELLE, NOUVELLE),
     ("Un joueur a été banni. Riot a-t-il raison ?", "Un joueur a été banni. Riot a-t-il raison ?"),       # trop court sans elle
     ("« Où sont passées nos données ? » : Leclerc répond à ses clients après la cyberattaque de samedi.",) * 2,
+    (f"{NOUVELLE} Vous connaissez M. Dupont ?", NOUVELLE), (f"{NOUVELLE} Et vous, J. K. Rowling ?", NOUVELLE),
+    ("Le constructeur a présenté ce mardi à Paris une voiture de 3.5 mètres, et M. Dupont ?",) * 2,          # une seule phrase
+    ("Leclerc répond « non » à ses clients qui demandent un geste après la cyberattaque, et vous ?",) * 2,
 ])
 def test_a_question_glued_to_the_news_is_removed(texte, attendu):
     """22/12/2026 : « Bonne ou mauvaise idée ? » finissait presque tous les essais."""
@@ -762,7 +798,7 @@ def test_every_post_of_a_thread_is_proofread(fr, state):
     w, llm = make_writer(fr, state, flux_fil(bancal, relu=correcteur({"si ça vaut": FIL_FR[3]})))
     d = w.redaction.fil([actu(1)], ["timely"])
     assert d is not None and d.texts == [propre(t) for t in FIL_FR]
-    assert [textes_recus(c["user"]) for c in llm.calls if c["label"].startswith("correcteur-")][1] == [FIL_FR[3]]
+    assert [textes_recus(c["user"]) for c in llm.calls if c["label"].startswith("correcteur-")][1] == FIL_FR
     w, llm = make_writer(fr, state, flux_fil(bancal, fil(), relu=correcteur(notes={"si ça vaut": 5})))
     assert w.redaction.fil([actu(2)], ["timely"]).texts == [propre(t) for t in FIL_FR]
     assert "post 4 : le correcteur l'a refusé" in [c for c in llm.calls if c["label"] == "thread-timely"][1]["user"]
@@ -781,6 +817,7 @@ def test_a_thread_has_four_to_seven_posts(fr, state, n):
     ("On vous explique en neuf posts.", "On vous explique en trois posts."),
     ("Tout est dans les 5 posts qui suivent.", "Tout est dans les 3 posts qui suivent."),
     ("Et cinq autres nouvelles de la semaine, ci-dessous.", "Et trois autres nouvelles de la semaine, ci-dessous."),
+    ("Voici quatre autres nouvelles de la semaine.", "Voici trois autres nouvelles de la semaine."),
     ("Il publie 9 posts par jour.", "Il publie 9 posts par jour."),
     ("La règle concerne 27 pays.", "La règle concerne 27 pays."),
 ])

@@ -68,7 +68,7 @@ Tout se passe dans Telegram. Chaque contenu arrive sous forme de **carte** avec 
 
 | Contenu | Publication | La carte arrive vers |
 |---|---|---|
-| **Le futur arrive** 🔮 : quelque chose qui change dans la vie des gens (« Si quelqu'un se fait avoir par un faux appel de sa banque, la banque devra le rembourser »), à partir d'une vraie nouvelle des derniers jours | 12 h 30 | 2 h 30 avant (45 min en mode automatique) |
+| **Le futur arrive** 🔮 : quelque chose qui change dans la vie des gens (« Les banques devront rembourser les victimes de faux conseillers bancaires »), à partir d'une vraie nouvelle des derniers jours | 12 h 30 | 2 h 30 avant (45 min en mode automatique) |
 | **L'histoire du jour** 📰 : la nouvelle du jour que tout le monde a envie de lire ou d'envoyer à quelqu'un | 18 h, et une 2e histoire à 21 h | 2 h avant (45 min en auto) |
 | Thread 🧵 : une nouvelle expliquée en quatre à six posts le mardi et le jeudi, **la semaine en revue** le dimanche | mardi et jeudi 12 h 30, dimanche 11 h | 4 h avant (1 h 30 en auto) |
 | **Ça vient de tomber** ⚡ : seulement pour une histoire dont tout le monde va parler (grande annonce d'un nom connu, première mondiale) | 3 par jour au plus, entre 7 h 30 et 22 h 30 | dès qu'elle tombe |
@@ -79,20 +79,22 @@ travail, la soirée. (Jusqu'au 21 décembre 2026, le bot suivait encore les heur
 et 23 h.) Le nombre de posts est celui que tu as choisi le 18 novembre 2026. S'il n'y a rien d'assez fort ou
 d'assez clair, le créneau est sauté.
 
-**Comment un post est écrit** (ta demande du 21 décembre 2026 : « on ne comprend rien aux posts, on dirait des
-devinettes, il faut faire les posts en français directement ») :
+**Comment un post est écrit** (tes demandes de décembre 2026 : « on ne comprend rien aux posts, on dirait des
+devinettes, il faut faire les posts en français directement », puis « c'est même pas français ») :
 
 1. **Une histoire qui parle aux gens d'ici**, cherchée d'abord dans la presse française : 43 sources françaises
    sur 98.
-2. **Une fiche des faits, en français simple.** Les articles sont lus une seule fois, et tout ce qui compte est
-   noté avec des mots de tous les jours. Celui qui écrit n'a que cette fiche : il ne traduit jamais une phrase
-   anglaise.
-3. **Trois façons de raconter la nouvelle** : comme au journal du matin, en partant des gens que ça touche, et
-   comme à un proche au téléphone.
-4. **Un lecteur test qui ne voit que le post**, sans l'article. Il dit ce qu'il a compris et ce qui l'a bloqué.
+2. **Une fiche des faits, en français.** Les articles sont lus une seule fois, et tout ce qui compte est noté.
+   Celui qui écrit n'a que cette fiche : il ne traduit jamais une phrase anglaise. Une règle ou un service qui ne
+   concerne pas la France s'arrête là.
+3. **Trois versions de la nouvelle, dans le ton d'un vrai compte d'actualité** (AlertesInfos, HugoDécrypte) : la
+   nouvelle seule, avec le détail que les gens vont répéter, ou avec ce qu'elle change pour eux.
+4. **Un correcteur de français.** Il relit chaque phrase comme le correcteur d'un journal, corrige, puis relit ce
+   qu'il a corrigé. Un texte où il trouve encore une faute ou une phrase bancale ne part jamais.
+5. **Un lecteur test qui ne voit que le post**, sans l'article. Il dit ce qu'il a compris et ce qui l'a bloqué.
    S'il n'a pas tout compris, le post est réécrit ; si ça ne vient pas, le bot prend une autre histoire. Un post
    que ce lecteur ne comprend pas ne part jamais.
-5. **Les faits vérifiés un par un**, article en main, comme avant.
+6. **Les faits vérifiés un par un**, article en main, comme avant.
 
 De temps en temps (quatre fois par semaine au plus), un post se termine par un **sondage**, quand les gens ont
 vraiment un avis à donner : voter ne demande qu'un geste. Les réponses proposées sont toujours neutres (« Oui »,
@@ -204,9 +206,9 @@ artisan, une grand-mère. Ils ne suivent pas la tech, ils lisent sur leur télé
 
 - la première phrase dit **toute la nouvelle** : qui a fait quoi, à qui, où. Celui qui ne lit qu'elle peut déjà
   la raconter à quelqu'un ;
-- la suite répond aux questions qu'on se pose aussitôt : comment ? combien ? et en France ?
-- ce que les gens ne connaissent pas est présenté en quelques mots (« OpenAI, la société qui fait ChatGPT »), ou
-  n'est pas nommé ;
+- une ou deux phrases ajoutent ce qu'on a envie de savoir ensuite, et le post s'arrête là ;
+- **un français de journaliste** : ni langage parlé, ni ton d'instituteur, ni phrase qui dit ce qu'on ne sait pas ;
+- un nom peu connu est présenté en deux ou trois mots (« OpenAI, le créateur de ChatGPT »), ou n'est pas donné ;
 - **zéro jargon, zéro devinette** : ni accroche mystérieuse, ni jeu de mots à la fin ;
 - **jamais inventer** : chaque fait vient de l'article cité. Une démonstration reste « une démonstration », un
   essai « un essai » ; pas de date, de prix ni de promesse que la source n'annonce pas ;
@@ -218,7 +220,7 @@ de titres, les français d'abord, et garde les histoires qui passent un essai si
 tout le monde comprend et quelqu'un réagit. Il laisse les affaires entre entreprises, les expériences de
 laboratoire sur les IA, les outils pour informaticiens, les promotions et les rumeurs.
 
-Le bot note aussi laquelle des trois façons de raconter a été choisie : les chiffres diront laquelle plaît.
+Le bot note aussi laquelle des trois versions a été choisie : les chiffres diront laquelle plaît.
 
 S'il n'y a rien d'assez fort, le créneau est sauté : mieux vaut pas de post qu'un post tiède.
 

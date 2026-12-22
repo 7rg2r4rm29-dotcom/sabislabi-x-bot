@@ -249,13 +249,13 @@ De 100 à 240 caractères par post, espaces compris ; {MAX} est la limite absolu
 
 UN FIL COMME IL FAUT. C'est ce ton, cette simplicité :
 
-« Arnaque au faux conseiller bancaire : les banques devront rembourser les victimes. Le Parlement européen a adopté la mesure, qui devrait s'appliquer fin 2028. On vous explique en 3 posts. »
+« Au Texas, des camions roulent déjà sans personne à bord. Chaque nuit, ils transportent des marchandises d'Ikea entre Dallas et Houston, par l'autoroute. On vous explique en 3 posts. »
 
-« Le scénario est toujours le même : un escroc appelle en se faisant passer pour votre banque et vous pousse à faire un virement. Aujourd'hui, la banque refuse souvent de rembourser, parce que le client a validé l'opération lui-même. »
+« Cinq camions font ce trajet depuis le 5 décembre. L'entreprise américaine Kodiak les a d'abord testés pendant quatre ans, avec un chauffeur au volant, prêt à reprendre la main. »
 
-« Avec la nouvelle règle, elle aura 15 jours ouvrables pour rendre l'argent, à deux conditions : l'avoir prévenue rapidement et avoir porté plainte. »
+« Ces poids lourds roulent à plus de 100 km/h. Ils sont surveillés jour et nuit depuis un centre de contrôle, et l'entreprise assure que leur conduite n'a rien d'imprévisible. »
 
-« La banque pourra encore refuser en cas de négligence grave, mais ce sera à elle de le prouver. En attendant, ne faites jamais un virement demandé par téléphone, même si l'appel semble venir de votre banque. »
+« Pour l'instant, ils ne font qu'un trajet par nuit. Kodiak veut les faire rouler jour et nuit dès 2027. »
 
 RÉPONSE. posts : les posts du fil, dans l'ordre. raison : en quelques mots, pourquoi les gens le liront jusqu'au bout."""
 
@@ -273,7 +273,7 @@ GENRES = {
               "dans l'ordre, une étape par post, puis le temps que ça lui a pris et ce qui a été difficile. Seulement "
               "les étapes de la fiche.",
     "weekly": "CE FIL : la semaine en quelques nouvelles. Le premier post raconte la plus forte en entier, puis annonce "
-              "les autres : « Et quatre autres nouvelles de la semaine, ci-dessous. » Le nombre est celui des posts qui "
+              "les autres : « Voici quatre autres nouvelles de la semaine. » Le nombre est celui des posts qui "
               "suivent. Ensuite une nouvelle par post, chacune complète et claire à elle seule.",
 }
 
@@ -309,13 +309,13 @@ LE POST QUI PORTE LA VIDÉO, text : un vrai post, clair sans la vidéo, qui dit 
 {INTERDITS}
 
 UNE VIDÉO COMME IL FAUT. C'est ce ton, cette simplicité :
-title : « Faux conseiller bancaire : les banques devront rembourser »
-fact : « Un escroc appelle en se faisant passer pour votre banque et vous pousse à faire un virement. »
-compare, « Ce qui va changer » : « Aujourd'hui : la banque refuse souvent » et « Bientôt : elle devra rembourser »
-steps, « Pour être remboursé » : « Prévenir sa banque rapidement », « Porter plainte », « Envoyer le récépissé à la banque »
-fact, avec « Fin 2028 » en gros : « C'est la date prévue pour l'entrée en vigueur de la mesure. »
-ending : « Un doute pendant un appel ? Raccrochez et rappelez votre banque. »
-text : « Arnaque au faux conseiller bancaire : les banques devront rembourser les victimes. Le Parlement européen a adopté la mesure, qui devrait s'appliquer fin 2028. »
+title : « Ces jouets de Noël n'existent que dans des vidéos »
+fact : « Des parents les réclament en magasin. Ils les ont vus dans des publicités fabriquées par IA. »
+compare, « Le chien robot » : « Dans la vidéo : il bouge comme un vrai » et « En magasin : il obéit à une télécommande »
+fact, avec « Des millions » en gros : « C'est le nombre de vues de certaines de ces publicités, selon l'enseigne JouéClub. »
+steps, « Avant d'acheter » : « Chercher le jouet dans plusieurs catalogues », « Vérifier l'adresse du site »
+ending : « Un jouet extraordinaire à petit prix ? Méfiez-vous. »
+text : « Des parents réclament en magasin des jouets qui n'existent pas, alerte l'enseigne JouéClub. Ils les ont vus sur les réseaux sociaux, dans des publicités fabriquées par IA. »
 
 RÉPONSE : tous les champs. raison : en quelques mots, pourquoi les gens regarderont jusqu'au bout."""
 
