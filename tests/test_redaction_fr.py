@@ -472,7 +472,7 @@ def test_a_channel_the_story_is_about_may_be_named(fr, texte):
 def test_the_fact_checker_knows_the_french_exceptions():
     ouvert = wmod._FRENCH_OPEN_SET["FACTCHECK_PROMPT"]
     for texte in (wmod.FACTCHECK_PROMPT_FR, ouvert):
-        assert "« OpenAI, le créateur de ChatGPT »" in texte and "« Meta, la maison mère de Facebook et Instagram »" in texte
+        assert "« OpenAI, le créateur de ChatGPT »" in texte and "« Meta, la maison mère de Facebook et d'Instagram »" in texte
         # « pas avant fin 2028 environ » : il réclamait une précaution de plus, et la phrase devenait bancale.
         assert "« devrait », « pourrait », « serait »" in texte and "Never ask for « environ »" in texte
         assert "si ça vaut en France" not in texte
@@ -985,3 +985,12 @@ def test_dates_are_in_french(clock):
 def test_the_english_account_never_goes_through_here(settings, state):
     w, _ = make_writer(settings, state)
     assert w.redaction is None
+
+
+def test_the_benchmark_keeps_what_the_owner_refused():
+    """tests/etalon_fr.py le relance avec le vrai Claude : les posts qu'il ne comprenait pas, les phrases bancales."""
+    from tests.etalon_fr import textes
+    groupes = textes()
+    assert len(groupes["incompris"]) == 34 and len(groupes["bancals"]) == 10 and len(groupes["bons"]) == 15
+    assert any("On ne sait pas encore si ça vaut en France." in t for t in groupes["bancals"])
+    assert set(_modeles(C.POST, "DES POSTS COMME IL FAUT")) <= set(groupes["bons"])

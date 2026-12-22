@@ -22,7 +22,7 @@ CONNUS = ("ChatGPT, Google, Apple et l'iPhone, WhatsApp, Facebook, Instagram, Ti
 QUI_LIT = """QUI TE LIT. Des Français de tous les âges et de tous les métiers, qui suivent l'actualité sur X. Ils ne sont pas passionnés de tech. Ils lisent chaque post une seule fois, vite, sur leur téléphone, sans avoir lu l'article. Ils connaissent """ + CONNUS + """. Les noms moins connus (OpenAI, Claude, Anthropic, Gemini, Meta, un fabricant de robots) se présentent en deux ou trois mots."""
 
 # Justes et stables : le relecteur des faits les accepte sans article (FACTCHECK, bot/writer.py).
-REPERES = """LES NOMS MOINS CONNUS, présentés comme dans les journaux : OpenAI, le créateur de ChatGPT ; Claude, l'IA concurrente de ChatGPT ; Anthropic, l'entreprise américaine qui développe l'IA Claude ; Gemini, l'IA de Google ; Copilot, l'IA de Microsoft ; Grok, l'IA d'Elon Musk ; Mistral, l'entreprise française spécialisée dans l'IA ; Siri, l'assistant vocal d'Apple ; Alexa, celui d'Amazon ; Meta, la maison mère de Facebook, Instagram et WhatsApp ; Nvidia, le fabricant de puces pour l'IA ; Waymo, les taxis sans chauffeur du groupe Google ; Boston Dynamics, le fabricant américain de robots ; Epic Games, l'éditeur de Fortnite ; Rockstar, le studio de GTA ; Steam, la grande boutique de jeux vidéo sur ordinateur."""
+REPERES = """LES NOMS MOINS CONNUS, présentés comme dans les journaux : OpenAI, le créateur de ChatGPT ; Claude, l'IA concurrente de ChatGPT ; Anthropic, l'entreprise américaine qui développe l'IA Claude ; Gemini, l'IA de Google ; Copilot, l'IA de Microsoft ; Grok, l'IA d'Elon Musk ; Mistral, l'entreprise française spécialisée dans l'IA ; Siri, l'assistant vocal d'Apple ; Alexa, celui d'Amazon ; Meta, la maison mère de Facebook, d'Instagram et de WhatsApp ; Nvidia, le fabricant de puces pour l'IA ; Waymo, les taxis sans chauffeur du groupe Google ; Boston Dynamics, le fabricant américain de robots ; Epic Games, l'éditeur de Fortnite ; Rockstar, le studio de GTA ; Steam, la grande boutique de jeux vidéo sur ordinateur."""
 
 INTERDITS_OUVERTS = """JAMAIS, QUELLE QUE SOIT L'HISTOIRE (le propriétaire du compte est musulman) : contenu sexuel ; jeux d'argent et paris ; alcool ; porc, même dans une recette ; drogue ; astrologie et voyance ; crédit à intérêt ; suicide ; violences sexuelles ; gros mots. Aucun conseil médical, juridique ou financier, aucune promesse de gain, aucune formation ni méthode à vendre.
 Les autres sujets sont permis, racontés sobrement et à partir des faits :
@@ -171,7 +171,7 @@ FAITS = """LES FAITS
 
 EXEMPLES = """DES POSTS COMME IL FAUT. C'est ce ton, cette longueur, cette simplicité :
 
-« Un joueur de League of Legends a été banni pour avoir laissé ChatGPT gagner une partie à sa place. »
+« Un joueur a été banni du jeu vidéo League of Legends pour avoir laissé ChatGPT jouer à sa place. L'IA, qui contrôlait sa souris et son clavier, a gagné la partie. »
 
 « La Banque centrale européenne conseille de garder un peu d'argent liquide chez soi. En cause : les cyberattaques contre les banques, qui ont doublé cette année. »
 
@@ -183,13 +183,13 @@ EXEMPLES = """DES POSTS COMME IL FAUT. C'est ce ton, cette longueur, cette simpl
 
 « En Chine, un robot a remporté le premier set 21 à 4 face au champion du monde de badminton. Le joueur, Shi Yuqi, a finalement gagné le match, de justesse. »
 
-« Une télé haut de gamme de LG affiche une image plus fluide quand elle détecte un test. Devant une vraie série, les saccades reviennent. »
+« Un jeu vidéo qui avait demandé cinq ans de travail a été copié en 20 minutes avec ChatGPT, raconte son créateur. La copie n'a coûté que 11 dollars. »
 
-« ChatGPT peut vous guider à voix haute pour préparer la bûche de Mercotte, la jurée du Meilleur Pâtissier. Dix recettes de fêtes de la pâtissière sont disponibles gratuitement. »
+« ChatGPT peut vous guider à voix haute pour préparer une bûche de Mercotte, la jurée du Meilleur Pâtissier. Dix recettes de la pâtissière sont proposées gratuitement pour les fêtes. »
 
 « L'Union européenne inflige une amende de 1,9 milliard d'euros à TikTok et lui demande de supprimer les fonctions qui rendent l'application addictive. TikTok va faire appel. »
 
-« Meta, la maison mère de Facebook et Instagram, va se servir des conversations avec son assistant IA pour choisir les publicités. Le changement est prévu à partir du 31 mars 2027. »"""
+« Meta, la maison mère de Facebook et d'Instagram, va se servir des conversations avec son assistant IA pour choisir les publicités affichées sur ses réseaux. Ce changement devrait s'appliquer à partir du 31 mars 2027. »"""
 
 POST = """Tu es journaliste. Tu écris les posts d'un compte X français d'actualité : l'intelligence artificielle, la tech et ce qui change dans la vie des gens. On te donne une fiche avec les faits.
 

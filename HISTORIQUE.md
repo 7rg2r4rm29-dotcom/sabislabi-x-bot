@@ -1,9 +1,60 @@
-# sabislabi-x-bot : historique (jusqu'au 16/12/2026)
+# sabislabi-x-bot : historique (jusqu'au 21/12/2026)
 
 Les installations, essais réels, bilans et incidents passés, du plus récent au plus ancien, tels qu'ils étaient
 dans `CLAUDE.md` jusqu'au 22/12/2026. Rien ici n'est une règle en vigueur par soi-même : les règles, les décisions
 du propriétaire et l'état actuel sont dans `CLAUDE.md`. À ouvrir seulement pour retrouver un détail ancien.
 
+- **Écrit directement en français — installé le 21/12/2026 à 23 h 41** (`3c63858`) :
+  - **La demande** (21/12/2026) : « on ne comprend rien aux posts, c mystique, on dirait des devinettes, il faut
+    faire les posts en français directement et pas traduire depuis l'anglais, aucun post n'apporte de vues, 0
+    engouement, 0 engagement ».
+  - **D'où ça venait** : (1) 28 000 caractères de consignes en anglais qui demandaient d'abord d'intriguer (cinq
+    accroches avant d'écrire, des versions poussées à s'écarter, un juge qui notait la surprise) ; (2) des
+    histoires prises dans les titres américains, aucun titre français dans les vingt premiers ; (3) la clarté
+    jugée par quelqu'un qui avait lu l'article ; (4) nos anciens posts et les conseils de l'agent d'analyse
+    donnés comme modèles ; (5) des heures de publication américaines.
+  - **Ce qui a changé** : tout ce que décrivent « Compris du premier coup » (section 3), « l'écriture »,
+    « sources », « veille du marché » et « rythme du serveur » (section 4). Statistiques remises à zéro.
+  - **Nos chiffres au 21/12** (posts de plus de 20 h) : anglais, 122 posts, 41 vues en médiane, 31 « j'aime » ;
+    français du 08 au 15/12, 44 posts, 34 vues, 2 « j'aime » ; français depuis le 16/12, 29 posts, 34 vues,
+    1 « j'aime ». Les histoires du quotidien : 58 vues (3 posts seulement). Aucun sondage sur les 200 derniers posts.
+  - **Ce qui marche en France, lu par l'API** (8 comptes, 5 posts chacun, 0,28 $) : AlertesInfos 957 à 14 226
+    « j'aime » par post, Mediavenir 3 379 à 5 473, CerfiaFR 297 à 3 604, HugoDecrypte 308 à 5 900 ; Numerama,
+    Frandroid, Phonandroid et TF1 Info presque tous entre 0 et 5. Une phrase, comprise tout de suite, sur la vie
+    des Français : c'est ça qui fait réagir, pas la tech.
+  - **Essais réels** (rien de publié) : huit posts illisibles refaits à partir des mêmes articles (sept écrits,
+    clarté 9 ou 10 ; un refusé à raison), puis onze contenus sur les actus du 21/12 au soir (posts, à chaud,
+    vidéos, fils, semaine en revue), tous écrits, tous compris du lecteur test ; et trois posts de plus après les
+    corrections de la revue (le lecteur test les note 9, 9 et 10 ; aucun refus à tort) et deux sondages (« Vous
+    allez cocher l'option ? » : Oui, Non, Peut-être). Essais du 21/12 : 7,08 $ de Claude (crédits gratuits, comptés
+    dans le plafond ; 102,40 $ pour décembre au soir du 21) et 0,28 $ de lectures X. Le même soir, l'ancienne version
+    avait perdu son créneau de 23 h : huit versions écrites, toutes refusées, 1,17 $ dépensés, sur « Claude refuse certaines
+    recherches pour rendre les IA plus puissantes ».
+  - **Coût attendu** : un post 0,20 à 0,26 $, une vidéo ou un fil 0,35 $, la semaine en revue
+    0,80 $, la veille de l'actu chaude 0,06 $ par
+    vérification : 3 à 3,5 $ par jour, sous le plafond.
+  - **Tests** : 209 pour la nouvelle écriture (`tests/test_redaction_fr.py`, `tests/test_quotidien_fr.py`) ; toute la
+    suite au vert sur le Mac et sur le serveur (11 min 24 s), `--check` au vert, aucun avertissement au redémarrage.
+  - **Pas encore vu en vrai** : un premier post publié par cette version (rien ne part la nuit), et un sondage accepté
+    par X (s'il le refusait, le post partirait sans lui : `publisher`).
+  - **Revue indépendante** (un agent, tout le code de la nouvelle écriture) : aucun plantage, aucune boucle sans fin,
+    compte anglais inchangé. Deux défauts graves, corrigés avant d'installer et revérifiés avec les essais de la
+    revue elle-même : personne ne relisait les réponses d'un sondage (« C'est haram » ou un nom de candidat pouvait
+    partir) ; quand le lecteur test se trompait de numéro, sa bonne note allait à la version obscure, qui partait.
+    Corrigés aussi : un créneau perdu après une seule réponse illisible ; une histoire refusée rachetée au créneau
+    suivant, ou à chaque vérification de l'actu chaude (17 appels à chaque fois) ; le même article raconté deux
+    fois dans la semaine ; les annonces étrangères jamais montrées pour l'actu chaude ; un « oui » du relecteur
+    suivi d'un reproche accepté ; des médias nommés (« a dit le ministre à Franceinfo ») ; les débuts et fins déjà
+    pris inconnus du rédacteur ; GTA ou YouTube connus du rédacteur mais pas du lecteur test ; un post renvoyé une
+    deuxième fois quand X répond « oui » sans donner de numéro.
+  - **À surveiller** : son avis à lui, d'abord ; les créneaux sautés (« rien d'assez clair », « n'intéresse
+    personne » dans le journal : s'il y en a beaucoup, chercher de meilleures histoires, jamais baisser les
+    seuils) ; laquelle des trois façons de raconter plaît (`fmt.hook`) ; l'effet des sondages ; la première
+    lecture des comptes français (« Veille : 4 compte(s) lu(s) ») ; le coût Claude et X.
+  - **Ce que le bot ne peut pas régler seul, dit au propriétaire** : les 2 875 abonnés viennent de la période
+    anglaise et NFT ; X ne montre nos posts presque qu'à eux, et ils ne lisent pas le français. Personne ne peut
+    promettre des vues. Ce qui dépend de lui : payer pour booster un bon post, liker ou répondre à la main,
+    épingler un post en français, ou repartir d'un compte neuf.
 - **Posts plus clairs — installé le 16/12/2026 à 0 h 15** (`e8ce8b7`) (demande du propriétaire du 15/12, capture
   des posts de 17 h 30 et de 19 h à l'appui : « Regarde les post c un peu mystique parfois on y comprend
   pas grand chose ») :

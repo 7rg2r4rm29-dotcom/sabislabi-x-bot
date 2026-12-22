@@ -15,10 +15,14 @@ détail ancien manque).
   ne comprend rien aux posts, c mystique, on dirait des devinettes, il faut faire les posts en français
   directement et pas traduire depuis l'anglais, aucun post n'apporte de vues, 0 engouement, 0
   engagement ». C'était sa deuxième plainte sur le sujet (la première, le 15/12, avait donné une
-  correction installée le 16/12 et insuffisante). Depuis : consignes d'écriture en français, histoires
-  choisies d'abord dans la presse française et la vie des gens d'ici, lecteur test qui n'a que le post
-  (sections 3 et 4). **Ne jamais lui redire « c'est corrigé » sur la foi de lecteurs simulés** : le 15/12 ils
-  avaient noté 4,55 sur 5 la version qu'il a jugée incompréhensible six jours plus tard. Le juge, c'est lui.
+  correction installée le 16/12 et insuffisante). **La troisième, le 22/12**, devant un post que l'assistant lui
+  montrait comme un exemple réussi (« […] On ne sait pas encore si ça vaut en France. ») : « regarde toi-même
+  franchement […] ça veut dire quoi on ne sait pas si ça vaut en France ? c'est même pas français ». Depuis : des
+  histoires prises d'abord dans la presse française, le ton d'un vrai compte d'actualité, des modèles écrits à la
+  main, un correcteur de français puis un lecteur test avant chaque publication (sections 3 et 4).
+  **Ne jamais lui redire « c'est corrigé » sur la foi de lecteurs simulés** : le 15/12 ils avaient noté 4,55 sur 5,
+  et le 21/12 9 sur 10, des textes qu'il a refusés. Le juge, c'est lui. Avant de lui montrer un texte, le relire
+  soi-même, phrase par phrase : un journaliste français l'écrirait-il ?
 - **Second pilier, voulu par le propriétaire le 03/12/2026** : « il faut qu'on apprenne aux gens comment
   faire de l'argent avec l'IA ou utiliser l'IA de manière très très simple », avec des threads « genre
   formation ». Ses exemples : « un ado de 14 ans a fait 250 000 $ avec Claude avec ce simple
@@ -99,7 +103,8 @@ détail ancien manque).
   - v6 (23/11/2026) : ce qui marche et tendances du jour (`3c81a52`, `14feb27`), vidéos explicatives
     animées (`9e56d53`) ;
   - v7 (08/12/2026) : le compte passe en français, puis les sujets ouverts (14/12) ;
-  - v8 (22/12/2026) : écrit directement en français, actus françaises d'abord, heures françaises.
+  - v8 (22/12/2026) : écrit directement en français, actus françaises d'abord, heures françaises ; puis, le même
+    jour, le ton d'un compte d'actualité et un correcteur de français.
 
 ## 2. Où sont les choses
 
@@ -189,22 +194,30 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
   ni celui où quelqu'un a parlé (« a dit le ministre à Franceinfo », « à l'AFP », « invité de BFMTV »). Une chaîne ou un
   journal dont on parle pour lui-même reste permis (« Canal+ augmente ses prix » : `french.CHANNELS`), comme
   l'UFC-Que Choisir et 60 Millions de consommateurs, qui font leurs propres enquêtes.
-- **Compris du premier coup** (compte en français ; demandes du propriétaire des 15 et 21/12/2026 : « c un peu
-  mystique », « on dirait des devinettes »). Quelqu'un qui n'a lu aucun article, sur son téléphone, une
-  seule fois, comprend tout. Écrit dans `bot/consignes_fr.py`, verrouillé par `tests/test_redaction_fr.py` :
+- **Du bon français, compris du premier coup** (compte en français ; demandes du propriétaire des 15, 21 et
+  22/12/2026 : « c un peu mystique », « on dirait des devinettes », « c'est même pas français »). Quelqu'un qui n'a
+  lu aucun article, sur son téléphone, une seule fois, comprend tout, et rien ne le fait tiquer. Écrit dans
+  `bot/consignes_fr.py`, verrouillé par `tests/test_redaction_fr.py` :
+  - **le ton d'un compte d'actualité français** (AlertesInfos, HugoDécrypte, Mediavenir) : la nouvelle tout de
+    suite, une à trois phrases, un français de journaliste. Ni langage parlé (« du coup », « se faire avoir »,
+    « en entier »), ni ton d'instituteur (« ces petites pièces qui font marcher les ordinateurs »), ni phrase qui
+    dit ce qu'on ne sait pas : ce qui n'est pas sûr tient en un mot (« devrait », « selon l'entreprise ») ;
   - **la nouvelle est intéressante, pas la façon de la tourner** : jamais d'accroche, de mystère, de
-    devinette, de chute, de jeu de mots, de phrase hachée. La première phrase dit toute la nouvelle ; une à
-    trois phrases répondent aux questions qu'elle fait naître ; le post s'arrête quand tout est dit ;
-  - des phrases entières, comme les gens d'ici parlent ; ce que les lecteurs ne connaissent pas est présenté
-    en quelques mots (« OpenAI, la société qui fait ChatGPT »), ou n'est pas nommé ;
-  - une question ou un sondage à la fin seulement quand les gens ont un avis à donner ; jamais après un
-    malheur. Un sondage ne propose que des réponses neutres, prises dans une liste fermée
-    (`consignes_fr.REPONSES_SONDAGE`) : personne ne les relit avant la publication ;
+    devinette, de chute, de jeu de mots, de phrase hachée. La première phrase dit toute la nouvelle ; une ou
+    deux phrases apportent ce qu'on a envie de savoir ensuite ; le post s'arrête là ;
+  - un nom moins connu est présenté en deux ou trois mots (« OpenAI, le créateur de ChatGPT »), ou n'est pas
+    donné ; jamais en premier mot du post ;
+  - pas de question à la fin, sauf celle d'un sondage ; jamais après un malheur. Un sondage ne propose que des
+    réponses neutres, prises dans une liste fermée (`consignes_fr.REPONSES_SONDAGE`) : personne ne les relit
+    avant la publication ;
+  - **le bot imite ses modèles** (`consignes_fr.EXEMPLES`, le fil et la vidéo modèles) : ceux du 21/12 étaient lourds,
+    les posts aussi. N'y mettre que des textes impeccables, écrits et relus à la main ;
   - **toujours en français d'un bout à l'autre** : le rédacteur n'a que la fiche des faits, en français ; il
     ne voit jamais l'article anglais, ni nos anciens posts comme modèles, ni un conseil d'écriture de
     l'agent d'analyse ;
-  - **rien ne part si le lecteur test n'a pas compris** : 9 sur 10 voulu, 8 au moins après trois essais ;
-    sinon une autre histoire, sinon pas de post. Jamais baisser ces seuils pour « remplir » un créneau ;
+  - **rien ne part si le correcteur tique** (9 sur 10, sans exception) **ni si le lecteur test n'a pas compris**
+    (9 sur 10 voulu, 8 au moins après trois essais) ; sinon une autre histoire, sinon pas de post. Jamais baisser
+    ces seuils pour « remplir » un créneau ;
   - ces consignes restent courtes : ne pas y empiler une règle par défaut trouvé (c'est ce qui avait rendu
     les anciennes illisibles) ; corriger l'exemple ou la phrase en cause.
 - **Le vocabulaire français des interdits** est dans `bot/french.py`, et `bot/filters.py` l'applique
@@ -287,23 +300,35 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
        racontée, ce qui marche et les tendances. Ne lui sont plus montrés (`_encore_possibles`) : les articles
        de nos posts des 7 derniers jours, et ceux d'une histoire essayée en vain ces 3 derniers jours
        (`histoires_ecartees` dans l'état ; trop mince pour un fil ou une vidéo, elle peut encore faire un post) ;
-    2. `fiche` (`fiche-<genre>`) : les articles lus une fois, les faits notés en français simple, avec les
-       présentations, les questions que les gens poseront et les réserves ; une histoire creuse s'arrête là ;
-    3. `_versions` (`post-<genre>`) : trois façons de raconter — `JOURNAL` (droit au but), `GENS` (en partant
-       de ceux que ça touche), `PROCHE` (comme à un proche) —, notées dans `fmt.hook` pour que les chiffres
-       disent laquelle plaît ; `_controle` applique les garde-fous du code ;
-    4. `lire` (`lecteur-<genre>`) : un lecteur qui n'a QUE les textes dit ce qu'il a compris, ce qui l'a
-       bloqué, et note clarté et envie sur 10. Un fil est lu deux fois : le premier post seul, puis tout.
-       Ses avis doivent être numérotés 1, 2, 3 ; sinon on redemande une fois, puis aucun de ces textes ne part ;
-    5. `_factcheck`, articles sous les yeux ; il reçoit aussi ce que le lecteur a compris, pour arrêter un
+    2. `fiche` (`fiche-<genre>`) : les articles lus une fois, les faits notés en français de journal, avec ce que
+       les gens répéteront, les présentations et les réserves ; une histoire creuse, ou une règle, un prix ou un
+       service dont rien ne dit qu'il vaut pour la France, s'arrête là ;
+    3. `_versions` (`post-<genre>`) : trois versions — `ALERTE` (la nouvelle seule), `DÉTAIL` (avec ce que les gens
+       vont répéter), `PRATIQUE` (avec ce que ça change) —, notées dans `fmt.hook` pour que les chiffres disent
+       laquelle plaît ; la question d'un sondage est rendue à part, et `_sans_question` retire celle que le
+       rédacteur colle par habitude ;
+    4. `relire` (`correcteur-<genre>`, consigne `CORRECTEUR`) : un correcteur de journal, qui n'a que les textes,
+       signale ce qui n'est pas du bon français, corrige, puis relit ce qu'il a changé (la note est celle du
+       texte rendu). Sous `FRANCAIS_VOULU` (9), le texte est réécrit avec ses remarques. Il passe sur chaque
+       version, chaque post d'un fil, chaque champ d'une vidéo (jamais les mots exacts d'une citation) et la
+       question d'un sondage ; ce qu'il rend repasse par les garde-fous du code (`_controle`) ;
+    5. `lire` (`lecteur-<genre>`) : un lecteur qui n'a QUE les textes dit ce qu'il a compris, ce qui l'a
+       bloqué, et note clarté et envie sur 10. Un fil est lu deux fois : le premier post seul, puis tout ;
+    6. `_factcheck`, articles sous les yeux ; il reçoit aussi ce que le lecteur a compris, pour arrêter un
        texte exact qui ferait croire autre chose.
+    Correcteur et lecteur numérotent leurs réponses 1, 2, 3 ; sinon on redemande une fois, puis aucun de ces
+    textes ne part (`_numerotes`).
     Seuils en tête du fichier (`CLARTE_VOULUE` 9, `CLARTE_MIN` 8, `ENVIE_VOULUE` 7, `ENVIE_MIN` 5, `ENVIE_CHAUD`
     6), étalonnés le 21/12 : 6,8 de clarté en moyenne pour les 34 posts que le propriétaire ne comprenait pas,
-    9,2 pour douze posts clairs écrits à la main. Trois essais par histoire, trois histoires par créneau.
+    9,2 pour douze posts clairs écrits à la main. Le correcteur, étalonné le 22/12 : 5 en moyenne pour les douze
+    phrases bancales du 21/12 (4 pour celle que le propriétaire a montrée), 9,7 pour dix-huit vrais posts de
+    comptes d'actualité ou écrits à la main ; il n'a que le texte exprès (avec la fiche, il réclamait des détails et
+    alourdissait de bonnes phrases). Le lecteur, rendu moins sévère sur les noms le même jour : 7,3 et 9,2 sur les
+    mêmes textes. Trois essais par histoire, trois histoires par créneau.
     `RedactionFR.probleme` : vide quand Claude est en panne (`en_panne` : le créneau sera retenté), rempli quand
     rien n'était assez bon (le créneau est sauté, une histoire à chaud n'est pas retentée de la journée). Une
-    réponse illisible fait seulement passer à l'histoire suivante. Au pire, un créneau coûte une quarantaine
-    d'appels à Claude (une centaine pour la semaine en revue), une journée où tout est refusé environ 220 ;
+    réponse illisible fait seulement passer à l'histoire suivante. Au pire, un créneau coûte une soixantaine
+    d'appels à Claude (le double pour la semaine en revue) ;
   - les refus sont redits au rédacteur en français (`retour_fr`, `_RETOURS`) ; un nouveau motif de refus dans
     `filters` doit y avoir sa ligne ;
   - sondages (`_sondage_sur`, limites tenues par le code) : quatre par semaine au plus (`SONDAGES_SEMAINE`), à la
@@ -555,7 +580,7 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
 - **Vidéos explicatives animées** (`bot/explainer.py`, `Writer.draft_explainer`, 23/11/2026) :
   - `EXPLAINER_SLOTS` (vide par défaut) ; la vidéo prend la place du post prévu à moins d'1 h ; un jour
     de thread, le thread passe avant ; rédigée 1 h 30 avant en mode auto ;
-  - script de Claude (`EXPLAINER_PROMPT` ; en français `consignes_fr.VIDEO`, lu par le lecteur test) : titre, 2 à 5 scènes (`fact`, `steps`, `compare`,
+  - script de Claude (`EXPLAINER_PROMPT` ; en français `consignes_fr.VIDEO`, relu par le correcteur, lu par le lecteur test) : titre, 2 à 5 scènes (`fact`, `steps`, `compare`,
     `quote`), fin, post de 200 caractères ; contrôlé comme un post (`publish_problem` sur chaque écran,
     `ungrounded_number`, auteur d'une citation jamais un média `names_news_outlet`, mise en page réelle
     `layout_problem`, relecture `_factcheck`), une réécriture guidée, sinon créneau sauté ;
@@ -666,7 +691,7 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
 - **Tests** : `python -m pytest -q -p no:cacheprovider`. Ils ne touchent jamais le réseau ; Claude, X et
   Telegram sont simulés (pages, photos et vidéos aussi ; les tests de découpage lancent le vrai ffmpeg sur
   une vidéo fabriquée sur place ; Wikimedia aussi ; les vidéos explicatives sont fabriquées en petit avec
-  le vrai ffmpeg) ; 6 806 tests sur le Mac au 22/12/2026 (sans les 35 de l'installateur), 6 840 (1 ignoré exprès) sur le serveur.
+  le vrai ffmpeg) ; 6 849 tests sur le Mac au 22/12/2026 (sans les 35 de l'installateur), 6 883 (1 ignoré exprès) sur le serveur.
   Compte en français : réponses de Claude simulées dans `tests/fr_flow.py`. Sur le Mac, les tests
   de l'installateur (`tests/test_deploy_scripts.py`) sont sautés, faute de `flock` : pour les voir avant
   d'installer, envoyer une copie du code dans un dossier temporaire du serveur et y lancer pytest avec
@@ -741,54 +766,52 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
 
 Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
 
-### Écrit directement en français — installé le 21/12/2026 à 23 h 41 (`3c63858`)
+### Du bon français, le ton d'un compte d'actualité — installé le 22/12/2026 à 13 h 02 (`454eea6`)
 
-- **La demande** (21/12/2026) : « on ne comprend rien aux posts, c mystique, on dirait des devinettes, il faut
-  faire les posts en français directement et pas traduire depuis l'anglais, aucun post n'apporte de vues, 0
-  engouement, 0 engagement ».
-- **D'où ça venait** : (1) 28 000 caractères de consignes en anglais qui demandaient d'abord d'intriguer (cinq
-  accroches avant d'écrire, des versions poussées à s'écarter, un juge qui notait la surprise) ; (2) des
-  histoires prises dans les titres américains, aucun titre français dans les vingt premiers ; (3) la clarté
-  jugée par quelqu'un qui avait lu l'article ; (4) nos anciens posts et les conseils de l'agent d'analyse
-  donnés comme modèles ; (5) des heures de publication américaines.
-- **Ce qui a changé** : tout ce que décrivent « Compris du premier coup » (section 3), « l'écriture »,
-  « sources », « veille du marché » et « rythme du serveur » (section 4). Statistiques remises à zéro.
-- **Nos chiffres au 21/12** (posts de plus de 20 h) : anglais, 122 posts, 41 vues en médiane, 31 « j'aime » ;
-  français du 08 au 15/12, 44 posts, 34 vues, 2 « j'aime » ; français depuis le 16/12, 29 posts, 34 vues,
-  1 « j'aime ». Les histoires du quotidien : 58 vues (3 posts seulement). Aucun sondage sur les 200 derniers posts.
-- **Ce qui marche en France, lu par l'API** (8 comptes, 5 posts chacun, 0,28 $) : AlertesInfos 957 à 14 226
-  « j'aime » par post, Mediavenir 3 379 à 5 473, CerfiaFR 297 à 3 604, HugoDecrypte 308 à 5 900 ; Numerama,
-  Frandroid, Phonandroid et TF1 Info presque tous entre 0 et 5. Une phrase, comprise tout de suite, sur la vie
-  des Français : c'est ça qui fait réagir, pas la tech.
-- **Essais réels** (rien de publié) : huit posts illisibles refaits à partir des mêmes articles (sept écrits,
-  clarté 9 ou 10 ; un refusé à raison), puis onze contenus sur les actus du 21/12 au soir (posts, à chaud,
-  vidéos, fils, semaine en revue), tous écrits, tous compris du lecteur test ; et trois posts de plus après les
-  corrections de la revue (le lecteur test les note 9, 9 et 10 ; aucun refus à tort) et deux sondages (« Vous
-  allez cocher l'option ? » : Oui, Non, Peut-être). Essais du 21/12 : 7,08 $ de Claude (crédits gratuits, comptés
-  dans le plafond ; 102,40 $ pour décembre au soir du 21) et 0,28 $ de lectures X. Le même soir, l'ancienne version
-  avait perdu son créneau de 23 h : huit versions écrites, toutes refusées, 1,17 $ dépensés, sur « Claude refuse certaines
-  recherches pour rendre les IA plus puissantes ».
-- **Coût attendu** : un post 0,20 à 0,26 $, une vidéo ou un fil 0,35 $, la semaine en revue
-  0,80 $, la veille de l'actu chaude 0,06 $ par
-  vérification : 3 à 3,5 $ par jour, sous le plafond.
-- **Tests** : 209 pour la nouvelle écriture (`tests/test_redaction_fr.py`, `tests/test_quotidien_fr.py`) ; toute la
-  suite au vert sur le Mac et sur le serveur (11 min 24 s), `--check` au vert, aucun avertissement au redémarrage.
-- **Pas encore vu en vrai** : un premier post publié par cette version (rien ne part la nuit), et un sondage accepté
-  par X (s'il le refusait, le post partirait sans lui : `publisher`).
-- **Revue indépendante** (un agent, tout le code de la nouvelle écriture) : aucun plantage, aucune boucle sans fin,
-  compte anglais inchangé. Deux défauts graves, corrigés avant d'installer et revérifiés avec les essais de la
-  revue elle-même : personne ne relisait les réponses d'un sondage (« C'est haram » ou un nom de candidat pouvait
-  partir) ; quand le lecteur test se trompait de numéro, sa bonne note allait à la version obscure, qui partait.
-  Corrigés aussi : un créneau perdu après une seule réponse illisible ; une histoire refusée rachetée au créneau
-  suivant, ou à chaque vérification de l'actu chaude (17 appels à chaque fois) ; le même article raconté deux
-  fois dans la semaine ; les annonces étrangères jamais montrées pour l'actu chaude ; un « oui » du relecteur
-  suivi d'un reproche accepté ; des médias nommés (« a dit le ministre à Franceinfo ») ; les débuts et fins déjà
-  pris inconnus du rédacteur ; GTA ou YouTube connus du rédacteur mais pas du lecteur test ; un post renvoyé une
-  deuxième fois quand X répond « oui » sans donner de numéro.
-- **À surveiller** : son avis à lui, d'abord ; les créneaux sautés (« rien d'assez clair », « n'intéresse
-  personne » dans le journal : s'il y en a beaucoup, chercher de meilleures histoires, jamais baisser les
-  seuils) ; laquelle des trois façons de raconter plaît (`fmt.hook`) ; l'effet des sondages ; la première
-  lecture des comptes français (« Veille : 4 compte(s) lu(s) ») ; le coût Claude et X.
+- **La demande** (22/12/2026 à midi, devant un « après » que l'assistant lui montrait comme réussi) : « regarde
+  toi-même franchement […] « On ne sait pas encore si ça vaut en France. » ça veut dire quoi on ne sait pas si ça
+  vaut en France ? c'est même pas français ».
+- **Il avait raison, et pas sur une seule phrase** : relus un par un, presque tous les textes du 21/12 avaient ce
+  défaut (« Mais pas avant fin 2028 environ », « Les députés européens ont voté : si un escroc… », « L'Europe l'a voté,
+  mais pas avant… », « donc cartes et applis peuvent tomber en panne »). Le lecteur test leur mettait 9 ou 10.
+- **D'où ça venait** : les consignes du 21/12 demandaient d'écrire « comme à un proche au téléphone », de tout
+  expliquer et de dire ce qu'on ne sait pas ; les exemples à imiter étaient eux-mêmes lourds ; personne, dans la
+  chaîne, ne jugeait la langue ; et cette histoire (une règle de Fortnite dont rien ne disait qu'elle valait ici)
+  n'aurait pas dû être racontée.
+- **Ce qui a changé** (sections 3 et 4) : le ton d'un compte d'actualité ; dix posts, un fil et une vidéo modèles,
+  écrits à la main ; le correcteur ; la question d'un sondage à part (« Bonne ou mauvaise idée ? » finissait
+  presque tous les premiers essais) ; une fiche qui écarte ce qui ne concerne pas la France.
+- **Ce jour-là** : bot mis en pause de 12 h 14 à l'installation, vidéo de 12 h 31 retenue (écrite avant ce
+  changement). Le post du matin sur la BCE, écrit par la version du 21/12, est resté en ligne.
+- **Essais réels** (rien de publié) : une cinquantaine de posts sur de vraies actus de la semaine et du jour, six fils, quatre
+  vidéos, tous relus un par un par l'assistant comme un lecteur français qui n'a pas lu l'article. Par exemple :
+  « Les banques devront rembourser intégralement les victimes de faux conseillers bancaires, a décidé le Parlement
+  européen. Jusqu'ici, beaucoup refusaient, car le client avait validé lui-même le virement. La règle devrait
+  s'appliquer fin 2028. » La règle de Fortnite, elle, est écartée dès la lecture. Deux vidéos sur quatre ont été
+  refusées après trois essais (des écrans se contredisaient) : un post prend alors leur place. Coût : 15,63 $ de
+  Claude (crédits gratuits, comptés dans le plafond ; 119 $ pour décembre au 22 à midi).
+- **Le vrai étalon** : les 34 posts du 16 au 21/12, ceux qu'il ne comprenait pas. Le correcteur ou le lecteur test en
+  arrêtent 31 (le lecteur seul en laisserait passer 8) ; les trois autres (Cdiscount, Miami, le pneu crevé) sont
+  clairs. Aucune des dix phrases bancales du 21/12 ne passe. **À relancer
+  après tout changement des consignes `CORRECTEUR` ou `LECTEUR`** : `tests/etalon_fr.py` (0,80 $, rien de publié ; la
+  commande est en tête du fichier).
+- **Coût** : le correcteur ajoute 0,02 à 0,04 $ par texte ; un post complet, choix compris, 0,25 à 0,35 $. Au pire
+  (tout refusé, trois histoires, sept jets), 60 appels à Claude pour un créneau, 39 avant ; 117 pour un fil.
+- **Revue indépendante** (un agent, un tour) : rien de grave ; compte anglais inchangé ; une panne de Claude au
+  milieu n'écarte aucune histoire. Corrigé avant d'installer : la voix d'une vidéo ne lit pas le mot en gros (la
+  vidéo modèle ne voulait rien dire sans lui) ; une citation n'était jugée par personne ; un texte accepté puis jugé
+  mauvais partait quand même ; « Aucun défaut. » pouvait remplacer un post ; le relecteur des faits acceptait encore
+  « On ne sait pas encore si ça vaut en France » et réclamait des « environ » ; cinq modèles peu clairs.
+- **Nos chiffres au 21/12** (posts de plus de 20 h) : anglais, 122 posts, 41 vues en médiane, 31 « j'aime » ; français
+  du 08 au 15/12, 44 posts, 34 vues, 2 « j'aime » ; du 16 au 21/12, 29 posts, 34 vues, 1 « j'aime ».
+- **Ce qui marche en France, lu par l'API** : AlertesInfos 957 à 15 231 « j'aime » par post, Mediavenir 3 379 à 5 473,
+  CerfiaFR 297 à 6 206 ; Numerama, Frandroid, Phonandroid et TF1 Info presque tous entre 0 et 5. Une phrase,
+  comprise tout de suite, sur la vie des Français. Côté IA, ce qui a pris chez CerfiaFR les 21 et 22/12 : une IA qui repère 116
+  sites archéologiques sous les forêts françaises (1 817), une autre qui « lit » un vinyle avec la caméra d'un
+  iPhone (1 671).
+- **À surveiller** : son avis à lui, d'abord ; les créneaux sautés (« mal écrit », « pas clair » dans le journal : s'il
+  y en a beaucoup, revoir les modèles ou les histoires, jamais les seuils) ; laquelle des trois versions plaît
+  (`fmt.hook`) ; un premier sondage accepté par X ; le coût.
 - **Ce que le bot ne peut pas régler seul, dit au propriétaire** : les 2 875 abonnés viennent de la période
   anglaise et NFT ; X ne montre nos posts presque qu'à eux, et ils ne lisent pas le français. Personne ne peut
   promettre des vues. Ce qui dépend de lui : payer pour booster un bon post, liker ou répondre à la main,
@@ -865,7 +888,7 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
 
 ### Pistes
 
-- Après une semaine de la nouvelle version : lire `--report`, comparer les sujets et les trois façons de raconter,
+- Après une semaine de la nouvelle version : lire `--report`, comparer les sujets et les trois versions (`fmt.hook`),
   montrer au propriétaire les posts qui ont le mieux marché.
 - Deux heures au moins entre deux posts (conseil de l'agent spécialiste) ; format vertical 9:16 pour les
   vidéos ; une vidéo courte pour les posts à chaud : à décider sur chiffres.
