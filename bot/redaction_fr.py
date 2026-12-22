@@ -47,6 +47,7 @@ ESSAIS = 3                 # le premier jet, puis deux réécritures guidées
 # refusées ou que je juge bancales, 9,7 pour de vrais posts de comptes d'actualité français.
 FRANCAIS_VOULU = 9         # en dessous, le texte ne part pas : on réécrit, sinon une autre histoire
 RELECTURES = 3             # passages du correcteur : la relecture, puis celle de ses propres corrections
+FRANCAIS_GRAVE = 7         # un texte déjà accepté n'est repris que pour un défaut sérieux vu au passage suivant
 CLARTE_VOULUE = 9          # en dessous, on réécrit…
 CLARTE_MIN = 8             # … et si rien n'y arrive, la meilleure version à 8 part ; jamais moins
 ENVIE_VOULUE = 7           # en dessous, on raconte aussi l'histoire suivante et on garde la plus forte
@@ -497,19 +498,23 @@ class RedactionFR:
     def relire(self, genre: str, textes: list[str], quoi: str = "") -> list[Correction] | None:
         """Les textes tels qu'ils peuvent partir, chacun avec SA note. Ce que le correcteur a changé lui est remontré,
         au milieu des autres textes (seule, « La banque pourra encore refuser » lui faisait demander « refuser
-        quoi ? »), sans lui dire que ça vient de lui. None si Claude n'a pas répondu."""
+        quoi ? »), sans lui dire que ça vient de lui. Un texte déjà accepté n'est repris que s'il y voit alors un
+        défaut sérieux, par exemple une contradiction avec un autre. None si Claude n'a pas répondu."""
         rendus = [Correction(t) for t in textes]
-        a_juger = list(range(len(textes)))
+        a_juger = set(range(len(textes)))
         for passage in range(1, RELECTURES + 1):
             relus = self.corriger(genre, [r.texte for r in rendus], quoi)
             if relus is None:
                 return None
-            changes = []
-            for i in a_juger:
-                rendus[i] = Correction(rendus[i].texte, relus[i].note, relus[i].defauts)
-                if relus[i].texte.split() != rendus[i].texte.split() and passage < RELECTURES:
-                    rendus[i] = Correction(relus[i].texte)            # note 0 tant qu'il n'est pas relu
-                    changes.append(i)
+            dernier, changes = passage == RELECTURES, set()
+            for i, (r, c) in enumerate(zip(rendus, relus, strict=True)):
+                if i not in a_juger and (dernier or c.note > FRANCAIS_GRAVE):
+                    continue
+                if c.texte.split() != r.texte.split() and not dernier:
+                    rendus[i] = Correction(c.texte)                   # note 0 tant qu'il n'est pas relu
+                    changes.add(i)
+                elif i in a_juger:
+                    rendus[i] = Correction(r.texte, c.note, c.defauts)
             if not changes:
                 break
             a_juger = changes

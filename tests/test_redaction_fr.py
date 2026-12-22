@@ -226,23 +226,31 @@ def test_the_proofreader_never_goes_round_in_circles(fr, state):
     assert llm.labels().count("correcteur-news") == R.RELECTURES * R.ESSAIS
 
 
-def test_a_text_already_accepted_is_not_judged_again(fr, state):
-    """Un texte jugé bon au premier passage n'est pas refusé parce qu'il sert de contexte au second."""
-    vus = {"n": 0}
-    def changeant(label, system, user, schema):
+def _passages(*notes_du_second):
+    """Le correcteur corrige le 1er texte, puis donne ces notes au 2e texte (accepté d'abord) aux passages suivants."""
+    vus, bon = {"n": 0}, "Les banques devront rembourser les victimes, c'est la règle."
+
+    def repondre(label, system, user, schema):
         vus["n"] += 1
         if vus["n"] == 1:
             return correcteur({"si ça vaut": NOUVELLE})(label, system, user, schema)
-        return {"textes": [{"n": 1, "defauts": [], "note": 10, "corrige": NOUVELLE},
-                           {"n": 2, "defauts": ["change d'avis"], "note": 4, "corrige": "Autre chose."}]}
-    w, _ = make_writer(fr, state, flux("news", versions(BANCAL, POST_FR_2), relu=changeant, lu=lecteur([(9, 6), (10, 9)])))
-    assert w.draft_post("news", [actu(1)], [], "").texts == [propre(POST_FR_2)]
+        t, note = textes_recus(user), notes_du_second[min(vus["n"] - 2, len(notes_du_second) - 1)]
+        return {"textes": [{"n": 1, "defauts": [], "note": 10, "corrige": t[0]},
+                           {"n": 2, "defauts": ["contredit le premier"] if note < 9 else [], "note": note,
+                            "corrige": bon if note < 9 else t[1]}]}
+    return repondre, bon
 
 
-def test_the_good_version_goes_out_when_another_is_badly_written(fr, state):
-    w, llm = make_writer(fr, state, flux("news", versions(BANCAL, POST_FR_2), relu=correcteur(notes={"si ça vaut": 6})))
-    assert w.draft_post("news", [actu(1)], [], "").texts == [propre(POST_FR_2)]
-    assert llm.labels().count("post-news") == 1
+@pytest.mark.parametrize("notes, parti, passages", [
+    ((8,), POST_FR_2, 2),                      # une nuance de plus sur un texte déjà accepté : il ne bouge pas
+    ((6, 10), None, 3),                        # une contradiction : il est repris, et sa correction relue
+])
+def test_a_text_already_accepted_is_only_taken_back_for_a_serious_fault(fr, state, notes, parti, passages):
+    """Vidéo du 22/12/2026 : « Avant : la banque refusait », accepté seul, contredisait « Rien ne change encore »."""
+    repondre, bon = _passages(*notes)
+    w, llm = make_writer(fr, state, flux("news", versions(BANCAL, POST_FR_2), relu=repondre, lu=lecteur([(9, 6), (10, 9)])))
+    assert w.draft_post("news", [actu(1)], [], "").texts == [propre(parti or bon)]
+    assert llm.labels().count("correcteur-news") == passages
 
 
 @pytest.mark.parametrize("faux, dit", [

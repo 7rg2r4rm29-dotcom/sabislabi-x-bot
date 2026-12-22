@@ -148,7 +148,7 @@ LE FRANÇAIS
 - Écris directement en français, avec les mots et les tournures des journaux français. Une phrase qui sent la traduction, tu la changes.
 - Une idée par phrase. Des phrases de dix à vingt-cinq mots, complètes.
 - Le mot juste : une loi est adoptée, une règle s'applique ou entre en vigueur, une entreprise annonce, lance, supprime, rembourse, une appli permet de faire quelque chose.
-- Un nom moins connu se présente en deux ou trois mots, une seule fois ; s'il n'aide pas à comprendre, ne le donne pas (« une entreprise américaine »). Ne commence jamais par un nom que personne ne connaît : commence par ce que c'est (« Un robot humanoïde français… »). N'explique jamais ce que tout le monde connaît : une puce, un virement, la Banque centrale européenne.
+- Un nom moins connu se présente en deux ou trois mots, une seule fois ; s'il n'aide pas à comprendre, ne le donne pas (« une entreprise américaine »). Ne commence jamais par un nom que personne ne connaît (« Calvin soulève des pneus chez Renault ») : commence par ce que c'est (« Un robot humanoïde français soulève des pneus chez Renault »). N'explique jamais ce que tout le monde connaît : une puce, un virement, la Banque centrale européenne.
 - « IA » suffit : tout le monde comprend.
 - Les dates comme on les écrit : « fin 2028 », « dès lundi », « à partir du 31 mars », « d'ici deux ans ».
 - Ce qui n'est pas certain tient en un mot : « devrait », « pourrait », « selon l'entreprise », « d'après lui ». Jamais une phrase de plus pour dire ce qu'on ne sait pas.
