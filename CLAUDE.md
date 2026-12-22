@@ -308,10 +308,11 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
        laquelle plaît ; la question d'un sondage est rendue à part, et `_sans_question` retire celle que le
        rédacteur colle par habitude ;
     4. `relire` (`correcteur-<genre>`, consigne `CORRECTEUR`) : un correcteur de journal, qui n'a que les textes,
-       signale ce qui n'est pas du bon français, corrige, puis relit ce qu'il a changé (la note est celle du
-       texte rendu). Sous `FRANCAIS_VOULU` (9), le texte est réécrit avec ses remarques. Il passe sur chaque
-       version, chaque post d'un fil, chaque champ d'une vidéo (jamais les mots exacts d'une citation) et la
-       question d'un sondage ; ce qu'il rend repasse par les garde-fous du code (`_controle`) ;
+       signale ce qui n'est pas du bon français, corrige, puis relit ce qu'il a changé, au milieu des autres
+       textes (`RELECTURES` : trois passages au plus ; la note est celle du texte rendu). Sous `FRANCAIS_VOULU`
+       (9), le texte est réécrit avec ses remarques. Il passe sur chaque version, chaque post d'un fil, chaque
+       champ d'une vidéo (une citation est jugée, jamais corrigée) et la question d'un sondage ; ce qu'il rend
+       repasse par les garde-fous du code (`_controle`) ;
     5. `lire` (`lecteur-<genre>`) : un lecteur qui n'a QUE les textes dit ce qu'il a compris, ce qui l'a
        bloqué, et note clarté et envie sur 10. Un fil est lu deux fois : le premier post seul, puis tout ;
     6. `_factcheck`, articles sous les yeux ; il reçoit aussi ce que le lecteur a compris, pour arrêter un
@@ -320,8 +321,8 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
     textes ne part (`_numerotes`).
     Seuils en tête du fichier (`CLARTE_VOULUE` 9, `CLARTE_MIN` 8, `ENVIE_VOULUE` 7, `ENVIE_MIN` 5, `ENVIE_CHAUD`
     6), étalonnés le 21/12 : 6,8 de clarté en moyenne pour les 34 posts que le propriétaire ne comprenait pas,
-    9,2 pour douze posts clairs écrits à la main. Le correcteur, étalonné le 22/12 : 5 en moyenne pour les douze
-    phrases bancales du 21/12 (4 pour celle que le propriétaire a montrée), 9,7 pour dix-huit vrais posts de
+    9,2 pour douze posts clairs écrits à la main. Le correcteur, étalonné le 22/12 : 5 en moyenne pour dix
+    textes bancals du 21/12 (4 pour celui que le propriétaire a montré), 9,7 pour dix-huit vrais posts de
     comptes d'actualité ou écrits à la main ; il n'a que le texte exprès (avec la fiche, il réclamait des détails et
     alourdissait de bonnes phrases). Le lecteur, rendu moins sévère sur les noms le même jour : 7,3 et 9,2 sur les
     mêmes textes. Trois essais par histoire, trois histoires par créneau.
@@ -691,7 +692,7 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
 - **Tests** : `python -m pytest -q -p no:cacheprovider`. Ils ne touchent jamais le réseau ; Claude, X et
   Telegram sont simulés (pages, photos et vidéos aussi ; les tests de découpage lancent le vrai ffmpeg sur
   une vidéo fabriquée sur place ; Wikimedia aussi ; les vidéos explicatives sont fabriquées en petit avec
-  le vrai ffmpeg) ; 6 849 tests sur le Mac au 22/12/2026 (sans les 35 de l'installateur), 6 883 (1 ignoré exprès) sur le serveur.
+  le vrai ffmpeg) ; 6 850 tests sur le Mac au 22/12/2026 (sans les 35 de l'installateur), 6 884 (1 ignoré exprès) sur le serveur.
   Compte en français : réponses de Claude simulées dans `tests/fr_flow.py`. Sur le Mac, les tests
   de l'installateur (`tests/test_deploy_scripts.py`) sont sautés, faute de `flock` : pour les voir avant
   d'installer, envoyer une copie du code dans un dossier temporaire du serveur et y lancer pytest avec
@@ -766,7 +767,7 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
 
 Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
 
-### Du bon français, le ton d'un compte d'actualité — installé le 22/12/2026 à 13 h 02 (`454eea6`)
+### Du bon français, le ton d'un compte d'actualité — installé le 22/12/2026 à 13 h 02 (`454eea6`), modèles retouchés à 13 h 20 (`725b4a1`)
 
 - **La demande** (22/12/2026 à midi, devant un « après » que l'assistant lui montrait comme réussi) : « regarde
   toi-même franchement […] « On ne sait pas encore si ça vaut en France. » ça veut dire quoi on ne sait pas si ça
@@ -782,17 +783,23 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
   écrits à la main ; le correcteur ; la question d'un sondage à part (« Bonne ou mauvaise idée ? » finissait
   presque tous les premiers essais) ; une fiche qui écarte ce qui ne concerne pas la France.
 - **Ce jour-là** : bot mis en pause de 12 h 14 à l'installation, vidéo de 12 h 31 retenue (écrite avant ce
-  changement). Le post du matin sur la BCE, écrit par la version du 21/12, est resté en ligne.
-- **Essais réels** (rien de publié) : une cinquantaine de posts sur de vraies actus de la semaine et du jour, six fils, quatre
-  vidéos, tous relus un par un par l'assistant comme un lecteur français qui n'a pas lu l'article. Par exemple :
-  « Les banques devront rembourser intégralement les victimes de faux conseillers bancaires, a décidé le Parlement
-  européen. Jusqu'ici, beaucoup refusaient, car le client avait validé lui-même le virement. La règle devrait
-  s'appliquer fin 2028. » La règle de Fortnite, elle, est écartée dès la lecture. Deux vidéos sur quatre ont été
-  refusées après trois essais (des écrans se contredisaient) : un post prend alors leur place. Coût : 15,63 $ de
-  Claude (crédits gratuits, comptés dans le plafond ; 119 $ pour décembre au 22 à midi).
+  changement). Le post du matin sur la BCE, écrit par la version du 21/12, est resté en ligne. Premier vrai post de
+  la nouvelle version à 13 h 06, en texte seul (la photo était une image de banque d'images) : « Le Parlement européen
+  a adopté des textes qui obligeront les banques à rembourser les victimes de faux conseillers bancaires, même quand
+  elles ont validé le virement. Aujourd'hui, beaucoup de banques refusent en invoquant une « négligence grave ». »
+  Le deuxième, à chaud, à 15 h 33, avec photo, d'après trois articles anglais : « Le service en ligne des consoles
+  Xbox de Microsoft est en panne dans le monde entier ce mardi. Des joueurs disent ne plus pouvoir lancer GTA 6, même
+  pour jouer en solo, alors qu'ils ont acheté le jeu. »
+- **Essais réels** (rien de publié), relus un par un par l'assistant comme un lecteur français qui n'a pas lu
+  l'article : 55 histoires de la semaine et du jour, 43 écrites et 12 écartées à la lecture (dont la règle de
+  Fortnite) ; six fils, un refusé ; quatre vidéos, deux refusées après trois essais (des écrans se contredisaient) : un
+  post prend alors leur place. Par exemple : « Les banques devront rembourser intégralement les victimes de faux
+  conseillers bancaires, a décidé le Parlement européen. Jusqu'ici, beaucoup refusaient, car le client avait validé
+  lui-même le virement. La règle devrait s'appliquer fin 2028. » Coût : 17,14 $ de Claude (crédits gratuits, comptés
+  dans le plafond ; 122 $ pour décembre au 22 à 16 h).
 - **Le vrai étalon** : les 34 posts du 16 au 21/12, ceux qu'il ne comprenait pas. Le correcteur ou le lecteur test en
   arrêtent 31 (le lecteur seul en laisserait passer 8) ; les trois autres (Cdiscount, Miami, le pneu crevé) sont
-  clairs. Aucune des dix phrases bancales du 21/12 ne passe. **À relancer
+  clairs. Aucun des dix textes bancals du 21/12 ne passe. **À relancer
   après tout changement des consignes `CORRECTEUR` ou `LECTEUR`** : `tests/etalon_fr.py` (0,80 $, rien de publié ; la
   commande est en tête du fichier).
 - **Coût** : le correcteur ajoute 0,02 à 0,04 $ par texte ; un post complet, choix compris, 0,25 à 0,35 $. Au pire
@@ -809,8 +816,13 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
   comprise tout de suite, sur la vie des Français. Côté IA, ce qui a pris chez CerfiaFR les 21 et 22/12 : une IA qui repère 116
   sites archéologiques sous les forêts françaises (1 817), une autre qui « lit » un vinyle avec la caméra d'un
   iPhone (1 671).
+- **Les vues restent presque nulles, et le bon français n'y suffira pas** (relevé du 22/12 à 14 h 25) : 17, 27 et 22
+  vues pour les trois derniers posts du 21/12, 13 pour celui du matin, 4 pour le premier de la nouvelle version après
+  une heure vingt ; aucun « j'aime ». À lui redire franchement, chiffres à l'appui.
+- **Pas encore vu en vrai** : un fil, une vidéo et un sondage publiés par cette version.
 - **À surveiller** : son avis à lui, d'abord ; les créneaux sautés (« mal écrit », « pas clair » dans le journal : s'il
-  y en a beaucoup, revoir les modèles ou les histoires, jamais les seuils) ; laquelle des trois versions plaît
+  y en a beaucoup, revoir les modèles ou les histoires, jamais les seuils ; une version « refusée » sans motif était
+  claire mais sous l'envie minimale) ; laquelle des trois versions plaît
   (`fmt.hook`) ; un premier sondage accepté par X ; le coût.
 - **Ce que le bot ne peut pas régler seul, dit au propriétaire** : les 2 875 abonnés viennent de la période
   anglaise et NFT ; X ne montre nos posts presque qu'à eux, et ils ne lisent pas le français. Personne ne peut
@@ -867,6 +879,8 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
   `~/Documents/sabislabi-x-bot` (git y répond).
 - Le dossier temporaire du Mac est nettoyé la nuit : **pousser sur une branche `wip-…` dès la première étape**,
   puis avancer `main` au moment d'installer (`git push origin wip-…:main`).
+- Si le Mac se met en veille pendant une installation, elle continue sur le serveur : lire la fin du dernier
+  `~/xbv2_deploy_*.log` (« V2_OK », « FIN_DEPLOIEMENT 0 »).
 - Tests en quatre parties lancées ensemble : 15 secondes au lieu d'une minute. Une limite de temps dans un test
   doit tenir sur le serveur, neuf fois plus lent.
 - **Installer hors des créneaux** : un post est rédigé 45 min avant son heure (fil, vidéo : 90 min), et un
