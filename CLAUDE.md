@@ -819,8 +819,11 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
 - **Les vues restent presque nulles, et le bon français n'y suffira pas** (relevé du 22/12 à 14 h 25) : 17, 27 et 22
   vues pour les trois derniers posts du 21/12, 13 pour celui du matin, 4 pour le premier de la nouvelle version après
   une heure vingt ; aucun « j'aime ». À lui redire franchement, chiffres à l'appui.
-- **Pas encore vu en vrai** : un fil, une vidéo et un sondage publiés par cette version.
-- **À surveiller** : son avis à lui, d'abord ; les créneaux sautés (« mal écrit », « pas clair » dans le journal : s'il
+- **Son verdict, le 22/12/2026** : « Oui, c'est clair », devant les deux posts en ligne (les banques et les faux
+  conseillers, la panne des Xbox) et un essai (la baisse des prix à la pompe), montrés tels quels. **C'est le style à
+  garder** : ne pas toucher au ton, aux modèles ni aux seuils sans une nouvelle remarque de sa part. Il n'a pas encore
+  jugé un fil, une vidéo ni un sondage : aucun n'est sorti avec cette version.
+- **À surveiller** : son avis sur les fils et les vidéos ; les créneaux sautés (« mal écrit », « pas clair » dans le journal : s'il
   y en a beaucoup, revoir les modèles ou les histoires, jamais les seuils ; une version « refusée » sans motif était
   claire mais sous l'envie minimale) ; laquelle des trois versions plaît
   (`fmt.hook`) ; un premier sondage accepté par X ; le coût.
