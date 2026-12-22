@@ -816,9 +816,6 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
   comprise tout de suite, sur la vie des Français. Côté IA, ce qui a pris chez CerfiaFR les 21 et 22/12 : une IA qui repère 116
   sites archéologiques sous les forêts françaises (1 817), une autre qui « lit » un vinyle avec la caméra d'un
   iPhone (1 671).
-- **Les vues restent presque nulles, et le bon français n'y suffira pas** (relevé du 22/12 à 14 h 25) : 17, 27 et 22
-  vues pour les trois derniers posts du 21/12, 13 pour celui du matin, 4 pour le premier de la nouvelle version après
-  une heure vingt ; aucun « j'aime ». À lui redire franchement, chiffres à l'appui.
 - **Son verdict, le 22/12/2026** : « Oui, c'est clair », devant les deux posts en ligne (les banques et les faux
   conseillers, la panne des Xbox) et un essai (la baisse des prix à la pompe), montrés tels quels. **C'est le style à
   garder** : ne pas toucher au ton, aux modèles ni aux seuils sans une nouvelle remarque de sa part. Il n'a pas encore
@@ -827,10 +824,33 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
   y en a beaucoup, revoir les modèles ou les histoires, jamais les seuils ; une version « refusée » sans motif était
   claire mais sous l'envie minimale) ; laquelle des trois versions plaît
   (`fmt.hook`) ; un premier sondage accepté par X ; le coût.
-- **Ce que le bot ne peut pas régler seul, dit au propriétaire** : les 2 875 abonnés viennent de la période
-  anglaise et NFT ; X ne montre nos posts presque qu'à eux, et ils ne lisent pas le français. Personne ne peut
-  promettre des vues. Ce qui dépend de lui : payer pour booster un bon post, liker ou répondre à la main,
-  épingler un post en français, ou repartir d'un compte neuf.
+
+### Les vues : diagnostic du 22/12/2026, avec le propriétaire
+
+Point de départ, pour comparer plus tard : 2 875 abonnés, 1 909 abonnements, 35 à 40 vues par post, presque aucun
+« j'aime ».
+
+- **X ne limite pas le compte.** Rapport de novembre envoyé par le propriétaire (x.com/i/jf/under_the_hood, que lui
+  seul peut ouvrir) : 207 posts, aucune étiquette, ni sur les posts ni sur le compte. Pareil en octobre. Celui de
+  décembre, le premier mois en français, sortira vers le 07/01/2027.
+- **Le passage au français n'est pas la cause.** Vues médianes par semaine depuis le 09/11 : 48, 40, 44, 40 en
+  anglais, puis 34 et 37 en français (199 posts mesurés). L'assistant lui avait dit le contraire : corrigé.
+- **Les abonnés sont actifs, mais ce ne sont pas des lecteurs français.** Les 100 derniers arrivés, lus par l'API
+  (0,11 $, 1 $ au pire) : 62 ont publié dans la semaine, 3 ont l'air francophones, 35 parlent de crypto ou de NFT, 74
+  suivent plus de 1 000 comptes.
+- **Le code de X** (`phoenix/README.md`) : pour montrer un post à des inconnus, X compare son sujet ET son auteur avec
+  ce que chaque lecteur a déjà regardé, son pays et sa langue. Un compte connu depuis 2020 d'un public anglophone et
+  crypto part sans doute avec un handicap en français (une déduction, pas une certitude).
+- **Un commentaire bien placé vaut huit posts.** Sous quatre posts d'AlertesInfos et de CerfiaFR (IA, X, Roissy), les
+  commentaires de comptes certifiés laissés dans la première heure font 329 vues en médiane (39 mesurés, 14 au-dessus
+  de 1 000) ; ceux laissés 3 à 6 heures après, 62 (0,24 $). X Premium, qu'il a, fait remonter les réponses.
+- **Conseil donné** : deux ou trois commentaires par jour, écrits et postés par lui, dans l'heure, sous les grands
+  comptes français, avec un vrai fait et ses mots à lui (X étiquette les réponses qui sentent l'IA sous les posts très
+  vus : `RiskyHighVizReply`) ; refaire les comptes après deux semaines. Pas de compte neuf pour l'instant : il
+  repartirait de zéro lui aussi, sans l'ancienneté ni Premium. Pas de publicité : 1 à 4 $ par abonné, d'après des
+  chiffres mondiaux d'agences. Les « communautés » de X ont fermé en mai 2026.
+- **L'assistant peut préparer ces commentaires dans la conversation, à sa demande** (lire les derniers posts des
+  comptes de la veille : 0,10 $) ; jamais les poster, ni le bot : les règles de X et les siennes l'interdisent.
 
 ### Décisions du propriétaire et faits acquis : ne pas les redemander
 
@@ -843,8 +863,8 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
   reparler**, sauf sanction, changement de règle de X, ou s'il pose lui-même la question.
 - **Jamais de like par le programme**, même sur nos posts (section 3) ; pas de bouton Telegram pour ça.
 - **Profil terminé** : bio en français en place mot pour mot (vérifiée par l'API le 14/12), bannière en place.
-  Le post épinglé est encore l'ancien fil anglais (GTA VI par la pensée) : lui proposer un post français
-  quand un bon sortira ; c'est lui qui l'épingle.
+  Le post épinglé est, depuis la mi-décembre, une vidéo en français du 15/12 (« Vous décrivez un petit outil, et
+  Claude le pose… »), écrite dans l'ancien style : lui proposer mieux ; c'est lui qui l'épingle.
 - **@sabislabi est déjà abonné à X Premium.** Vérifier ce genre de chose par l'API avant de suggérer une dépense.
 - **Dépenses X** : « les crédits API que j'ai couvrent le reste des dépenses » (23/11/2026) ; plafond du bot
   30 $ par mois. **Claude** : 195 $ par mois, jamais sa carte (section 4).
@@ -869,9 +889,8 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
   doublent ou triplent ses chances ; le bot n'a pas le droit de les donner, le propriétaire peut, à la main.
 - **Photos et vidéos** : les ouvrir ne rapporte presque rien ; c'est le temps passé qui compte. Plusieurs posts du
   même auteur dans un fil : chaque suivant est minoré.
-- **Ce qui fait limiter un compte** : textes en double, et un score « llm_slop » (contenu d'IA sans valeur). Le
-  rapport d'octobre ne montrait aucune étiquette ; celui de novembre (généré vers le 7/12) n'a pas été vu :
-  x.com/i/jf/under_the_hood, que seul le propriétaire peut ouvrir et envoyer en capture.
+- **Ce qui fait limiter un compte** : textes en double, et un score « llm_slop » (contenu d'IA sans valeur). Les
+  rapports d'octobre et de novembre ne montrent aucune étiquette (voir « Les vues : diagnostic »).
 - L'agent spécialiste relit ce code seul chaque semaine (`algo_watch.brief` dans l'état).
 
 ### Façons de faire apprises
