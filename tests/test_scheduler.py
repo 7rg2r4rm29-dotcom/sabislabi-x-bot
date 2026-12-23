@@ -1904,6 +1904,35 @@ class TestFormatAuto:
         assert writer.names() == ["draft_explainer", "draft_explainer"]        # aucun post de remplacement
         assert state.slot_item_id("2026-10-15", "explainer-thu-1330") == SLOT_SKIPPED
 
+    @pytest.mark.parametrize("genre, cle", [("explainer", "explainer-thu-1330"), ("thread", "thread-thu-1330")])
+    def test_on_a_fixed_day_the_post_takes_its_place_back(self, settings, state, budget, parts, clock, genre, cle):
+        """23/12/2026 : pas encore assez de chiffres, donc planning fixe ; la vidéo refusée faisait perdre le
+        post de 12 h 30, que rien ne remplaçait."""
+        settings.approval_mode = "auto"
+        clock(9, 0)
+        writer = VideoWriter(ok=False)
+        writer.default_thread = False
+        bot = auto_bot(settings, state, budget, parts, FormatAnalytics(feature=None), writer=writer)
+        settings.explainer_slots = parse_explainer_slots("thu@13:30" if genre == "explainer" else "fri@14:00")
+        settings.thread_slots = parse_thread_slots("thu@13:30" if genre == "thread" else "sun@18:00")
+        assert _day(bot) == [("Thu 08:00", "gm"), ("Thu 13:30", genre), ("Thu 18:00", "news")]
+        assert state.data["format_plan"]["2026-10-15"]["static"] is True
+        clock(12, 0)
+        assert bot.plan_slots() == 1
+        assert writer.calls[-1][1] == "tip" and writer.names()[-1] == "draft_post"
+        item = parts["approvals"].created[0]
+        assert item["kind"] == "tip" and item["slot_key"] == cle                      # le post qui avait cédé sa place
+
+    def test_on_a_fixed_day_a_format_that_replaced_nothing_adds_no_post(self, settings, state, budget, parts, clock):
+        settings.approval_mode = "auto"
+        clock(9, 0)
+        writer = VideoWriter(ok=False)
+        bot = auto_bot(settings, state, budget, parts, FormatAnalytics(feature=None), writer=writer)
+        settings.explainer_slots = parse_explainer_slots("thu@15:30")                  # à 2 h des autres posts
+        assert _day(bot) == [("Thu 08:00", "gm"), ("Thu 13:30", "tip"), ("Thu 15:30", "explainer"), ("Thu 18:00", "news")]
+        slot = settings.explainer_slots[0]
+        assert bot._fallback_kind(slot, clock(12, 0).replace(hour=15, minute=30)) is None
+
     def test_photos_follow_the_figures(self, settings, state, budget, parts, clock):
         seen: list[tuple] = []
 

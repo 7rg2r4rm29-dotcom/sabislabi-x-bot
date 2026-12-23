@@ -478,7 +478,8 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
     posts par jour ne change jamais ;
   - sans histoire assez solide pour une vidéo ou un thread, **un post prend sa place** au lieu de faire
     sauter le créneau (`Bot._fallback_kind` : « le futur arrive » au grand créneau, « l'histoire du
-    jour » ailleurs) ;
+    jour » ailleurs) ; depuis le 23/12/2026, aussi les jours au planning fixe, où c'est le post qui avait cédé
+    sa place qui revient (ce jour-là, une vidéo refusée avait fait perdre le post de 12 h 30) ;
   - photos de l'actu : coupées seulement sur un écart net (`photo_advice` : au plus 0,70 fois le texte
     seul, sur 12 posts mesurés de chaque sorte ; remises à 0,85 ; décision notée dans `photo_policy`).
     Les posts d'essai gardent la photo, l'extrait vidéo de l'actu reste toujours ;
@@ -692,7 +693,7 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
 - **Tests** : `python -m pytest -q -p no:cacheprovider`. Ils ne touchent jamais le réseau ; Claude, X et
   Telegram sont simulés (pages, photos et vidéos aussi ; les tests de découpage lancent le vrai ffmpeg sur
   une vidéo fabriquée sur place ; Wikimedia aussi ; les vidéos explicatives sont fabriquées en petit avec
-  le vrai ffmpeg) ; 6 850 tests sur le Mac au 22/12/2026 (sans les 35 de l'installateur), 6 884 (1 ignoré exprès) sur le serveur.
+  le vrai ffmpeg) ; 6 853 tests sur le Mac au 23/12/2026 (sans les 35 de l'installateur), 6 887 (1 ignoré exprès) sur le serveur.
   Compte en français : réponses de Claude simulées dans `tests/fr_flow.py`. Sur le Mac, les tests
   de l'installateur (`tests/test_deploy_scripts.py`) sont sautés, faute de `flock` : pour les voir avant
   d'installer, envoyer une copie du code dans un dossier temporaire du serveur et y lancer pytest avec
@@ -819,7 +820,10 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
 - **Son verdict, le 22/12/2026** : « Oui, c'est clair », devant les deux posts en ligne (les banques et les faux
   conseillers, la panne des Xbox) et un essai (la baisse des prix à la pompe), montrés tels quels. **C'est le style à
   garder** : ne pas toucher au ton, aux modèles ni aux seuils sans une nouvelle remarque de sa part. Il n'a pas encore
-  jugé un fil, une vidéo ni un sondage : aucun n'est sorti avec cette version.
+  jugé un fil ni une vidéo : aucun n'est sorti avec cette version. Premier sondage accepté par X le 22/12 à 18 h
+  (« Vous êtes déjà passé à la fibre ? »).
+- **Premiers chiffres de cette version** (relevé du 23/12 au matin) : la panne des Xbox, 395 vues, le deuxième meilleur
+  post sur 199 mesurés ; les autres, 17 à 40 ; toujours aucun « j'aime ».
 - **À surveiller** : son avis sur les fils et les vidéos ; les créneaux sautés (« mal écrit », « pas clair » dans le journal : s'il
   y en a beaucoup, revoir les modèles ou les histoires, jamais les seuils ; une version « refusée » sans motif était
   claire mais sous l'envie minimale) ; laquelle des trois versions plaît

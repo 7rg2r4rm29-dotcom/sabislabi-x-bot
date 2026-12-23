@@ -663,11 +663,20 @@ class Bot:
     def _fallback_kind(self, slot: Slot, occ: datetime) -> str | None:
         """FORMAT_AUTO : le post qui prend la place d'une vidéo ou d'un thread quand rien n'est
         assez solide pour ce format (« essaye de toujours rester dans le top » : un créneau
-        n'est plus perdu pour une question de format). None avec le planning fixe."""
-        if slot.kind not in ("thread", "explainer") or not self._format_plan(occ):
+        n'est plus perdu pour une question de format). Un jour au planning fixe (pas encore assez de
+        chiffres), c'est le post qui avait cédé sa place à ce format : le 23/12/2026, la vidéo de
+        12 h 30 refusée avait fait perdre le post de la mi-journée. None sans FORMAT_AUTO, ou quand
+        aucun post n'avait cédé sa place."""
+        if slot.kind not in ("thread", "explainer") or not getattr(self.settings, "format_auto", False):
             return None
-        feature = self._feature_slot()
-        return "tip" if feature is not None and slot.at == feature.at else "news"
+        if self._format_plan(occ):
+            feature = self._feature_slot()
+            return "tip" if feature is not None and slot.at == feature.at else "news"
+        ecart = THREAD_CLEAR_MIN if slot.kind == "thread" else EXPLAINER_CLEAR_MIN
+        cedes = [(abs(minutes_between(occ, at_local(occ, sl.at))), sl.kind)
+                 for sl in self.limits.post_slots(occ) if sl.kind != "gm"]
+        cedes = [c for c in cedes if c[0] < ecart]
+        return min(cedes)[1] if cedes else None
 
     def _media_settings(self, draft):
         """FORMAT_AUTO : quand les chiffres disent nettement que la photo de l'actu n'apporte rien,
