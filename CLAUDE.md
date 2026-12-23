@@ -859,6 +859,8 @@ Point de départ, pour comparer plus tard : 2 875 abonnés, 1 909 abonnements, 3
   (`https://x.com/intent/tweet?in_reply_to=…&text=…`, documenté par X) ; lui appuie sur « Répondre ». Comptes foot lus
   ce jour-là : ActuFoot_ (9,0 M d'abonnés), footmercato (4,7 M), lnstantFoot avec un L minuscule (2,5 M), Footballogue
   (1,9 M). Une lecture des derniers posts coûte 0,10 à 0,25 $.
+- **Sa décision** (23/12/2026) : « Non merci » à des commentaires préparés chaque jour (4 $ par mois). Ne plus le lui
+  proposer ; en écrire seulement s'il le demande.
 
 ### Décisions du propriétaire et faits acquis : ne pas les redemander
 
