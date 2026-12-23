@@ -479,7 +479,8 @@ pour écrire en français, `bot/prompts_fr.py` pour vérifier et analyser, `bot/
   - sans histoire assez solide pour une vidéo ou un thread, **un post prend sa place** au lieu de faire
     sauter le créneau (`Bot._fallback_kind` : « le futur arrive » au grand créneau, « l'histoire du
     jour » ailleurs) ; depuis le 23/12/2026, aussi les jours au planning fixe, où c'est le post qui avait cédé
-    sa place qui revient (ce jour-là, une vidéo refusée avait fait perdre le post de 12 h 30) ;
+    sa place qui revient (ce jour-là, une vidéo refusée avait fait perdre le post de 12 h 30 ; installé à 13 h 22,
+    `086c513`) ;
   - photos de l'actu : coupées seulement sur un écart net (`photo_advice` : au plus 0,70 fois le texte
     seul, sur 12 posts mesurés de chaque sorte ; remises à 0,85 ; décision notée dans `photo_policy`).
     Les posts d'essai gardent la photo, l'extrait vidéo de l'actu reste toujours ;
@@ -820,8 +821,8 @@ Les installations et bilans plus anciens sont dans `HISTORIQUE.md`.
 - **Son verdict, le 22/12/2026** : « Oui, c'est clair », devant les deux posts en ligne (les banques et les faux
   conseillers, la panne des Xbox) et un essai (la baisse des prix à la pompe), montrés tels quels. **C'est le style à
   garder** : ne pas toucher au ton, aux modèles ni aux seuils sans une nouvelle remarque de sa part. Il n'a pas encore
-  jugé un fil ni une vidéo : aucun n'est sorti avec cette version. Premier sondage accepté par X le 22/12 à 18 h
-  (« Vous êtes déjà passé à la fibre ? »).
+  jugé un fil ni une vidéo. Premier sondage accepté par X le 22/12 à 18 h (« Vous êtes déjà passé à la fibre ? ») ;
+  première vidéo le 23/12 à 13 h 30 (la photo d'Apollo 8, 47 s, regardée par l'assistant : propre) ; aucun fil encore.
 - **Premiers chiffres de cette version** (relevé du 23/12 au matin) : la panne des Xbox, 395 vues, le deuxième meilleur
   post sur 199 mesurés ; les autres, 17 à 40 ; toujours aucun « j'aime ».
 - **À surveiller** : son avis sur les fils et les vidéos ; les créneaux sautés (« mal écrit », « pas clair » dans le journal : s'il
@@ -940,5 +941,7 @@ Point de départ, pour comparer plus tard : 2 875 abonnés, 1 909 abonnements, 3
 
 - Après une semaine de la nouvelle version : lire `--report`, comparer les sujets et les trois versions (`fmt.hook`),
   montrer au propriétaire les posts qui ont le mieux marché.
+- Vidéos : le 23/12/2026, deux jets refusés pour un à neuf caractères de trop (« 71 > 70 », « 249 > 240 »), sans doute
+  allongés par le correcteur : lui donner la longueur maximale de chaque champ (`_relire_video`).
 - Deux heures au moins entre deux posts (conseil de l'agent spécialiste) ; format vertical 9:16 pour les
   vidéos ; une vidéo courte pour les posts à chaud : à décider sur chiffres.
